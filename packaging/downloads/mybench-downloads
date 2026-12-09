@@ -1,0 +1,101 @@
+#!/bin/sh
+# Forced command of the CI upload key (user mybench-dl, ~/.ssh/authorized_keys with "restrict,command=").
+# Served by Caddy as https://spunwave.com/downloads/... from /var/www/downloads (README.md here).
+# The key can do these things and nothing else:
+#
+#   exists  <product> <version>          "yes" if that version is published, else "no"
+#   begin   <product> <version>          drop what an earlier, unfinished upload staged
+#   put     <product> <version> <file>   store stdin as <file>, staged until publish
+#   publish <product> <version>          check the staged files against their SHA256SUMS, publish
+#                                        them as <dir>/<version>/ (replacing it) and point
+#                                        <dir>/latest at it
+#
+# Products and their folders:
+#   mybench-full -> mybench-full/        the app with libmybench and both plugins
+#   libmybench   -> libmybench/          the open device library
+#   ppk2         -> plugins/ppk2/        the PPK2 plugin
+#   mybench-ni   -> plugins/mybench-ni/  the myDAQ plugin (binary only)
+#
+# File names: <product>-<version>-<os>-<arch>.<ext>, plus SHA256SUMS. publish also links
+# <product>-<os>-<arch>.<ext> to each file, so latest/<product>-<os>-<arch>.<ext> never changes name.
+set -eu
+root=/var/www/downloads
+max_bytes=1073741824   # 1 GiB per file
+
+fail() { echo "mybench-downloads: $*" >&2; exit 1; }
+
+# shellcheck disable=SC2086
+set -- ${SSH_ORIGINAL_COMMAND:-}
+cmd=${1:-}
+product=${2:-}
+version=${3:-}
+
+case "$product" in
+    mybench-full|libmybench) dir=$root/$product ;;
+    ppk2|mybench-ni)         dir=$root/plugins/$product ;;
+    *) fail "unknown product '$product'" ;;
+esac
+printf '%s' "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' || fail "bad version '$version'"
+staging=$dir/.staging/$version
+vre=$(printf '%s' "$version" | sed 's/[.]/\\./g')
+# <product>-<version>-<os>-<arch>.<ext>
+name_re="$product-$vre-[a-z0-9]+-[a-z0-9_]+\\.(dmg|exe|AppImage|tar\\.gz|zip)"
+
+case "$cmd" in
+exists)
+    [ $# -eq 3 ] || fail "usage: exists <product> <version>"
+    if [ -d "$dir/$version" ]; then echo yes; else echo no; fi
+    ;;
+begin)
+    [ $# -eq 3 ] || fail "usage: begin <product> <version>"
+    rm -rf "$staging"
+    echo "staging $product $version"
+    ;;
+put)
+    [ $# -eq 4 ] || fail "usage: put <product> <version> <file>"
+    file=$4
+    printf '%s' "$file" | grep -Eqx "$name_re|SHA256SUMS" || fail "bad file name '$file' for $product $version"
+    mkdir -p "$staging"
+    part="$staging/.$file.part"
+    head -c "$max_bytes" > "$part"
+    chmod 644 "$part"
+    mv -f "$part" "$staging/$file"
+    echo "staged $product $version/$file ($(wc -c < "$staging/$file") bytes)"
+    ;;
+publish)
+    [ $# -eq 3 ] || fail "usage: publish <product> <version>"
+    [ -s "$staging/SHA256SUMS" ] || fail "$product $version: nothing staged (no SHA256SUMS)"
+    cd "$staging"
+    sha256sum -c --quiet SHA256SUMS || fail "$product $version does not match its SHA256SUMS"
+    # Every staged file is listed, every listed file is a package of this product and version.
+    for f in *; do
+        [ "$f" = SHA256SUMS ] && continue
+        grep -Eq "^[0-9a-f]{64} [ *]$f\$" SHA256SUMS || fail "$f is not in SHA256SUMS"
+    done
+    n=0
+    awk '{print $2}' SHA256SUMS | sed 's/^\*//' > "$dir/.staging/.list-$version"
+    while read -r f; do
+        printf '%s' "$f" | grep -Eqx "$name_re" || fail "SHA256SUMS lists '$f'"
+        short=$(printf '%s' "$f" | sed "s/^$product-$vre-/$product-/")
+        ln -sfn "$f" "$short"
+        n=$((n + 1))
+    done < "$dir/.staging/.list-$version"
+    rm -f "$dir/.staging/.list-$version"
+    [ "$n" -gt 0 ] || fail "$product $version: no package"
+    echo "$version" > VERSION
+    chmod 644 VERSION
+    chmod 755 .
+    cd /
+    # Swap the version folder in, then move latest: each step is one rename.
+    rm -rf "$dir/.old-$version"
+    [ -e "$dir/$version" ] && mv "$dir/$version" "$dir/.old-$version"
+    mv "$staging" "$dir/$version"
+    rm -rf "$dir/.old-$version"
+    ln -sfn "$version" "$dir/.latest.new"
+    mv -T "$dir/.latest.new" "$dir/latest"
+    echo "published $product $version ($n packages); latest -> $version"
+    ;;
+*)
+    fail "unknown command '$cmd'"
+    ;;
+esac

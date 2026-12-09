@@ -17,8 +17,10 @@ arch=$(uname -m)
 tools="$build/appimage-tools"
 appdir="$build/AppDir"
 
+# MYBENCH_LMB_PLUGINS (environment, ;-separated): libmybench plugin files to ship (packaging/CMakeLists.txt).
 cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
-    ${QT_PREFIX:+-DCMAKE_PREFIX_PATH="$QT_PREFIX"}
+    ${QT_PREFIX:+-DCMAKE_PREFIX_PATH="$QT_PREFIX"} \
+    ${MYBENCH_LMB_PLUGINS:+"-DMYBENCH_LMB_PLUGINS=$MYBENCH_LMB_PLUGINS"}
 cmake --build "$build" --target mybench
 rm -rf "$appdir"
 DESTDIR="$appdir" cmake --install "$build" --component app
@@ -59,8 +61,14 @@ export OUTPUT="$LDAI_OUTPUT"
 cd "$build"
 # Pass 1: deploy (no output yet). Pass 2: remove the MyBench.* qmldirs that the plugin copied
 # from QML_MODULES_PATHS (those modules are compiled into the executable) and make the AppImage.
+# libmybench plugins: loaded at run time, so linuxdeploy only bundles what they need (libusb).
+extra=""
+for plugin in "$appdir"/usr/lib/libmybench/plugins/*.so; do
+    [ -e "$plugin" ] && extra="$extra --deploy-deps-only $plugin"
+done
+# shellcheck disable=SC2086   # $extra is a list of options (the paths have no spaces)
 "$tools/linuxdeploy-$arch.AppImage" --appdir "$appdir" \
-    --executable "$appdir/usr/bin/mybench" \
+    --executable "$appdir/usr/bin/mybench" $extra \
     --desktop-file "$appdir/usr/share/applications/$app_id.desktop" \
     --icon-file "$appdir/usr/share/icons/hicolor/256x256/apps/$app_id.png" \
     --plugin qt

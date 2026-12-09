@@ -167,6 +167,37 @@ if(MYBENCH_WITH_USB AND TARGET libmybench::mydaq)
     endif()
 endif()
 
+# libmybench plugins shipped with the application (mybench-full): the files given in
+# MYBENCH_LMB_PLUGINS (a list; the release builds them once with
+# packaging/release/build-components.sh, so the app ships the same files as the plugin downloads).
+# They go where libmybench's lmb_load_plugins looks next to the executable:
+#   macOS    mybench.app/Contents/PlugIns/libmybench/   (macdeployqt points their libusb into the bundle)
+#   Windows  bin/plugins/                               (libusb-1.0.dll: the one next to mybench.exe)
+#   Linux    lib/libmybench/plugins/                    (the AppImage deploys their dependencies)
+set(MYBENCH_LMB_PLUGINS "" CACHE STRING "libmybench plugin files to ship with the application (list)")
+set(MYBENCH_BUNDLED_PLUGINS "")
+if(MYBENCH_LMB_PLUGINS)
+    if(APPLE)
+        set(_plugin_dir "${MYBENCH_INSTALLED_APP}/Contents/PlugIns/libmybench")
+    elseif(WIN32)
+        set(_plugin_dir "${CMAKE_INSTALL_BINDIR}/plugins")
+    else()
+        set(_plugin_dir "lib/libmybench/plugins")
+    endif()
+    foreach(_plugin IN LISTS MYBENCH_LMB_PLUGINS)
+        if(NOT EXISTS "${_plugin}")
+            message(FATAL_ERROR "MYBENCH_LMB_PLUGINS: ${_plugin} not found")
+        endif()
+        get_filename_component(_plugin_name "${_plugin}" NAME)
+        install(FILES "${_plugin}" DESTINATION "${_plugin_dir}"
+                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
+                            WORLD_READ WORLD_EXECUTE
+                COMPONENT app)
+        list(APPEND MYBENCH_BUNDLED_PLUGINS "PlugIns/libmybench/${_plugin_name}")
+        message(STATUS "Shipping libmybench plugin ${_plugin_name} in ${_plugin_dir}")
+    endforeach()
+endif()
+
 if(MYBENCH_DEPLOY_QT AND APPLE)
     # macdeployqt -qmldir=<shipped QML sources>, then pruning and a self-containment check
     # (macos/deploy-bundle.cmake).
@@ -183,6 +214,7 @@ if(MYBENCH_DEPLOY_QT AND APPLE)
         set(MYBENCH_QT_PLUGINS_DIR \"${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}\")
         set(MYBENCH_EXTRA_PLUGINS \"platforms/libqoffscreen.dylib\")
         set(MYBENCH_BUNDLED_LIBS \"${MYBENCH_BUNDLED_LIBS}\")
+        set(MYBENCH_BUNDLED_PLUGINS \"${MYBENCH_BUNDLED_PLUGINS}\")
         include(\"${CMAKE_CURRENT_SOURCE_DIR}/macos/deploy-bundle.cmake\")
     " COMPONENT app)
 elseif(MYBENCH_DEPLOY_QT)
