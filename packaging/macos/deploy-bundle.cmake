@@ -17,7 +17,8 @@
 # Inputs: MYBENCH_BUNDLE, MYBENCH_MACDEPLOYQT, MYBENCH_QMLIMPORTSCANNER, MYBENCH_QT_QML_DIR,
 #         MYBENCH_QML_SOURCE_DIRS (list), MYBENCH_QML_IMPORT_DIRS (list),
 #         MYBENCH_QT_PLUGINS_DIR, MYBENCH_EXTRA_PLUGINS (list, relative to the plugins dir),
-#         MYBENCH_BUNDLED_LIBS (list: our own dylibs already in Contents/Frameworks, e.g. the driver library).
+#         MYBENCH_BUNDLED_LIBS (list: our own dylibs already in Contents/Frameworks, e.g. the driver library),
+#         MYBENCH_BUNDLED_PLUGINS (list, relative to Contents: libmybench plugins in PlugIns/libmybench).
 
 if(NOT IS_DIRECTORY "${MYBENCH_BUNDLE}")
     message(FATAL_ERROR "deploy-bundle: ${MYBENCH_BUNDLE} not found")
@@ -45,6 +46,13 @@ foreach(l IN LISTS MYBENCH_BUNDLED_LIBS)
         message(FATAL_ERROR "deploy-bundle: ${l} missing from ${_contents}/Frameworks")
     endif()
     list(APPEND _args "-executable=${_contents}/Frameworks/${l}")
+endforeach()
+# libmybench plugins (Contents/PlugIns/libmybench): their libusb is deployed and rewritten too.
+foreach(p IN LISTS MYBENCH_BUNDLED_PLUGINS)
+    if(NOT EXISTS "${_contents}/${p}")
+        message(FATAL_ERROR "deploy-bundle: ${p} missing from ${_contents}")
+    endif()
+    list(APPEND _args "-executable=${_contents}/${p}")
 endforeach()
 foreach(d IN LISTS MYBENCH_QML_SOURCE_DIRS)
     list(APPEND _args "-qmldir=${d}")
