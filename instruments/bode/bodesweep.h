@@ -1,11 +1,17 @@
 // BodeSweeper: measures one frequency point after another on a mydaq::Device (worker thread).
 //
-// Per point: a regenerated sine buffer of whole periods on the stimulus output (about 10 000
-// samples per period); input ranges (Standard: a 16 000-sample pre-measurement on ±10 V, which also
-// settles the circuit; Fast: no pre-measurement, the response range adapts from the previous point
-// and the circuit settles for 3 periods); 16 000 samples per channel at 3200·f; a channel clipped
-// on ±2 V is measured again on ±10 V; sine fit on both channels, H = response / stimulus with the
-// phase corrected for the AI channel skew. `averages` > 1 averages several records.
+// Per point (docs/instruments/bode.md §3.2):
+//   1. Stimulus on AO 0: a regenerated buffer of whole periods of a sine (about 10 000 samples
+//      per period, at most the AO maximum rate; the planned buffer gives the exact frequency).
+//   2. Input ranges. Standard (ELVISmx): a 16 000-sample pre-measurement at the highest AI rate (80 ms) on ±10 V picks each
+//      channel's range (±2 V when 2.2 × amplitude fits) and doubles as the settling time.
+//      Fast (MYBENCH): no pre-measurement; the stimulus range follows the peak amplitude, the
+//      response range adapts from the previous point, and the circuit settles for 3 periods.
+//   3. 16 000 samples per channel of AI 0 (stimulus) and AI 1 (response) at 3200·f, clamped to
+//      [100 S/s, max]. A channel clipped on ±2 V is measured again on ±10 V; a response clipped on
+//      ±10 V marks the point.
+//   4. Sine fit at the known frequency on both channels; H = response / stimulus, phase corrected
+//      for the AI channel skew. `averages` > 1 averages the complex response of several records.
 // finish() stops the generation and leaves AO 0 at 0 V.
 #pragma once
 
@@ -54,7 +60,7 @@ public:
     // Destroys the tasks and writes 0 V to AO 0 (safe state). Called by the destructor too.
     void finish();
 
-    // Message of the "no stimulus" error.
+    // Message of the "no stimulus" error (bode.md §3.2).
     static QString noStimulusMessage(mydaq::AoChannel output = mydaq::AoChannel::AO0, bool audioInputs = false);
 
 private:

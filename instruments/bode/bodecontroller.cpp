@@ -954,7 +954,7 @@ void BodeController::restoreExtraSettings(const QJsonObject& settings)
 
 namespace {
 
-// ELVISmx-style text log: date and time, `Amplitude: 2.00 V`, a header per Mapping and one
+// ELVISmx text log (bode.md 7): date and time, `Amplitude: 2.00 V`, a header per Mapping and one
 // tab-separated row per measured point with 3 decimals.
 class BodeTxtWriter : public TableWriter
 {

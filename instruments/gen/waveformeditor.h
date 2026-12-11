@@ -1,5 +1,6 @@
-// The waveform editor of the generator. Holds one document (segments of components), the selection, undo/redo
-// (every edit is a snapshot on a QUndoStack), the preview rendered in a background thread,
+// WaveformEditor: the Waveform Editor of the generator (docs/instruments/gen.md 4.3; ELVISmx
+// WaveformEditor.exe). Holds one document (segments of components), the selection, full undo/redo
+// (every edit is a document snapshot on a QUndoStack), the preview rendered in a background thread,
 // sketch drawing (freehand and line vertices), the import/export wizards' logic and the clipboard.
 // QML shows it in the generator panel's "Waveform Editor" tab.
 #pragma once
@@ -73,7 +74,7 @@ class WaveformEditor : public QObject
     Q_PROPERTY(double sampleRate READ sampleRate WRITE setSampleRate NOTIFY documentChanged)
     Q_PROPERTY(int units READ units WRITE setUnits NOTIFY documentChanged)   // 0 Hz, 1 kHz, 2 MHz
     Q_PROPERTY(QString unitName READ unitName NOTIFY documentChanged)
-    // Units is the document's unit system: Hz / s / S/s, kHz / ms / kS/s,
+    // Units is the document's unit system (gen.md 4.3.7): Hz / s / S/s, kHz / ms / kS/s,
     // MHz / us / MS/s. Values are stored in SI; the fields show SI x displayScale (times) or
     // SI / displayScale (rates, frequencies).
     Q_PROPERTY(QString timeUnit READ timeUnit NOTIFY documentChanged)       // "s", "ms", "µs"
@@ -97,7 +98,7 @@ class WaveformEditor : public QObject
     Q_PROPERTY(double lineWidth READ lineWidth WRITE setLineWidth NOTIFY viewChanged)
     Q_PROPERTY(bool plotVisible READ plotVisible WRITE setPlotVisible NOTIFY viewChanged)
 
-    // Settings dialog (user preferences). Transparent (alpha 0) = the theme's color.
+    // Settings dialog (user preferences, gen.md 4.3.8). Transparent (alpha 0) = the theme's color.
     Q_PROPERTY(QColor plotColor READ plotColor WRITE setPlotColor NOTIFY preferencesChanged)
     Q_PROPERTY(QColor selectionColor READ selectionColor WRITE setSelectionColor NOTIFY preferencesChanged)
     Q_PROPERTY(QColor gridColor READ gridColor WRITE setGridColor NOTIFY preferencesChanged)

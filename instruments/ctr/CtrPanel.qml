@@ -6,9 +6,11 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Counter/Timer panel: header (Run, Single), the big reading with its unit and the trend under it
-// (pulse diagram / FREQOUT reading in the output modes), cards (Mode, Input, Pulse Train, FREQOUT),
-// the statistics strip and tools (Connections, Export). Options the device cannot do are hidden.
+// Counter/Timer panel (docs/instruments/ctr.md): the panel only declares content, InstrumentPanel
+// lays it out (LAYOUT.md). Header: Run, Single. Display: the big reading with its unit and the
+// trend under it (pulse diagram / FREQOUT reading in the output modes). Cards: Mode (always the
+// picture-button grid), Input, Pulse Train, FREQOUT. Strip: Min, Max, Mean, σ, Readings. Tools:
+// Connections, Export. Options the device cannot do are hidden.
 Item {
     id: root
 
@@ -19,7 +21,7 @@ Item {
                                          { text: qsTr("10 min"), seconds: 600 }, { text: qsTr("All"), seconds: 0 }]
     property int trendWindow: 1
     // Expected range presets: the longest expected interval picks the counter timebase (100 MHz,
-    // 20 MHz, 100 kHz), so one preset per timebase.
+    // 20 MHz, 100 kHz; docs/instruments/ctr.md), so one preset per timebase.
     readonly property var frequencyRanges: [{ min: 1, max: 1e6 }, { min: 0.01, max: 1e6 }, { min: 1e-4, max: 1e3 }]
     readonly property var timeRanges: [{ min: 100e-9, max: 10 }, { min: 1e-6, max: 100 }, { min: 100e-6, max: 1e4 }]
     readonly property bool frequencyRange: measurement === CtrController.Frequency

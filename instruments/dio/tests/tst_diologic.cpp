@@ -1,4 +1,5 @@
-// Digital I/O logic: presets, right-justified mapping, patterns, actions, value formats.
+// Digital I/O logic: presets, right-justified mapping, patterns, actions, value formats
+// (docs/instruments/dio.md 2.2 and 3.2).
 #include "diologic.h"
 
 #include <QTest>
@@ -49,7 +50,7 @@ private slots:
         QVERIFY(dio::sequence(dio::Ramp, 0, dio::Left).empty());
     }
 
-    // From 0x4 on 4 lines, Toggle -> B, Rotate Left -> 7, Shift Right -> 3.
+    // Spec 11: from 0x4 on 4 lines, Toggle -> B, Rotate Left -> 7, Shift Right -> 3.
     void actions()
     {
         int v = dio::applyAction(dio::Toggle, 0x4, 4, dio::Left);

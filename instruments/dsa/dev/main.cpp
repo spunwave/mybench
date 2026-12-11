@@ -1,4 +1,5 @@
 // mybench-dsa: the Spectrum Analyzer panel alone in a minimal shell (device selector, toasts, help).
+// Options: see instruments/README.md ("Dev executable").
 #include "dsacontroller.h"
 
 #include <mybench/shell.h>

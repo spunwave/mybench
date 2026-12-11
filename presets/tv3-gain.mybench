@@ -1,0 +1,56 @@
+{
+  "format": "mybench-session",
+  "version": 1,
+  "preset": {
+    "id": "tv3-gain",
+    "course": "5EPC0 Circuits, HomeLab TV3",
+    "title": "TV3: gain at one frequency",
+    "description": "Waveform Generator (AO 0, sine, 5 kHz, 1 V) beside the Oscilloscope with both channels on (AI 0 input, AI 1 output) and RMS, Pk-pk and Phase read-outs. Change the generator frequency from 100 Hz to 10 kHz and read the gain."
+  },
+  "layout": {
+    "version": 2,
+    "selected": "scope",
+    "beside": "gen",
+    "ratio": 0.5,
+    "focused": "scope",
+    "dockPage": "inspector",
+    "helpTopic": "app"
+  },
+  "viewVersion": 2,
+  "instruments": {
+    "gen": {
+      "settingsVersion": 1,
+      "running": false,
+      "settings": {
+        "channels": [
+          {
+            "mode": "Function",
+            "shape": "Sine",
+            "frequency": 5000,
+            "amplitude": 1
+          },
+          {
+            "mode": "Off"
+          }
+        ]
+      }
+    },
+    "scope": {
+      "settingsVersion": 1,
+      "running": false,
+      "settings": {
+        "timePerDiv": 5e-05,
+        "channel0": {
+          "enabled": true,
+          "source": "AI0",
+          "measurementMask": 524295
+        },
+        "channel1": {
+          "enabled": true,
+          "source": "AI1",
+          "measurementMask": 524295
+        }
+      }
+    }
+  }
+}

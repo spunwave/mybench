@@ -3,11 +3,14 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Templates as T
 
-// One choice out of 2–4 short options: a bordered group at control height with
-// `Theme.radiusControl` corners, its segments sized to their content; the current segment uses
+// One choice out of 2–4 short options (docs/UI.md §6): a bordered group at control height with
+// `Theme.radiusControl` corners, its segments sized to their content; the current segment is a
 // the accent (accentMuted fill, accent border, primary text); an entry with a `color` picks a signal:
-// it shows an 8 px swatch and, selected, is filled with Theme.tint(color). `model`: strings, or
-// objects { text, icon, toolTip, enabled, color }. Controlled: bind currentIndex, apply activated(index).
+// it shows an 8 px swatch and, selected, is filled with Theme.tint(color). The others are secondary
+// text. No divider lines. Wider than needed, it stays at
+// its natural width (left-aligned); narrower, the segments shrink and elide.
+// `model`: strings, or objects { text, icon, toolTip, enabled, color }. Controlled component: bind
+// currentIndex and apply activated(index).
 //     SegmentedControl { model: [qsTr("Immediate"), qsTr("Edge")]; currentIndex: ctl.mode
 //                        onActivated: index => ctl.mode = index }
 T.Control {
@@ -15,8 +18,8 @@ T.Control {
 
     property var model: []
     property int currentIndex: 0
-    property color accentColor: Theme.text
-    property bool compact: false
+    property color accentColor: Theme.text      // v1, ignored
+    property bool compact: false                // Theme.controlHeightS
     property bool stretch: false                // fill the given width (a form row's field column)
     readonly property int count: segmentRepeater.count
     // Sum of the segments' natural widths.
@@ -88,6 +91,7 @@ T.Control {
     contentItem: Item {
         id: track
 
+        // The current segment.
         Rectangle {
             id: chip
             objectName: "segmentChip"

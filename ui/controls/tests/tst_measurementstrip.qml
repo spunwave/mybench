@@ -78,6 +78,7 @@ Item {
             verify(card.minimumWidth >= Theme.measurementCardMinWidth)
             const m = findChild(card, "cardStats")
             verify(m && m.visible)
+            // Four values, a 2 x 2 block: min / max on the first line, mean / σ on the second.
             const fig = [0, 1, 2, 3].map(i => findChild(card, "figure_" + i))
             for (const f of fig)
                 verify(f && f.text.length > 0 && f.text !== "—")
@@ -85,11 +86,14 @@ Item {
             compare(at(fig[0]).y, at(fig[1]).y)
             compare(at(fig[2]).y, at(fig[3]).y)
             verify(at(fig[2]).y > at(fig[0]).y)
+            // Columns aligned: the right edges of min and mean, of max and σ.
             compare(at(fig[0]).x + fig[0].width, at(fig[2]).x + fig[2].width)
             compare(at(fig[1]).x + fig[1].width, at(fig[3]).x + fig[3].width)
+            // The block is right of the value, inside the card.
             const value = findChild(card, "cardValue")
             verify(m.x >= value.x + value.implicitWidth)
             verify(m.x + m.width <= card.width)
+            // Caption row: tinted, with the swatch's name.
             const tint = findChild(card, "captionTint")
             compare(tint.color, Theme.tint(Theme.signalCh0))
         }
@@ -107,6 +111,7 @@ Item {
             const value = findChild(card, "cardValue")
             verify(value.x + value.implicitWidth <= card.width)
             verify(!value.truncated)
+            // A narrow value keeps the base width, and a longer one only grows it.
             const small = createTemporaryObject(cardComponent, root, { stats: null, title: "", value: "1 V", numericValue: NaN })
             compare(small.minimumWidth, Theme.measurementCardCompactMinWidth)
             const before = small.minimumWidth
@@ -229,6 +234,8 @@ Item {
                         verify(findChild(c, "cardStats").visible || strip.compact, label + " statistics hidden")
                 }
             }
+            // The most cards inside the budget: the wide or tall form, on a tie not a taller strip; the compact
+            // form only when it shows more than both.
             const mine = shows(strip, formOf(strip)), wide = shows(strip, "wide"), tallForm = shows(strip, "tall"), compactForm = shows(strip, "compact")
             const best = strip.anyFigures ? Math.max(wide.shown, tallForm.shown) : wide.shown
             verify(strip.anyFigures || (!strip.tall && !strip.compact), label)
@@ -245,6 +252,7 @@ Item {
             compare(strip.scrolls, rows.size > strip.visibleRows, label)
             compare(flick.interactive, strip.scrolls, label)
             compare(flick.contentHeight, rows.size * h, label)
+            // Only when even the densest arrangement hides cards does it scroll.
             if (strip.scrolls)
                 verify(mine.shown < list.length, label)
             else
@@ -280,6 +288,7 @@ Item {
         }
 
         function test_expected_arrangements() {
+            // Seven cells (six cards and the cursor card share a strip: use 6 cards, no cursor card).
             const strip = createTemporaryObject(plainStripComponent, root, { maximumHeight: 2 * Theme.measurementCardTallHeight })
             strip.width = 1020; wait(20)
             verify(strip.gridColumns >= 3 && strip.gridColumns <= 4)
@@ -287,14 +296,17 @@ Item {
             strip.width = 640; wait(20)
             compare(strip.scrolls, false)
             strip.width = 484; wait(20)
+            // Neither wide nor tall shows every card at 484 px: the compact form does.
             compare(strip.compact, true)
             compare(strip.gridColumns, 3)
             compare(strip.scrolls, false)
+            // A budget under the tall height: one row of the compact form (three values beat one wide card).
             strip.maximumHeight = 84; wait(20)
             compare(strip.tall, false)
             compare(strip.compact, true)
             compare(strip.visibleRows, 1)
             verify(strip.height <= 84)
+            // One tall row: two tall cards show fewer than three compact ones, so still compact.
             strip.maximumHeight = Theme.measurementCardTallHeight; wait(20)
             compare(strip.compact, true)
             compare(strip.gridColumns, 3)
@@ -352,6 +364,7 @@ Item {
             compare(strip.visibleRows, 1)
             compare(strip.scrolls, true)
             strip.destroy()
+            // Seven cards need three rows at 500 px: no allowance for a third.
             strip = createTemporaryObject(bareStripComponent, root, { width: 500, count: 7, maximumHeight: one, extendedHeight: 5 * one })
             wait(20)
             compare(strip.visibleRows, 1)

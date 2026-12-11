@@ -96,12 +96,26 @@ private slots:
         QCOMPARE(a->frequency(), 20000.0);
     }
 
+    // The device is unplugged while the generator streams: no exception escapes Stop or teardown.
+    void disconnectWhileGenerating()
+    {
+        m_gen->run();
+        QTRY_VERIFY(m_gen->channel0()->generating());
+        sim()->setConnected(false);
+        QTRY_VERIFY(m_gen->isIdle());
+        m_gen->stop();
+        sim()->setConnected(true);
+        QTRY_VERIFY(DeviceHub::instance()->isConnected());
+        m_gen->run();   // and it can run again after the device is back
+        QTRY_VERIFY(m_gen->channel0()->generating());
+    }
+
     void runAndStop()
     {
         m_gen->run();
         QTRY_VERIFY(m_gen->channel0()->generating());
         QVERIFY(m_gen->channel0()->outputOn());
-        // Default engine: the phase-continuous stream.
+        // Default engine: the phase-continuous stream (audit gen #1).
         QCOMPARE(m_gen->engineMode(), GenController::Auto);
         QTRY_COMPARE(m_gen->strategy(), GenController::Streaming);
         QCOMPARE(m_gen->channel0()->readoutText(), u"100.0000 Hz"_s);
@@ -123,7 +137,7 @@ private slots:
     }
 
     // Switching the output of an Off channel on brings its last waveform back (the card
-    // switch works on an Off channel); an empty Arbitrary channel stays refused.
+    // switch no longer springs back on an Off channel); an empty Arbitrary channel stays refused.
     void offChannelSwitchOnRestoresWaveform()
     {
         GenChannel* b = m_gen->channel1();
@@ -203,7 +217,7 @@ private slots:
         m_gen->setOutput(1, true);
         QTRY_COMPARE(m_gen->strategy(), GenController::Streaming);
         QTRY_VERIFY(m_gen->channel1()->generating());
-        QTRY_COMPARE(m_gen->channel1()->readoutText(), u"100.00 kS/s"_s);   // 2 decimals
+        QTRY_COMPARE(m_gen->channel1()->readoutText(), u"100.00 kS/s"_s);   // 2 decimals (audit gen #10)
         m_gen->setOutput(1, false);
         QTest::qWait(150);
         QVERIFY(m_gen->isRunning());
@@ -215,7 +229,7 @@ private slots:
 
     void regenerateShowsRequestedFrequency()
     {
-        // ELVISmx look-alike engine: the readout shows the requested frequency,
+        // ELVISmx look-alike engine: the readout shows the requested frequency (audit gen #2),
         // the caption the looped buffer and its real frequency.
         m_gen->setEngineMode(GenController::Regenerate);
         GenChannel* a = m_gen->channel0();
@@ -236,23 +250,23 @@ private slots:
     void limits()
     {
         GenChannel* a = m_gen->channel0();
-        a->setUpdateRate(0.1);   // ELVISmx minimum
+        a->setUpdateRate(0.1);   // ELVISmx minimum (audit gen #3)
         QCOMPARE(a->updateRate(), 0.1);
         a->setUpdateRate(0.01);
         QCOMPARE(a->updateRate(), 0.1);
-        a->setGain(20);          // -10 ... +10
+        a->setGain(20);          // gen.md 4.2.2: -10 ... +10 (audit gen #13)
         QCOMPARE(a->gain(), 10.0);
         a->setGain(-20);
         QCOMPARE(a->gain(), -10.0);
         QCOMPARE(formatRateDisplay(1000), u"1.00 kS/s"_s);
         QCOMPARE(formatRateDisplay(200000), u"200.00 kS/s"_s);
         QCOMPARE(formatRateDisplay(0.1), u"100.00 mS/s"_s);
-        QVERIFY(!a->sweepBlockTiming());   // exact Step Interval by default
+        QVERIFY(!a->sweepBlockTiming());   // exact Step Interval by default (audit gen #9)
     }
 
     void runOnceReturnsToZero()
     {
-        // "Return to 0 V after Run Once" (ELVISmx behaviour).
+        // "Return to 0 V after Run Once" (ELVISmx behaviour, audit gen #4).
         QTemporaryDir dir;
         const QString path = dir.filePath(u"level.csv"_s);
         QFile f(path);
@@ -277,12 +291,12 @@ private slots:
         QVERIFY(!m_gen->channel0()->zeroAfterRunOnce());
         m_gen->restoreSettings(saved);
         QVERIFY(m_gen->channel0()->zeroAfterRunOnce());
-        QCOMPARE(QUrl::fromLocalFile(dir.path()), m_gen->lastWaveformFolder());
+        QCOMPARE(QUrl::fromLocalFile(dir.path()), m_gen->lastWaveformFolder());   // audit gen #20
     }
 
     void refusalsAreWarningsNotDeviceErrors()
     {
-        // Run with both channels Off, Single without a waveform.
+        // Run with both channels Off, Single without a waveform (audit gen #6, #7).
         m_gen->channel0()->setMode(GenChannel::Off);
         m_gen->run();
         QTRY_VERIFY(m_gen->isIdle());
@@ -313,7 +327,7 @@ private slots:
 
     void sweepOnlyFromAStoppedChannel()
     {
-        // Sweep is grayed while the channel generates.
+        // Sweep is grayed while the channel generates (audit gen #8).
         QVERIFY(m_gen->canSweep());
         m_gen->run();
         QTRY_VERIFY(m_gen->channel0()->generating());
@@ -444,7 +458,7 @@ private slots:
         QTRY_VERIFY(std::abs(ai0()) < 0.01);
         QTRY_VERIFY(m_gen->isIdle());
         QVERIFY(!m_gen->channel0()->done());
-        // Run bar Stop / Stop all while idle and holding: releases to 0 V.
+        // Run bar Stop / Stop all while idle and holding (audit gen #14): releases to 0 V.
         m_gen->runOnce();
         QTRY_VERIFY_WITH_TIMEOUT(m_gen->isIdle() && m_gen->channel0()->done(), 3000);
         QTRY_VERIFY(m_gen->holdsOutputs());
@@ -525,7 +539,7 @@ private slots:
 
     void underflowMessageIsTheEngines()
     {
-        // Second underflow: the engine's text reaches the banner unchanged.
+        // Second underflow: the engine's text reaches the banner unchanged (audit gen #17).
         const QString text = u"Output underrun"_s;
         const mydaq::DeviceError shown = gen::userFacingError(mydaq::DeviceError(mydaq::DeviceError::Underflow, text));
         QCOMPARE(m_gen->describeError(shown), text);
@@ -535,7 +549,7 @@ private slots:
 
     void paletteDcLevel()
     {
-        // Command palette "Set AO 0 to … V".
+        // Command palette "Set AO 0 to … V" (featured-apps.md 2, audit gen #16).
         bool found = false;
         for (const QVariant& c : m_gen->commands())
             found = found || c.toMap().value(u"id"_s) == u"dcLevel0"_s;

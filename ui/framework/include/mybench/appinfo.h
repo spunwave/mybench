@@ -4,20 +4,26 @@
 //     AppInfo.version         "0.1.0"
 //     AppInfo.homepage        project web site (MYBENCH_HOMEPAGE)
 //     AppInfo.qtVersion       Qt version at run time (qVersion())
-//     AppInfo.usbBackend      true if the native libusb backend is built in (MYBENCH_WITH_USB)
-//     AppInfo.licenseText()   the repository LICENSE, compiled in
+//     AppInfo.usbBackend      true if the myDAQ driver plugin (lmb-mybench-ni) is loaded
+//     AppInfo.myDaqDriver     "mybench-ni 0.2.0", or "" without the plugin (no myDAQ, real or simulated)
+//     AppInfo.licenseText()   the repository LICENSE (or the pending-license notice), compiled in
 //     AppInfo.screenshot      true when rendering offscreen (--screenshot): no animations needed,
 //                             no dialogs, deterministic layout
 //     AppInfo.offscreen       true when nothing is shown on a real screen: --screenshot, or the
 //                             offscreen/minimal platform (tests, CI). Popups and menus then stay
-//                             Popup.Item and confirmations stay in the window
+//                             Popup.Item and confirmations stay in the window (docs/UI.md §13.9)
 //     AppInfo.theme           "dark" | "light" | "" (--theme)
 //     AppInfo.instrument      --instrument/--panel <id> (or a positional instrument id)
 //     AppInfo.panels          every --panel <id> (repeatable)
 //     AppInfo.value("split")  value of --split <id>; "" if absent
 //     AppInfo.flag("tile")    true if --tile was given
 //
-// The command-line options themselves are listed by --help (see shell.h).
+// Options understood by the shells (see shell.h / --help): --panel <id> (repeatable, alias
+// --instrument), --split <id>, --run <ids|all>, --device <id>, --open <file.mybench>,
+// --page overview|home, --sidebar full|compact|hidden, --inspector shown|hidden, and the flags
+// --simulated, --tile, --show-help, --palette, --log, --preferences, --about, --device-info,
+// --simulator-settings, --dark-displays, --fresh, --keep-settings, --no-animations,
+// --no-unified-titlebar.
 #pragma once
 
 #include <QHash>
@@ -45,6 +51,7 @@ class AppInfo : public QObject
     Q_PROPERTY(QString homepage READ homepage CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
     Q_PROPERTY(bool usbBackend READ usbBackend CONSTANT)
+    Q_PROPERTY(QString myDaqDriver READ myDaqDriver CONSTANT)
     Q_PROPERTY(bool screenshot READ screenshot CONSTANT)
     Q_PROPERTY(bool offscreen READ offscreen CONSTANT)
     Q_PROPERTY(QString theme READ theme CONSTANT)
@@ -67,15 +74,17 @@ public:
     QString homepage() const;
     QString qtVersion() const;
     bool usbBackend() const;
+    QString myDaqDriver() const;
     Q_INVOKABLE QString licenseText() const;
     bool screenshot() const { return m_screenshot; }
     bool offscreen() const;
     QString theme() const { return m_theme; }
     QString controlsStyle() const;
     bool nativeControls() const;
-    // Sets the application QPalette from QPalette role names (window, windowText, base, text,
-    // button, highlight, ...). Used offscreen so Fusion controls match the theme. An empty map
-    // restores the platform palette.
+    // Sets the application QPalette (keys: window, windowText, base, alternateBase, text, button,
+    // buttonText, highlight, highlightedText, accent, placeholderText, mid, dark, light, toolTipBase,
+    // toolTipText, disabledText). Used offscreen, where the platform provides no dark palette, so
+    // Fusion controls match the theme. An empty map restores the platform palette.
     Q_INVOKABLE void setApplicationPalette(const QVariantMap& colors);
     QString instrument() const
     {

@@ -107,7 +107,7 @@ void GenChannel::setPair(gen::OutputPair pair)
     m_pair = pair;
     emit nameChanged();
     if (isAudio()) {
-        // AC-coupled audio outputs: +-2 V, no DC offset.
+        // AC-coupled audio outputs: +-2 V, no DC offset (docs/instruments/gen.md 2).
         m_function.amplitude = std::min(m_function.amplitude, 4.0);
         m_function.offset = 0.0;
         m_dcLevel = std::clamp(m_dcLevel, -2.0, 2.0);
@@ -223,7 +223,7 @@ void GenChannel::setSweepBlockTiming(bool on)
 
 void GenChannel::setGain(double gain)
 {
-    // -10 ... +10; larger products still clip at the output range.
+    // -10 ... +10 (gen.md 4.2.2); larger products still clip at the output range (4.2.4).
     if (assign(m_gain, std::clamp(finiteOr(gain, 1.0), -kMaxGain, kMaxGain))) {
         emit arbitraryChanged();
         changed();

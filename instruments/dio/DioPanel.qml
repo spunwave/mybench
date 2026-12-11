@@ -6,11 +6,14 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Digital I/O panel: the ELVISmx Digital Reader and Writer in one display. Pane header: Run,
-// Single, radix. Display: the line strip (DIO 7 ... DIO 0, eight equal cells), the timeline's
-// toolbar and the timeline, with the Inputs / Outputs values under it. Controls: Lines (Read /
-// Write ranges, interval), Writer (pattern and settings); tool Labels. Inputs are drawn in the
-// input green, outputs in the output orange.
+// Digital I/O panel (docs/instruments/dio.md): the ELVISmx Digital Reader and Digital Writer in one
+// display. Pane header: Run, Single, radix (Hex | Bin | Dec); Release Outputs is the pane header's
+// own. Display: the line strip (DIO 7 ... DIO 0, eight equal cells: number, High / Low lamp, input /
+// output buttons, a lock for a line another instrument holds; a click on an output's lamp flips it
+// in the Manual pattern), the timeline's toolbar (window, cursors, hold, clear) and the timeline.
+// Under the display the Inputs / Outputs values. Controls: Lines (Read / Write ranges, interval),
+// Writer (pattern pictures and settings); tool Labels pinned at the bottom (Export is the header's).
+// Colours: inputs = the input green, outputs = the output orange, on the lane traces and 8 px swatches only.
 Item {
     id: root
 

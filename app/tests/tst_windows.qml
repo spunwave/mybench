@@ -5,7 +5,7 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.App
 
-// The small windows: Preferences, About, Device Info and Simulator
+// The small windows (docs/UI.md §10, §13.9): Preferences, About, Device Info and Simulator
 // Settings each show a reusable pane; offscreen the pane is shown inside the main window.
 Item {
     id: host
@@ -51,6 +51,16 @@ Item {
         }
         function test_deviceInfo() {
             check("deviceInfoWindow", DeviceInfoPane, () => dialogs.showDeviceInfo())
+        }
+        function test_deviceInfoCalibration() {
+            dialogs.showDeviceInfo()
+            const window = findChild(dialogs, "deviceInfoWindow")
+            tryVerify(() => window.paneItem !== null)
+            const status = findChild(window.paneItem, "deviceInfoCalibrationStatus")
+            verify(status.text.indexOf("Checksums OK") >= 0)
+            verify(findChild(window.paneItem, "deviceInfoCalibrationTable").visible)
+            verify(findChild(window.paneItem, "deviceInfoCalibrationPolicy").text.indexOf("never writes") >= 0)
+            window.close()
         }
         function test_simulatorSettings() {
             check("simulatorWindow", SimulatorPane, () => dialogs.showSimulatorSettings())

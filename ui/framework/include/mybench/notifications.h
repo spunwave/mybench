@@ -4,7 +4,7 @@
 // Resume action), hot-plug, exports. Every notification is also written to the EventLog.
 // Info/success toasts expire after a few seconds, warnings and errors stay longer; hovering a
 // toast (hold()) keeps it. Identical notifications shown again while visible are merged (count).
-// At most kMaxVisible (3) toasts are stacked: older ones are dropped (they stay in
+// At most kMaxVisible (3) toasts are stacked (app.md 9.1): older ones are dropped (they stay in
 // the EventLog). An error shown without an action gets a `Details` action that emits
 // detailsRequested() (the shell opens the event log).
 #pragma once

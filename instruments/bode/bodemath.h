@@ -1,4 +1,5 @@
-// Bode Analyzer: pure functions shared by the sweep engine, the controller and the tests.
+// Bode Analyzer: pure functions shared by the sweep engine, the controller and the tests
+// (docs/instruments/bode.md).
 #pragma once
 
 #include <complex>
@@ -6,7 +7,7 @@
 
 namespace mybench::instruments::bode {
 
-// Limits and fixed parameters matching ELVISmx.
+// Limits and fixed parameters matching ELVISmx (docs/instruments/bode.md).
 inline constexpr double kMinFrequency = 1.0;        // Hz, myDAQ clamp
 inline constexpr double kMaxFrequency = 20000.0;    // Hz, myDAQ clamp
 inline constexpr int kMinSteps = 1;
@@ -16,15 +17,17 @@ inline constexpr double kMaxAmplitude = 5.0;        // V peak
 inline constexpr double kAudioMinFrequency = 20.0;  // Hz: the coupling makes lower frequencies meaningless
 inline constexpr double kAudioMaxAmplitude = 1.8;   // V peak: stays under the ±2 V range (2.2 x headroom is not possible)
 inline constexpr double kAoSamplesPerPeriod = 10000.0;   // requested AO rate = 10 000 · f
-// The AO clock stays at most 90 % of the maximum so it never equals the AI clock (which saturates
-// at the maximum); with equal clocks AI 0 would see the stimulus's zero-order-hold steps at one
-// fixed offset and read up to half an AO sample of phase error (9° at 10 kHz).
+// MYBENCH: the AO clock stays at most 90 % of the maximum so it never equals the AI clock (which
+// saturates at the maximum). AI 0 then samples the stimulus's zero-order-hold steps at many
+// different offsets and measures the same fundamental that drives the circuit; with equal
+// clocks it would see the steps at one fixed offset and read up to half an AO sample of phase
+// error (9° at 10 kHz).
 inline constexpr double kAoRateFraction = 0.9;
 inline constexpr int kAiSamples = 16000;           // samples per channel per acquisition
 inline constexpr double kAiRatePerHertz = 3200.0;   // fs = 3200 · f (5 periods in 16 000 samples)
 inline constexpr double kMinAiRate = 100.0;         // S/s
 inline constexpr int kRangeProbeSamples = 16000;   // range pre-measurement: 16 000 samples ...
-inline constexpr double kRangeProbeMaxRate = 200000.0;   // ... at up to 200 kS/s (80 ms), ±10 V
+inline constexpr double kRangeProbeMaxRate = 200000.0;  // ... at up to 200 kS/s (80 ms), ±10 V (observed)
 inline constexpr double kRangeHeadroom = 2.2;       // range must hold 2.2 × amplitude
 inline constexpr double kClipFraction = 0.98;       // a sample at 98 % of the range = clipped
 inline constexpr int kMaxAveragesPerPoint = 16;
@@ -75,7 +78,7 @@ std::vector<double> levelCrossings(const std::vector<double>& frequency, const s
 // y interpolated at `f` (linear in log10 f); NaN outside the data.
 double interpolateLog(const std::vector<double>& frequency, const std::vector<double>& y, double f);
 
-// Markers.
+// MYBENCH markers (bode.md "Markers").
 struct Markers {
     double maxGainDb = 0;                 // maximum gain of the sweep
     std::vector<double> cutoff;           // -3 dB crossings of (max gain - 3 dB)

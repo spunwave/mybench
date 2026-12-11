@@ -3,13 +3,16 @@
 
 #include <mybench/appinfo.h>
 #include <mybench/dataexport.h>
+#include <mybench/devicecalibration.h>
 #include <mybench/devicehub.h>
 #include <mybench/eventlog.h>
 #include <mybench/help.h>
 #include <mybench/instrumentcontroller.h>
 #include <mybench/instrumentregistry.h>
 #include <mybench/launcher.h>
+#include <mybench/lmbhub.h>
 #include <mybench/notifications.h>
+#include <mybench/remotesettings.h>
 #include <mybench/resourcearbiter.h>
 #include <mybench/sessionmanager.h>
 #include <mybench/settingsjson.h>

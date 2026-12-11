@@ -3,8 +3,8 @@ import QtQuick.Controls
 import QtTest
 import MyBench.Controls
 
-// Style rules: one tooltip delay, in-window popups in test mode, the primary button, desktop
-// metrics.
+// Style v2 rules (docs/UI.md §4, §6, §13.9): one tooltip delay, in-window popups in test mode,
+// the primary button, desktop metrics.
 Item {
     id: root
     width: 400

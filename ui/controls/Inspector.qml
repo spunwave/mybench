@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// The scrolling column of Sections of an instrument. It draws no background (the host draws
-// `Theme.window`), lays out at any width from 260 to 420, and keeps its scroll position when it is
-// reparented at runtime (InspectorDock moves it between hosts) or resized.
+// The scrolling column of Sections of an instrument (docs/UI.md §13.4). It draws no background (the
+// host draws `Theme.window`), lays out at any width from 260 to 420, and keeps its scroll position
+// when it is reparented at runtime (InspectorDock moves it between hosts) or resized.
 //     Inspector { Section { sectionId: "timebase"; title: qsTr("Timebase") } Section { ... } }
 Item {
     id: root
@@ -12,7 +12,7 @@ Item {
     default property alias sections: column.data
     property alias contentY: flick.contentY
     readonly property alias flickable: flick
-    // Deprecated properties (ignored: the sections carry their own padding and hairlines).
+    // v1 properties (ignored: the sections carry their own padding and hairlines).
     property int padding: 0
     property int spacing: 0
     property color color: "transparent"

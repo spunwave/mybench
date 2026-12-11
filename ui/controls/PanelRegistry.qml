@@ -1,13 +1,14 @@
 pragma Singleton
 import QtQuick
 
-// The instrument panes that are loaded, by pane id ("scope", "gen/editor") — InstrumentPanel
-// registers itself once its whole tree is complete (its controller's QML handlers are connected)
-// and unregisters when destroyed. Shell commands for a pane that may still be loading go through
-// whenReady(), which runs them exactly once. While an InspectorDock exists (`dockCount`), panels
-// never dock their inspector locally.
+// The instrument panes that are loaded, by pane id ("scope", "gen/editor") — docs/UI.md §13.6.
+// InstrumentPanel registers itself once its whole tree is complete (its controller's QML
+// handlers are connected) and unregisters when destroyed. Shell commands for a pane that may
+// still be loading asynchronously go through whenReady(), which runs them exactly once:
 //     workspace.show("scope")
 //     PanelRegistry.whenReady("scope", panel => panel.exportData())
+// InspectorDock counts itself in `dockCount`: while a dock exists, panels never dock their
+// inspector locally (the dock shows the focused pane's inspector, the others show none).
 QtObject {
     id: registry
 
@@ -22,7 +23,7 @@ QtObject {
     readonly property QtObject privateState: QtObject {
         id: registryState
         property int revision: 0
-        property var panels: ({})
+        property var panels: ({})    // paneId -> InstrumentPanel
         property var pending: ({})   // paneId -> [function(panel)]
     }
 

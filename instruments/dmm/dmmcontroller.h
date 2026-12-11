@@ -1,8 +1,11 @@
-// The Multimeter: reads the isolated DMM continuously (Run) or once (Single) in a worker thread
-// with software autoranging (the ELVISmx value -> range table); at most one displayed reading per
-// 200 ms. The UI thread turns raw readings into the display: 3½-digit text per range, +Over, % FS,
-// null offset, diode GOOD/OPEN, continuity (tone + indicator), hold, trend, statistics and the
-// reading log (in memory, optionally streamed to a tab-separated file).
+// DmmController: the Multimeter (docs/instruments/dmm.md).
+//
+// Reads the isolated DMM continuously (Run) or once (Single) in a worker thread: one reading at a
+// time with dmmRead(), software autoranging with the ELVISmx value -> range table (re-reading on
+// the new range before a reading is displayed), at most one displayed reading per 200 ms.
+// The UI thread turns raw readings into the display: 3½-digit text per range, +Over, % FS,
+// null offset, diode GOOD/OPEN, continuity (tone + indicator), and the enhancements: hold,
+// trend, statistics and the reading log (in memory, optionally streamed to a tab-separated file).
 #pragma once
 
 #include "dmmlogic.h"
@@ -13,6 +16,7 @@
 
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <QJsonObject>
 #include <QFile>
 #include <QStringList>
 #include <QUrl>
@@ -41,14 +45,25 @@ class DmmController : public InstrumentController
     Q_PROPERTY(int trendWindow READ trendWindow WRITE setTrendWindow NOTIFY trendWindowChanged)
     // Continuity tone on/off (the visual indicator always works).
     Q_PROPERTY(bool continuityBeep READ continuityBeep WRITE setContinuityBeep NOTIFY continuityBeepChanged)
-    // [MYBENCH] "-Over" for negative DC overloads (ELVISmx shows "+Over" for both signs).
+    // [MYBENCH] "-Over" for negative DC overloads (ELVISmx shows "+Over" for both signs). Not a
+    // setting any more (the option was removed): a value in old saved settings is ignored.
     Q_PROPERTY(bool signedOverload READ signedOverload WRITE setSignedOverload NOTIFY signedOverloadChanged STORED false)
     // [MYBENCH] start measuring when the panel or tile is first shown (default off).
     Q_PROPERTY(bool autoStart READ autoStart WRITE setAutoStart NOTIFY autoStartChanged)
 
+    // Touch-hold: lock the reading once it is stable (dmmlogic.h, TouchHold), with a short beep; it
+    // is released when the probes are lifted. Off by default. A setting, saved with the session.
+    Q_PROPERTY(bool touchHold READ touchHold WRITE setTouchHold NOTIFY touchHoldChanged)
+    // Beep on lock (the sound is silent when there is no audio output).
+    Q_PROPERTY(bool touchHoldBeep READ touchHoldBeep WRITE setTouchHoldBeep NOTIFY touchHoldBeepChanged)
+
     // --- Transient controls (not settings) ---------------------------------------------------
     Q_PROPERTY(bool nullOffset READ nullOffset WRITE setNullOffset NOTIFY nullOffsetChanged STORED false)
     Q_PROPERTY(bool hold READ hold WRITE setHold NOTIFY holdChanged STORED false)
+    // True while touch-hold has locked a reading (the readout shows HOLD).
+    Q_PROPERTY(bool touchHeld READ touchHeld NOTIFY holdChanged STORED false)
+    // Manual Hold or touch-hold lock: the readout is frozen.
+    Q_PROPERTY(bool held READ held NOTIFY holdChanged STORED false)
     Q_PROPERTY(bool recording READ recording WRITE setRecording NOTIFY recordingChanged STORED false)
     // Optional file the log is streamed to while recording (tab-separated, or CSV by extension).
     Q_PROPERTY(QUrl logFile READ logFile WRITE setLogFile NOTIFY logFileChanged STORED false)
@@ -119,6 +134,13 @@ public:
     void setSignedOverload(bool enabled);
     bool autoStart() const { return m_autoStart; }
     void setAutoStart(bool enabled);
+
+    bool touchHold() const { return m_touchHold; }
+    void setTouchHold(bool enabled);
+    bool touchHoldBeep() const { return m_touchHoldBeep; }
+    void setTouchHoldBeep(bool enabled);
+    bool touchHeld() const { return m_touchHeld; }
+    bool held() const { return m_hold || m_touchHeld; }
 
     bool nullOffset() const { return m_nullOffset; }
     void setNullOffset(bool enabled);
@@ -194,6 +216,10 @@ signals:
     void continuityBeepChanged();
     void signedOverloadChanged();
     void autoStartChanged();
+    void touchHoldChanged();
+    void touchHoldBeepChanged();
+    // Touch-hold locked on a reading (after the display froze).
+    void touchHoldLocked();
     void nullOffsetChanged();
     void holdChanged();
     void recordingChanged();
@@ -206,6 +232,9 @@ protected:
     WorkerFunction createWorker() override;
     void onFinished() override;
     DataTable exportTable() const override;
+    // Null offset (when armed or captured) is saved with the session, for the function it was taken on.
+    void saveExtraSettings(QJsonObject& settings) const override;
+    void restoreExtraSettings(const QJsonObject& settings) override;
 
 private:
     struct Display {
@@ -226,6 +255,9 @@ private:
     int deviceRangeIndex() const;   // m_rangeIndex converted to the device order
     dmm::DisplayFormat currentFormat() const;
     void clearDisplay();
+    Display buildDisplay(const Reading& reading, bool relative) const;
+    void captureNull(double raw);
+    void applyDisplayOf(const Reading& reading);   // m_display from a reading (null changed, hold released)
     void updateTone();
     void appendLog(const dmm::LogRow& row);
     void closeLogFile();
@@ -239,8 +271,15 @@ private:
     bool m_continuityBeep = true;
     bool m_signedOverload = false;
     bool m_autoStart = false;
+    bool m_touchHold = false;
+    bool m_touchHoldBeep = true;
 
     // Transient
+    dmm::TouchHold m_touch;
+    bool m_touchHeld = false;
+    Reading m_lastReading;
+    Reading m_heldReading;   // the reading touch-hold locked on
+    bool m_haveLast = false;
     bool m_nullOffset = false;
     bool m_nullCaptured = false;
     double m_nullValue = 0;

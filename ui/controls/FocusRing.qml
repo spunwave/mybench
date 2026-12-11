@@ -1,7 +1,7 @@
 import QtQuick
 
-// Keyboard-focus ring: 2 px accent, 1 px outside the control, shown only for keyboard focus
-// (`visualFocus`). Put it inside a control's background:
+// Keyboard-focus ring (docs/UI.md §4): 2 px accent, 1 px outside the control, shown only for
+// keyboard focus (`visualFocus`). Put it inside a control's background:
 //     background: Rectangle { radius: Theme.radiusControl; FocusRing { shown: control.visualFocus } }
 Rectangle {
     property bool shown: false

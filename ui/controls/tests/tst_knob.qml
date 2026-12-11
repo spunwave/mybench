@@ -2,8 +2,8 @@ import QtQuick
 import QtTest
 import MyBench.Controls
 
-// Knob: stepped/continuous input by keys, drag and wheel, clockwiseIncreases, defaultIndex reset,
-// bipolar arc origin, legacy property names.
+// Knob v2: stepped/continuous input by keys, drag and wheel,
+// clockwiseIncreases, defaultIndex reset, bipolar arc origin, v1 property names.
 Item {
     id: root
     width: 400

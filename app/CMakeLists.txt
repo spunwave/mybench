@@ -1,4 +1,4 @@
-# mybench — the MYBENCH application: one window with the menu bar, the
+# mybench — the MYBENCH application (docs/UI.md §7–§11): one window with the menu bar, the
 # toolbar, the sidebar, one or two instrument panes or Overview, the inspector dock, the status
 # bar, the command palette and the Preferences/About/Device Info/Simulator windows. Every
 # instrument in MYBENCH_BUILT_INSTRUMENTS is linked and registered (instruments.cpp is generated

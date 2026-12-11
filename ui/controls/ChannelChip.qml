@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Templates as T
 
-// Deprecated (use ChannelBadge): a channel swatch and name, checkable (an unchecked chip has an
+// v1 compatibility (use ChannelBadge): a channel swatch and name, checkable (an unchecked chip has an
 // empty swatch: channel hidden).
 //     ChannelChip { text: "CH 0"; color: Theme.signalCh0; checked: ctl.ch0Enabled; onToggled: ctl.ch0Enabled = checked }
 T.AbstractButton {

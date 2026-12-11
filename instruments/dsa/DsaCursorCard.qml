@@ -2,8 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import MyBench.Controls
 
-// The cursor cards of the Spectrum Analyzer's measurement strip: C1 and C2 (x as the value, the
-// level or voltage beside it), then the differences while both cursors sit on the same plot. A
+// The cursor cards of the Spectrum Analyzer's measurement strip (first in it): C1 and C2 in their
+// cursor colours (x as the value, the level or voltage beside it), then the differences while both
+// cursors sit on the same plot (Δx as the value, Δy and, on the time record, 1/Δx beside it). A
 // Repeater: its cards are cells of the strip. The strings are the controller's "x, y" and
 // "Δx … · Δy … · 1/Δx …".
 //     DsaCursorCard { c1: ctl.cursor1Text; c2: ctl.cursor2Text; delta: ctl.cursorDeltaText }

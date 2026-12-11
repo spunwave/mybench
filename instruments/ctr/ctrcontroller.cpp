@@ -943,7 +943,8 @@ InstrumentController::WorkerFunction CtrController::createWorker()
                     });
                     ctx.acquisitionDone();
                     if (freqOut) {
-                        // FREQOUT is independent of the counter: keep it running and serving live changes until Stop.
+                        // FREQOUT is independent of the counter (ctr.md 2): keep it running and
+                        // serving live changes until Stop.
                         ctx.setStatus(tr("Pulses done · FREQOUT on DIO 4"));
                         while (ctx.sleepMs(50)) {
                             if (const auto l = live->take())

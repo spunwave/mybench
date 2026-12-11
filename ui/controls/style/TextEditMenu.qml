@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Templates as T
 
 // Context menu of text fields: Undo/Redo, Cut/Copy/Paste/Delete, Select All. Native (the style's
-// Menu rule: in-window only in screenshot/test mode). The actions are defined here rather than taken
-// from QtQuick.Controls.impl: RedoAction only exists from Qt 6.10, and the minimum is 6.9.
+// Menu rule: in-window only in screenshot/test mode).
+// The actions are defined here rather than taken from QtQuick.Controls.impl: RedoAction (and
+// possibly others) only exist from Qt 6.10, and the minimum is 6.9.
 Menu {
     id: menu
 

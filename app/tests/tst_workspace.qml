@@ -3,9 +3,9 @@ import QtTest
 import MyBench.Framework
 import MyBench.App
 
-// WorkspaceState: Overview or one pane plus an optional pane beside it.
-// Showing, splitting and closing never stop an instrument; older tab-based
-// layouts of sessions and of the autosave migrate.
+// WorkspaceState v2 (docs/UI.md §7, §8): Overview or one pane plus an optional pane beside it.
+// Showing, splitting and closing never stop an instrument; v1 layouts (tabs, dashboard, help
+// drawer) of older sessions and of the autosave migrate.
 TestCase {
     name: "Workspace"
 
@@ -241,7 +241,7 @@ TestCase {
         compare(ws.inspectorShownIn("narrow"), true)
     }
 
-    // --- Older sessions and autosave -------------------------------------------------------------------
+    // --- v1 sessions and autosave -------------------------------------------------------------------
     function test_migratesV1Split() {
         ws.fromMap({ version: 1, tabs: [{ primary: "cc", secondary: "", ratio: 0.5 },
                                         { primary: "aa", secondary: "bb", ratio: 0.3 }],

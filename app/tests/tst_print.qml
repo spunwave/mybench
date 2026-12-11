@@ -3,7 +3,7 @@ import QtTest
 import MyBench.Framework
 import MyBench.Controls
 
-// PrintDialog: options per destination; output of the print path. With
+// PrintDialog (app.md 10.2): options per destination; output of the print path. With
 // MYBENCH_SHOT_DIR set, the dialog, a decorated PNG and a PDF are written there for review.
 Item {
     id: host

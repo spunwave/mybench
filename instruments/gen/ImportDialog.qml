@@ -6,8 +6,9 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Import wizards of the Waveform Editor: delimiters, column, start line and sample count for text;
-// channel for multi-channel WAV and .wdt; the assumptions for raw binary; a live preview; Insert or Replace.
+// Import wizards of the Waveform Editor (ELVISmx Text File / Waveform File / binary wizards):
+// delimiters, column, start line and sample count for text; channel for multi-channel WAV (and
+// LabVIEW .wdt records); the assumptions for raw binary; a live preview; Insert or Replace.
 Dialog {
     id: root
 

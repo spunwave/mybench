@@ -2,19 +2,23 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// One row of a form: a label column (40 % of the width, 88–120 px, `textSecondary`, sentence case)
-// and the control, which fills the rest. Give the control `Layout.fillWidth: true`. With labelPosition
-// "left" the label moves above the control when a segmented control cannot show its segments beside it.
+// One row of a form (docs/UI.md §13.3): a label column (40 % of the width, 88–120 px,
+// `textSecondary`, sentence case) and the control, which fills the rest. Give the control
+// `Layout.fillWidth: true`.
 //     FormRow { label: qsTr("Source"); ComboBox { Layout.fillWidth: true; model: ["AI 0", "AI 1"] } }
 //     FormRow { label: qsTr("Bands"); labelPosition: "top"; ListView { ... } }   // wide controls
+// With labelPosition "left" the label moves above the control by itself when a segmented control
+// cannot show its segments in full beside it, so no segment text is ever elided; combos and fields elide.
+// Dragging the label of a scrubbable SiField scrubs its value (left/right, Shift = fine).
+// The row positions its two parts itself (no nested layout depends on its own width).
 Item {
     id: root
 
     property string label
-    property string hint
+    property string hint                 // label tooltip
     property string trailing             // short unit or range text after the label (textTertiary)
     property bool disabled: false        // dims the label (the control handles its own state)
-    property string labelPosition: "left"
+    property string labelPosition: "left"   // "left" | "top"
     default property alias content: body.data
 
     // Inside a card (a `formHost` ancestor): the label (caption) is above a full-width control, like a KnobField's, so selectors start where the stepper fields do.

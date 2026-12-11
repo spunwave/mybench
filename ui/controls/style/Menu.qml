@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Templates as T
 import MyBench.Controls
 
-// Menus are native (Popup.Native: the platform's menus on macOS, Windows and KDE on X11) except on
-// Wayland and in screenshot/test mode (Theme.inlinePopups), where this in-window rendering is used. Use only MenuItem, MenuSeparator, Menu and Action inside,
-// so the native path can show every entry.
+// Menus are native (Popup.Native: the platform's menus on macOS, Windows and KDE on X11) except on Wayland and in
+// screenshot/test mode (Theme.inlinePopups), where this in-window rendering is used. Use only
+// MenuItem, MenuSeparator, Menu and Action inside, so the native path can show every entry.
 T.Menu {
     id: control
 

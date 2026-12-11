@@ -4,7 +4,9 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Overview tile (content only): the measured frequency, each channel's scale and a mini trace.
+// Overview tile of the Oscilloscope (content only; the shell draws title, state and Run/Stop): the
+// measured frequency (the time per division while nothing is measured), each channel's scale and a
+// bare mini trace. Neutral text; the channel colors draw the traces and the swatches.
 Item {
     id: root
 

@@ -67,7 +67,7 @@ private slots:
         mybench::InstrumentController::setRestoreSavedSettings(false);
     }
 
-    // The seven target windows (aspect rule, display size, knobs in every
+    // LAYOUT.md sections 2 and 3: the seven target windows (aspect rule, display size, knobs in every
     // row, no clipped value, no sideways scroll), and switching a card never resizes the display.
     void targetWindows_data()
     {
@@ -255,7 +255,7 @@ private slots:
         offscreen.renderFrame();
         offscreen.setRootItem(nullptr);
         // Teardown: the QML engine goes before the controller. The linked editor's Document card
-        // asked controller.channel(i): that channel must stay C++-owned.
+        // asked controller.channel(i): that channel must stay C++-owned (was a double delete).
     }
 
     // Switching AO 1 on/off or changing its waveform never resizes the display or

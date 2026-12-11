@@ -83,6 +83,7 @@ The loser pauses with a banner; **Resume** takes it back.
 | Command | Effect |
 |---|---|
 | New, Open…, Save, Save As… | `.mybench` files; instruments are not started on open |
+| **File > Lab Presets** | The 5EPC0 HomeLab TV3 worksheets: opens the right instruments with their settings, as a new unnamed session |
 | Revert to Saved | Back to the last save |
 | Preferences (Ctrl+,) | **General**, **Appearance**, **Instruments**, **Device**, **Tools** |
 

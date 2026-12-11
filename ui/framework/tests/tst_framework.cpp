@@ -241,7 +241,7 @@ private slots:
         beta->run();   // needs AI too: alpha is paused, beta waits for alpha's task to go away
         QCOMPARE(preempted.count(), 1);
         QTRY_COMPARE(alpha->state(), InstrumentController::Paused);
-        QCOMPARE(alpha->pauseReason(), u"Alpha Scope paused — AI in use by Beta Analyzer"_s);   // full titles
+        QCOMPARE(alpha->pauseReason(), u"Alpha Scope paused — AI in use by Beta Analyzer"_s);   // full titles (app.md 5.2)
         QTRY_COMPARE(beta->state(), InstrumentController::Running);
         QVERIFY(!beta->hasError());
         QCOMPARE(ResourceArbiter::instance()->holder(ResourceArbiter::AnalogInput), beta);
@@ -428,13 +428,14 @@ private slots:
         QVERIFY(!info->animations());
     }
 
-    // Preferences > Appearance > Controls: the shell reads the "appearance" group of QSettings().
+    // Preferences ▸ Appearance ▸ Controls: the shell reads the key from the store AppPreferences
+    // writes (QtCore Settings { category: "appearance" } = QSettings() group "appearance").
     void storedControlsStyleReadsThePreference()
     {
         {
             QSettings settings;
             settings.remove(u"appearance/controlsStyle"_s);
-            settings.setValue(u"appearance/controls"_s, u"native"_s);   // a legacy key is ignored
+            settings.setValue(u"appearance/controls"_s, u"native"_s);   // the old key is ignored
         }
         QCOMPARE(storedControlsStyle(), u"mybench"_s);
         {

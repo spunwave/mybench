@@ -1,5 +1,8 @@
-// Pure Digital I/O logic (no Qt objects, no device): line sets and group presets, right-justified
-// bit mapping, Digital Writer patterns and actions, numeric value formatting.
+// Pure Digital I/O logic (no Qt objects, no device): line sets and ELVISmx group presets,
+// right-justified bit mapping, Digital Writer patterns and actions, numeric value formatting.
+// Unit-tested in instruments/dio/tests/.
+//
+// Source: docs/instruments/dio.md (functional spec; ELVISmx behaviour is authoritative).
 #pragma once
 
 #include <QString>
@@ -13,7 +16,7 @@ inline constexpr int kLines = 8;
 inline constexpr int kMinimumIntervalMs = 10;
 inline constexpr int kMaximumStepIntervalMs = 10000;
 inline constexpr int kMaximumSampleIntervalMs = 1000;
-inline constexpr int kDefaultIntervalMs = 100;   // ELVISmx Writer step
+inline constexpr int kDefaultIntervalMs = 100;   // ELVISmx Writer step (algorithms doc 3)
 
 // "Lines to Read" / "Lines to Write" presets (ELVISmx: 0 - 3, 4 - 7, 0 - 7; MYBENCH adds None
 // and Custom).
@@ -42,7 +45,7 @@ int bitOfLine(int line, uint8_t mask);
 // Manual: empty. width <= 0: empty.
 std::vector<int> sequence(Pattern pattern, int width, Direction direction);
 
-// Actions on the manual pattern value within `width` bits:
+// Actions on the manual pattern value within `width` bits (spec 3.2):
 //   Toggle ~v; Rotate 1 bit circular; Shift 1 bit logical (zero fill).
 int applyAction(Action action, int value, int width, Direction direction);
 

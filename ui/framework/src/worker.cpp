@@ -118,6 +118,7 @@ void WorkerContext::setSampleRate(double samplesPerSecond) const
 void WorkerContext::addSamples(qint64 samples) const
 {
     d->samples.fetch_add(samples, std::memory_order_relaxed);
+    d->totalSamples.fetch_add(samples, std::memory_order_relaxed);
 }
 
 void WorkerContext::acquisitionDone() const

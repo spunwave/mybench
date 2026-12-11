@@ -1,8 +1,8 @@
-// Shared by the in-app control server and the mybench-mcp bridge.
+// Shared by the in-app control server and the mybench-mcp bridge (docs/mcp.md).
 //
 // The app listens on a local socket (Unix domain socket in the user's runtime folder, a named pipe
 // on Windows), readable by the current user only. One JSON object per line in both directions:
-//     -> {"id": 1, "method": "hello", "params": {"client": "example-client"}}
+//     -> {"id": 1, "method": "hello", "params": {"client": "claude-code"}}
 //     <- {"id": 1, "result": {"app": "mybench", "version": "0.1.0", "access": "control"}}
 //     -> {"id": 2, "method": "tools/list"}
 //     <- {"id": 2, "result": {"tools": [...]}}

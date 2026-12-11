@@ -1,10 +1,11 @@
-# MyBench.Instruments.Scope — the oscilloscope.
+# MyBench.Instruments.Scope — Oscilloscope (spec: docs/instruments/scope.md, help: docs/help/scope.md).
 #
 # Self-contained: every *.cpp/*.h and *.qml of this directory (and assets/*) is picked up
 # automatically, so adding files needs no CMake change; QML files starting with
 # "pragma Singleton" become singletons. Targets:
 #   mybench_instrument_scope (+ mybench_instrument_scopeplugin)  the QML module, linked by the app
 #   mybench-scope                                             dev executable: this panel alone
+# See instruments/README.md.
 
 set(instrument_id scope)
 set(instrument_name Scope)

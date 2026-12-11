@@ -1,5 +1,11 @@
-# MyBench.Instruments.Log: Data Logger. Sources and assets of this directory are picked up
-# automatically; QML files starting with "pragma Singleton" become singletons.
+# MyBench.Instruments.Log — Data Logger (spec: docs/instruments/log.md, help: docs/help/log.md;
+# from the ELVISmx "Data Logger" featured application).
+# Self-contained: every *.cpp/*.h and *.qml of this directory (and assets/*) is picked up
+# automatically, so adding files needs no CMake change; QML files starting with
+# "pragma Singleton" become singletons. Targets:
+#   mybench_instrument_log (+ mybench_instrument_logplugin)  the QML module, linked by the app
+#   mybench-log                                             dev executable: this panel alone
+# See instruments/README.md.
 
 set(instrument_id log)
 set(instrument_name Log)

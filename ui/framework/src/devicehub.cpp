@@ -126,7 +126,13 @@ QHash<int, QByteArray> DeviceListModel::roleNames() const
 DeviceHub::DeviceHub(QObject* parent) : QObject(parent), m_model(new DeviceListModel(this))
 {
     mydaq::DeviceManager& manager = mydaq::DeviceManager::instance();
-    m_simulator = std::dynamic_pointer_cast<mydaq::SimDevice>(manager.device(u"sim:0"_s));
+    // The simulated myDAQ of the mybench-ni plugin (none without the plugin, or with MYBENCH_NO_SIM).
+    for (const mydaq::DevicePtr& device : manager.devices()) {
+        if (auto sim = std::dynamic_pointer_cast<mydaq::SimDevice>(device); sim && device->info().simulated) {
+            m_simulator = sim;
+            break;
+        }
+    }
     connect(&manager, &mydaq::DeviceManager::devicesChanged, this, &DeviceHub::refresh);
 
     for (const mydaq::DevicePtr& device : manager.devices())
@@ -388,8 +394,10 @@ void DeviceHub::refresh()
     m_model->setEntries(entries);
 
     if (currentLost) {
-        for (InstrumentController* controller : InstrumentRegistry::instance()->controllers())
-            controller->deviceDisconnected();
+        for (InstrumentController* controller : InstrumentRegistry::instance()->controllers()) {
+            if (!controller->usesLmbDevice())   // libmybench instruments follow LmbHub
+                controller->deviceDisconnected();
+        }
     }
     // The state alone is not enough: an unplugged device already reports itself disconnected before
     // the provider drops it, so "Disconnected" would otherwise never be announced (stale

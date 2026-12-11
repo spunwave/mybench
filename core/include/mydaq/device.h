@@ -292,6 +292,27 @@ struct DeviceInfo {
     QString backend;       // "USB" (libusb), "NI-DAQmx", "Simulator"; empty = by `simulated`
 };
 
+// What the device's stored calibration contains, for display only (Device Info). mybench reads and
+// applies this memory; there is no way to write it. A backend without a readable calibration
+// leaves `available` false.
+struct CalibrationEntry {
+    QString section;   // "Analog input", "Analog output", "Multimeter"
+    QString name;      // "AI ±10 V", "AO0 ±2 V", "DC V 20 V"
+    QString formula;   // how the pair is applied, e.g. "V = offset + gain × code"
+    double gain = 1;
+    double offset = 0;
+};
+struct CalibrationInfo {
+    bool available = false;
+    bool simulated = false;        // a made-up block of the simulator
+    qint64 aiAoTime = 0;           // external calibration of the AI/AO section, Unix seconds UTC
+    qint64 dmmTime = 0;            // calibration of the multimeter section
+    QString userInfo;              // user-defined calibration info, e.g. "NI"
+    bool checksumsOk = false;
+    bool backupMatches = false;
+    std::vector<CalibrationEntry> entries;
+};
+
 class Device {
 public:
     virtual ~Device() = default;
@@ -344,6 +365,9 @@ public:
     // Runs the self-test (seconds; call with no task running). The base version checks that AI 0,
     // AI 1, the DMM and the DIO lines answer; backends add their own checks first.
     virtual SelfTestResult selfTest();
+
+    // The stored calibration, read-only (never written). Default: not available.
+    virtual CalibrationInfo calibrationInfo() const { return {}; }
     bool supports(const QString& feature) const { return !unsupportedFeatures().contains(feature); }
 
 protected:

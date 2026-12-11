@@ -6,7 +6,7 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.App
 
-// Preferences: a reusable pane with General / Appearance / Instruments / Device /
+// Preferences (docs/UI.md §10): a reusable pane with General / Appearance / Instruments / Device /
 // Tools. The appearance mode (System / Light / Dark) and "Always use dark displays" live here, and
 // the dark-displays preference drives ThemeSync and so Theme.alwaysDarkDisplays.
 Item {
@@ -165,6 +165,29 @@ Item {
             row.toggled(!before)
             compare(prefs.behaviour.restoreSession, !before)
             row.toggled(before)
+        }
+
+        // Remote control: off by default, hidden when the build has no MCP server, and the switches
+        // write the setting the server listens to.
+        function test_remoteControlSwitches() {
+            const enable = findChild(pane, "remoteControlSwitch")
+            const change = findChild(pane, "remoteControlChangeSwitch")
+            verify(enable)
+            verify(change)
+            compare(RemoteSettings.mode, "off")
+            compare(enable.checked, false)
+            compare(enable.visible, RemoteSettings.available)   // no server in this test: hidden
+            enable.toggled(true)
+            compare(RemoteSettings.mode, "observe")              // read only first
+            compare(enable.checked, true)
+            change.toggled(true)
+            compare(RemoteSettings.mode, "control")
+            compare(change.checked, true)
+            change.toggled(false)
+            compare(RemoteSettings.mode, "observe")
+            enable.toggled(false)
+            compare(RemoteSettings.mode, "off")
+            compare(change.enabled, false)
         }
     }
 }

@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 
-// Deprecated (use ToolButton): a square tool button with a tinted icon, a tooltip and an optional
-// counter.
+// v1 compatibility (use ToolButton): a square tool button with a tinted icon, a tooltip and an
+// optional counter.
 //     IconButton { iconName: "help-circle"; toolTip: qsTr("Help"); shortcutText: "F1"; onClicked: ... }
 ToolButton {
     id: control
@@ -16,7 +16,7 @@ ToolButton {
     property color accentColor: Theme.accent
     property real iconSize: Theme.iconSize
     property int size: Theme.controlHeight
-    property bool bordered: false
+    property bool bordered: false        // v1, ignored
     property int badgeCount: 0           // small counter (e.g. unread errors)
     property color badgeColor: Theme.negative
 

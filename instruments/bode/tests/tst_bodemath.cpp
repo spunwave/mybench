@@ -16,7 +16,7 @@ class TestBodeMath : public QObject
 private slots:
     void defaultGrid()
     {
-        // 100 Hz ... 10 kHz, 5 per decade -> 11 points.
+        // bode.md 3.1: 100 Hz ... 10 kHz, 5 per decade -> 11 points.
         const std::vector<double> f = sweepFrequencies(100, 10000, 5);
         QCOMPARE(f.size(), size_t(11));
         const double expected[] = {100, 158.4893, 251.1886, 398.1072, 630.9573, 1000, 1584.893, 2511.886, 3981.072,
@@ -123,7 +123,7 @@ private slots:
 
     void estimates()
     {
-        // The range pre-measurement is 16 000 samples at 200 kS/s (80 ms), not 1.6 s.
+        // Observed ELVISmx: the range pre-measurement is 16 000 samples at 200 kS/s (80 ms), not 1.6 s.
         QCOMPARE(rangeProbeRate(200000), 200000.0);
         QCOMPARE(rangeProbeRate(50000), 50000.0);
         QVERIFY(std::abs(rangeProbeSeconds(200000) - 0.08) < 1e-12);

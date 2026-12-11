@@ -5,9 +5,10 @@ import QtQuick.Layouts
 import QtCore
 import MyBench.Framework
 
-// Print / Export image options (the ELVISmx Print dialog): destination (PNG image, PDF, printer),
-// content (display area or whole panel), Ink saver, user name / computer name / time stamp,
-// settings table, orientation, printer and copies. The choices are remembered (Settings "print").
+// Print / Export image options (the ELVISmx Print dialog, app.md 10.2): destination (PNG image,
+// PDF, printer), content (display area or whole panel), Ink saver, user name / computer name /
+// time stamp, settings table, orientation, printer and copies. The choices are remembered
+// (Settings "print"). InstrumentPanel opens it for Export image… / Export PDF… / Print….
 //     PrintDialog { id: printDialog; onAccepted: panel.producePrint(printDialog.options()) }
 Dialog {
     id: dialog
@@ -32,6 +33,8 @@ Dialog {
         }
     }
 
+    // Choices per kind of output: a PNG stays a plain grab by default, pages (PDF, printer) get
+    // the time stamp and the settings table like ELVISmx prints.
     component PrintSettings: Settings {
         property string target: "display"
         property bool inkSaver: false

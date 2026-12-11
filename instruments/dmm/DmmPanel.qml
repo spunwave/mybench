@@ -7,10 +7,14 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Multimeter panel: pane header (Run/Stop, Single, Hold, Relative), the big readout with its
-// status caption and the trend, the controls column (Function and Range picture buttons, keys 1–7;
-// tools Logging, Connections, Options floating over the display), and a bottom strip of statistics
-// cells (Min, Max, Mean, σ, Count) with the Restart Statistics icon.
+// Multimeter panel (docs/instruments/dmm.md), PicoScope-style layout (docs/UI.md §13.8b):
+// - pane header: Run/Stop, Single (also while running: stops after the next reading), Hold,
+//   Relative (null offset); the header ↺ resets the settings;
+// - display (left, largest): the big readout with its status caption, the trend;
+// - the controls (the panel's column, or its dock under the display in a narrow pane): Function and Range
+//   sections of picture buttons (keys 1–7, Auto + the function's ranges), the tool palette pinned
+//   at the bottom (Logging, Connections, Options) whose panels float over the display;
+// - bottom strip: statistics cells (Min, Max, Mean, σ, Count) and the Restart Statistics icon.
 Item {
     id: root
 
@@ -54,8 +58,10 @@ Item {
     // Auto picked, the null value while Relative is on, the diode state. Empty otherwise.
     readonly property string statusText: {
         const parts = []
-        if (root.controller.hold)
-            parts.push(qsTr("Hold"))
+        if (root.controller.held)
+            parts.push(qsTr("HOLD"))
+        else if (root.controller.touchHold)
+            parts.push(qsTr("Touch-hold ready"))
         if (root.continuity && root.controller.hasReading && !root.controller.continuityClosed)
             parts.push(qsTr("Open"))
         if (root.controller.effectiveAutoRange && root.controller.activeRangeLabel.length > 0)
@@ -139,6 +145,21 @@ Item {
                 }
             },
             Button {
+                objectName: "dmmTouchHoldButton"
+                text: qsTr("Touch-Hold")
+                icon.source: Theme.icon("pause")
+                checkable: true
+                checked: root.controller.touchHold
+                focusPolicy: Qt.TabFocus
+                ToolTip.visible: hovered
+                ToolTip.delay: Theme.toolTipDelay
+                ToolTip.text: qsTr("Lock the reading once it is stable; lift the probes to re-arm")
+                onClicked: {
+                    root.controller.touchHold = checked
+                    checked = Qt.binding(() => root.controller.touchHold)
+                }
+            },
+            Button {
                 objectName: "dmmRelativeButton"
                 text: qsTr("Relative")
                 checkable: true
@@ -146,7 +167,7 @@ Item {
                 focusPolicy: Qt.TabFocus
                 ToolTip.visible: hovered
                 ToolTip.delay: Theme.toolTipDelay
-                ToolTip.text: qsTr("Relative to the next reading")
+                ToolTip.text: qsTr("Show readings relative to the current one (lead resistance, offsets)")
                 onClicked: {
                     root.controller.nullOffset = checked
                     checked = Qt.binding(() => root.controller.nullOffset)
@@ -189,7 +210,7 @@ Item {
                                    ? root.controller.readingText + " " + root.controller.readingUnit : root.controller.readingText) : "—"
                         color: root.controller.overload ? Theme.negative : root.good ? Theme.positive
                                : root.controller.hasReading ? Theme.text : Theme.textTertiary
-                        stale: !root.controller.running || root.controller.hold
+                        stale: !root.controller.running || root.controller.held
                         fontSize: display.readoutFont
                         caption: root.statusText.length > 0 ? root.statusText : "\u00a0"
                     }
@@ -428,6 +449,15 @@ Item {
                     onToggled: root.controller.continuityBeep = checked
                     ToolTip.visible: hovered
                     ToolTip.text: root.controller.toneAvailable ? qsTr("1 kHz below 15 Ω")
+                                                                : qsTr("No sound output")
+                }
+                ToggleSwitch {
+                    text: qsTr("Touch-hold beep")
+                    checked: root.controller.touchHoldBeep
+                    enabled: root.controller.toneAvailable
+                    onToggled: root.controller.touchHoldBeep = checked
+                    ToolTip.visible: hovered
+                    ToolTip.text: root.controller.toneAvailable ? qsTr("Short beep when a reading locks")
                                                                 : qsTr("No sound output")
                 }
                 ToggleSwitch {

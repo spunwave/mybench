@@ -1,5 +1,5 @@
-// DataExport: saving traces and tables as delimited text, with a writer registry so more
-// formats can be plugged in.
+// DataExport: saving traces and tables as delimited text (the ELVISmx "Log" button), with a
+// writer registry so more formats (sigrok sessions, .sr) can be plugged in later.
 //
 // Files start with comment lines, then one header row and the data rows:
 //     # MYBENCH 0.1.0 - Oscilloscope
@@ -81,7 +81,7 @@ class DataExport : public QObject
     // Folder of the last export (persisted); file dialogs start there.
     Q_PROPERTY(QUrl lastFolder READ lastFolder NOTIFY lastFolderChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
-    // Print: direct printing is available (Qt Print Support), the printer
+    // Print (ELVISmx Print dialog): direct printing is available (Qt Print Support), the printer
     // names and the default one.
     Q_PROPERTY(bool printingAvailable READ printingAvailable CONSTANT)
     Q_PROPERTY(QStringList printers READ printers NOTIFY printersChanged)
@@ -93,9 +93,11 @@ public:
     static DataExport* instance();
     static DataExport* create(QQmlEngine*, QJSEngine*);
 
-    // Adds a format. Takes precedence for its extensions. With `instrumentId`, the writer is only
-    // offered for (and used by) that instrument's exports and wins over the generic writers for
-    // its extensions. Register once, e.g. in the instrument's registration function.
+    // Adds a format (e.g. a future sigrok .sr writer). Takes precedence for its extensions.
+    // With `instrumentId`, the writer is only offered for (and used by) that instrument's
+    // exports, and wins over the generic writers for its extensions: e.g. the ELVISmx text log
+    // layout of the Spectrum Analyzer as "*.txt" for "dsa" only (the generic tab-separated
+    // writer keeps "*.tsv" there). Register once, e.g. in the instrument's registration function.
     void registerWriter(std::unique_ptr<TableWriter> writer, const QString& instrumentId = QString());
     // Writer for the extension of `path` (CSV if the extension is unknown or missing), taking
     // the writers of `instrumentId` into account.
@@ -119,13 +121,14 @@ public:
     Q_INVOKABLE QUrl suggestedFileUrl(const QString& instrumentId,
                                       const QString& extension = QStringLiteral("csv")) const;
 
-    // Print / export-image options, all optional:
+    // Print / export-image options (ELVISmx Print dialog), all optional:
     //   inkSaver (bool): dark display -> white background, dark grid/text, traces kept in colour
     //   userName, computerName, timeStamp (bool): identity line in the header
+    //   outputFile (path, print): write the printed page to this PDF file instead of a printer
     //   settingsTable (bool): `metadata` as a Setting / Value table (default true for PDF/print)
     //   orientation ("landscape" default, "portrait"), copies (int, print), printer (name, print)
     //
-    // Export PDF: one page with `title`, the date/device lines, the identity line,
+    // Export PDF (ELVISmx Print): one page with `title`, the date/device lines, the identity line,
     // the image at `imagePath` (e.g. a grabToImage() of the panel saved with temporaryFilePath())
     // and the settings table. Returns false on failure (lastError).
     Q_INVOKABLE bool writePdf(const QUrl& file, const QString& imagePath, const QString& title,

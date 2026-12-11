@@ -25,6 +25,7 @@ Item {
     property string valueText: (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value).toFixed(Math.round(Math.abs(value) * 10) % 10 === 0 ? 0 : 1)
     property bool centered: true      // fill from the middle (gains) or from the bottom (volume)
     property real inputScale: 1       // typed number / inputScale = value
+    // The track's length (LAYOUT: never under 120 px).
     readonly property real travel: track.height
 
     function commitText(text: string) {

@@ -6,10 +6,12 @@ import QtQuick.Layouts
 import MyBench.Framework
 import MyBench.Controls
 
-// Control-column section of one output: the header switch is the only per-channel output on/off;
-// waveform picture buttons (Sine, Square, Triangle, DC, Arbitrary); the parameters of the chosen
-// waveform as knob fields (Arbitrary: file, library function, Open in Editor, timing). An Off
-// channel shows only its pictures. Values apply live while the channel generates.
+// Control-column section of one output (AO 0 / AO 1, or audio L / R): the header switch is the only
+// per-channel output on/off (on an Off channel it brings the last waveform back); waveform picture
+// buttons (Sine, Square, Triangle, DC, Arbitrary); then the parameters of the chosen waveform as
+// knob fields. Arbitrary: the waveform (open a file, a library function, Open in Editor) and its
+// timing, all in the section. An Off channel shows only its pictures (icons only), marked "Off".
+// Values apply live while the channel generates. Sweep and presets live in the tool panels.
 ChannelCard {
     id: root
 

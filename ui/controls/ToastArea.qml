@@ -2,8 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import MyBench.Framework
 
-// Stack of toasts (the Notifications model), newest at the bottom (global transient events only).
-// Anchor it to the bottom-right of the window content; it only takes the space of its toasts.
+// Stack of toasts (the Notifications model), newest at the bottom (docs/UI.md §10: global
+// transient events only). Anchor it to the bottom-right of the window content; it only takes the
+// space of its toasts.
 //     ToastArea { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 16 }
 ListView {
     id: list
@@ -58,6 +59,7 @@ ListView {
                 Qt.callLater(() => { for (const id of ids) Notifications.dismiss(id) })
         }
     }
+    // Panes shown after a toast was posted (start-up) take its pause toast away.
     Connections {
         target: ResourceArbiter
         function onVisibleInstrumentsChanged() {
@@ -66,6 +68,7 @@ ListView {
         }
     }
 
+    // `Details` of an error toast: the shell opens the event log (ShellActions.eventLogRequested).
     Connections {
         target: Notifications
         function onDetailsRequested() { ShellActions.eventLogRequested() }

@@ -1176,7 +1176,12 @@ void Plot::updatePolish()
     timer.start();
     d->layoutCacheNext.clear();
     if (d->xAxis && d->yAxis) {
+        // The ranges set here are used right below, so they request no second polish: data
+        // that keeps arriving during the polish (a following axis over a live buffer) would
+        // otherwise move the range on every pass and never let the polish settle.
+        d->autoScaling = true;
         d->applyAutoScale();
+        d->autoScaling = false;
         d->computeLayout();
     }
     if (d->xAxis && d->yAxis) {

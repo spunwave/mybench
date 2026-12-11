@@ -5,12 +5,17 @@
 #include <mybench/notifications.h>
 #include <mybench/units.h>
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QUrl>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <span>
 
 using namespace Qt::StringLiterals;
 
@@ -18,6 +23,7 @@ namespace mybench::instruments {
 
 namespace {
 
+using logger::CaptureWriter;
 using logger::LogFileWriter;
 using logger::RunningStats;
 
@@ -34,6 +40,8 @@ mydaq::DmmFunction deviceFunction(int index)
 QString durationText(double seconds)
 {
     const auto total = qint64(seconds);
+    if (total < 120)
+        return QObject::tr("%1 s").arg(total);
     const qint64 hours = total / 3600;
     const qint64 minutes = (total / 60) % 60;
     if (hours >= 24)
@@ -67,13 +75,16 @@ LogController::LogController() : InstrumentController(u"log"_s)
 {
     setSupportsSingle(false);
     m_folder = QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath(u"MYBENCH Logs"_s);
-    m_ai0.setMaximumCount(kChartSamples);
-    m_ai1.setMaximumCount(kChartSamples);
-    m_dmm.setMaximumCount(kChartSamples / 10);
+    m_ai0.setMaximumCount(m_chartSamples);
+    m_ai1.setMaximumCount(m_chartSamples);
+    m_dmm.setMaximumCount(m_chartSamples / 10);
     updateResources();
     // The setup as one line (Overview tile, pane header): "AI 0 · AI 1 · 1 kS/s".
     connect(this, &LogController::channelsChanged, this, &LogController::updateSummary);
     connect(this, &LogController::samplingRateChanged, this, &LogController::updateSummary);
+    for (auto signal : {&LogController::samplingRateChanged, &LogController::channelsChanged,
+                        &LogController::fileSettingsChanged, &LogController::limitsChanged})
+        connect(this, signal, this, &LogController::budgetChanged);
     updateSummary();
     // Key value (sidebar, Overview) while recording: "REC 00:12:30".
     auto updateKeyValue = [this] {
@@ -180,7 +191,7 @@ void LogController::setDmmRange(int range)
 
 void LogController::setSamplingRate(double rate)
 {
-    rate = std::clamp(std::round(rate * 100.0) / 100.0, 1.0, 1000.0);
+    rate = std::clamp(std::round(rate * 100.0) / 100.0, 1.0, maxRate());
     if (!std::isfinite(rate) || rate == m_sampleRate)
         return;
     m_sampleRate = rate;
@@ -273,13 +284,15 @@ LogController::FileType LogController::fileType() const
 {
     if (m_fileLayout == ElvismxLayout)
         return ElvismxFile;
+    if (m_fileLayout == CaptureLayout)
+        return CaptureFile;
     return m_fileFormat == CommaSeparated ? CsvFile : TabFile;
 }
 
 void LogController::setFileType(FileType type)
 {
-    if (type == ElvismxFile) {
-        setFileLayout(ElvismxLayout);
+    if (type == ElvismxFile || type == CaptureFile) {
+        setFileLayout(type == CaptureFile ? CaptureLayout : ElvismxLayout);
         return;
     }
     setFileFormat(type == CsvFile ? CommaSeparated : TabSeparated);
@@ -320,7 +333,7 @@ void LogController::setStopAfterEnabled(bool enabled)
 
 void LogController::setStopAfterMinutes(double minutes)
 {
-    minutes = std::clamp(minutes, 0.01, 100000.0);
+    minutes = std::clamp(minutes, 1.0 / 60.0 / 10.0, 100000.0);
     if (!std::isfinite(minutes) || minutes == m_stopAfterMinutes)
         return;
     m_stopAfterMinutes = minutes;
@@ -369,6 +382,8 @@ QString LogController::chartCapacity() const
 
 QString LogController::fileExtension() const
 {
+    if (m_fileLayout == CaptureLayout)
+        return u"mbcap"_s;
     if (m_fileLayout == ElvismxLayout)
         return u"txt"_s;   // not .lvm: the content is not LabVIEW Measurement format
     return m_fileFormat == CommaSeparated ? u"csv"_s : u"tsv"_s;
@@ -378,6 +393,77 @@ QString LogController::nextFilePath() const
 {
     return LogFileWriter::uniquePath(m_folder, m_baseName, m_appendTimestamp, fileExtension(),
                                      QDateTime::currentDateTime(), m_fileLayout == ElvismxLayout && m_appendToExisting);
+}
+
+double LogController::maxRate() const
+{
+    if (const mydaq::DevicePtr device = DeviceHub::instance()->device())
+        return device->maxAiRate();
+    return 200000.0;
+}
+
+double LogController::fileBytesPerSecond() const
+{
+    const double channels = (m_ai0Enabled ? 1 : 0) + (m_ai1Enabled ? 1 : 0);
+    if (channels == 0)
+        return 0;
+    if (m_fileLayout == CaptureLayout)
+        return channels * 4.0 * m_sampleRate;
+    // A text row: the time (about 10 characters), a cell per channel (about 9), and the delimiters.
+    return (11.0 + channels * 10.0 + (m_timestampColumn ? 24.0 : 0.0)) * m_sampleRate;
+}
+
+double LogController::lostSeconds() const { return m_gapRate > 0 ? m_lostSamples / m_gapRate : 0; }
+
+QString LogController::budgetText() const
+{
+    const int channels = (m_ai0Enabled ? 1 : 0) + (m_ai1Enabled ? 1 : 0);
+    if (channels == 0)
+        return {};
+    const double rate = coercedRate();
+    return tr("%1 × %2\nUSB about %3\nFile %4\nChart keeps the last %5")
+        .arg(channels)
+        .arg(Units::format(rate, u"S/s"_s, 3))
+        .arg(Units::format(channels * rate * 2.0, u"B/s"_s, 2))
+        .arg(Units::format(fileBytesPerSecond(), u"B/s"_s, 2))
+        .arg(durationText(double(m_chartSamples) / rate));
+}
+
+QString LogController::problem(bool forRecording) const
+{
+    QStringList lines;
+    const bool analog = m_ai0Enabled || m_ai1Enabled;
+    if (analog && m_sampleRate > maxRate() * (1.0 + 1e-9))
+        lines << tr("The device samples at most %1 per channel").arg(Units::format(maxRate(), u"S/s"_s, 3));
+    if (analog && m_dmmEnabled && m_sampleRate > kMaxDmmRate)
+        lines << tr("The DMM shares the loop: switch it off or stay at or below %1").arg(Units::format(kMaxDmmRate, u"S/s"_s, 3));
+    if (forRecording && analog) {
+        if (m_fileLayout != CaptureLayout && m_sampleRate > kMaxTextRate)
+            lines << tr("A text file keeps up to %1 per channel: choose the Capture format or lower the rate")
+                         .arg(Units::format(kMaxTextRate, u"S/s"_s, 3));
+        QDir dir(m_folder);
+        while (!dir.exists() && dir.cdUp()) {}
+        const QStorageInfo disk(dir.absolutePath());
+        if (disk.isValid() && disk.bytesAvailable() >= 0 && double(disk.bytesAvailable()) < kMinFreeBytes)
+            lines << tr("Less than %1 free in the log folder").arg(Units::format(kMinFreeBytes, u"B"_s, 2));
+    }
+    return lines.join(u'\n');
+}
+
+QString LogController::warningText() const
+{
+    QStringList lines;
+    if ((m_ai0Enabled || m_ai1Enabled) && freeFlow()) {
+        const double seconds = m_stopAfterEnabled ? m_stopAfterMinutes * 60.0 : 3600.0;
+        const double bytes = fileBytesPerSecond() * seconds;
+        QDir dir(m_folder);
+        while (!dir.exists() && dir.cdUp()) {}
+        const QStorageInfo disk(dir.absolutePath());
+        if (disk.isValid() && disk.bytesAvailable() > 0 && bytes > 0.8 * double(disk.bytesAvailable()))
+            lines << tr("A file of %1 does not fit in the %2 free; stop earlier or record less")
+                         .arg(Units::format(bytes, u"B"_s, 2), Units::format(double(disk.bytesAvailable()), u"B"_s, 2));
+    }
+    return lines.join(u'\n');
 }
 
 // --- Recording --------------------------------------------------------------------------------
@@ -419,6 +505,11 @@ QStringList LogController::headerComments() const
     return lines;
 }
 
+void LogController::stallWorker(double seconds)
+{
+    m_commands->push({Command::Stall, {}, {}, seconds});
+}
+
 LogController::Command LogController::openCommand()
 {
     return {Command::Open, nextFilePath(), headerComments()};
@@ -428,6 +519,10 @@ void LogController::startRecording()
 {
     if (m_recording || m_recordPending)
         return;
+    if (const QString why = problem(true); !why.isEmpty()) {
+        reportWarning(why);
+        return;
+    }
     if (isRunning()) {
         m_commands->push(openCommand());
         setRecordingState(false, false, true);
@@ -474,6 +569,11 @@ InstrumentController::WorkerFunction LogController::createWorker()
     if (!(m_minimum < m_maximum))
         throw InvalidInput(tr("Minimum must be below maximum"));
     updateResources();
+    if (const QString why = problem(m_armRecord || m_recordOnRun); !why.isEmpty())
+        throw InvalidInput(why);
+    m_ai0.setMaximumCount(m_chartSamples);
+    m_ai1.setMaximumCount(m_chartSamples);
+    m_dmm.setMaximumCount(m_chartSamples / 10);
 
     struct Snapshot {
         std::vector<mydaq::AiChannel> channels;
@@ -490,6 +590,8 @@ InstrumentController::WorkerFunction LogController::createWorker()
         double stopAfter = 0;   // s, 0 = no limit
         bool elvismx = false;   // ELVISmx-compatible file layout
         bool append = false;
+        bool capture = false;   // binary capture file
+        double bufferSeconds = 10;
     } snap;
     if (m_ai0Enabled)
         snap.channels.push_back(mydaq::AiChannel::AI0);
@@ -508,6 +610,8 @@ InstrumentController::WorkerFunction LogController::createWorker()
     snap.stopAfter = m_stopAfterEnabled ? m_stopAfterMinutes * 60.0 : 0.0;
     snap.elvismx = m_fileLayout == ElvismxLayout;
     snap.append = snap.elvismx && m_appendToExisting;
+    snap.capture = m_fileLayout == CaptureLayout;
+    snap.bufferSeconds = m_bufferSeconds;
     if (snap.elvismx)
         snap.delimiter = '\t';
 
@@ -518,6 +622,11 @@ InstrumentController::WorkerFunction LogController::createWorker()
     }
     m_runSeconds = 0;
     m_recordSeconds = 0;
+    m_gapCount = 0;
+    m_lostSamples = 0;
+    m_gaps.clear();
+    m_bufferFill = 0;
+    emit gapsChanged();
     emit recordProgressChanged();
 
     return [this, snap, commands = m_commands](WorkerContext& ctx) {
@@ -544,18 +653,21 @@ InstrumentController::WorkerFunction LogController::createWorker()
         }
 
         std::unique_ptr<mydaq::AiTask> task;
+        mydaq::AiConfig config;
         double rate = snap.rate;
         if (analog) {
-            mydaq::AiConfig config;
             for (mydaq::AiChannel ch : snap.channels)
                 config.channels.push_back({ch, snap.range});
             config.sampleRate = snap.rate;
             config.mode = mydaq::SampleMode::Continuous;
-            config.samplesPerChannel = std::max<int64_t>(1000, int64_t(10 * snap.rate));   // 10 s buffer
+            config.samplesPerChannel = std::max<int64_t>(1000, int64_t(snap.bufferSeconds * snap.rate));   // 10 s buffer
             task = device.createAiTask(config);
             rate = task->sampleRate();
             ctx.setSampleRate(rate);
+            ctx.post([this, rate] { m_gapRate = rate; });
         }
+        using SteadyClock = std::chrono::steady_clock;
+        SteadyClock::time_point runStartWall;
         const double t0 = nowSeconds();
         const double dx = 1.0 / rate;
         mybench::plot::TraceBuffer* buffers[2] = {nullptr, nullptr};
@@ -568,8 +680,10 @@ InstrumentController::WorkerFunction LogController::createWorker()
                 b->clear();
         }
         m_dmm.clear();
-        if (task)
+        if (task) {
             task->start();
+            runStartWall = SteadyClock::now();
+        }
 
         std::vector<RunningStats> stats(nch);
         RunningStats dmmStats;
@@ -578,7 +692,13 @@ InstrumentController::WorkerFunction LogController::createWorker()
         int dmmIndex = snap.dmmRange > 0 ? snap.dmmRange - 1 : int(snap.dmmRanges.size()) - 1;   // Auto starts on the largest
 
         LogFileWriter writer;
+        CaptureWriter capture;
+        auto fileOpen = [&]() { return writer.isOpen() || capture.isOpen(); };
         bool paused = false;
+        int64_t pauseIndex = 0;
+        double peakFill = 0;
+        bool fillWarned = false;
+        qint64 lastDiskCheck = 0;
         int64_t sampleIndex = 0;          // AI samples per channel acquired
         int64_t recordStartIndex = 0;
         double recordStartEpoch = 0;
@@ -614,6 +734,20 @@ InstrumentController::WorkerFunction LogController::createWorker()
         };
 
         auto closeFile = [&](bool notify) {
+            if (capture.isOpen()) {
+                const QString path = capture.path();
+                const int64_t rows = capture.frames();
+                capture.close();
+                postState(false, false, path);
+                if (notify)
+                    ctx.post([path, rows] {
+                        Notifications::instance()->notify(Notifications::Success, tr("Recording saved"),
+                                                          tr("%n sample(s) per channel in %1", nullptr,
+                                                             int(std::min<int64_t>(rows, INT_MAX)))
+                                                              .arg(QDir::toNativeSeparators(path)));
+                    });
+                return;
+            }
             if (!writer.isOpen())
                 return;
             writeDmmRows();
@@ -629,7 +763,7 @@ InstrumentController::WorkerFunction LogController::createWorker()
                 });
         };
         auto recordedSeconds = [&]() {
-            if (!writer.isOpen())
+            if (!fileOpen())
                 return 0.0;
             return analog ? double(sampleIndex - recordStartIndex) / rate : nowSeconds() - recordStartEpoch;
         };
@@ -647,6 +781,33 @@ InstrumentController::WorkerFunction LogController::createWorker()
                         comments << tr("Start: %1").arg(QDateTime::fromMSecsSinceEpoch(qint64(recordStartEpoch * 1000))
                                                         .toString(Qt::ISODateWithMs));
                     QString error;
+                    if (snap.capture) {
+                        if (!analog) {
+                            ctx.post([this] {
+                                setRecordingState(false, false, false);
+                                reportWarning(tr("The Capture format needs AI 0 or AI 1"));
+                            });
+                            break;
+                        }
+                        logger::CaptureHeader header;
+                        for (mydaq::AiChannel ch : snap.channels)
+                            header.channels << mydaq::toString(ch);
+                        header.rate = rate;
+                        header.range = snap.range;
+                        header.startEpoch = recordStartEpoch;
+                        header.software = command.comments.value(0).remove(0, 2);   // "# MYBENCH ..."
+                        if (!capture.open(command.path, header, &error)) {
+                            const QString path = command.path;
+                            ctx.post([this, path, error] {
+                                setRecordingState(false, false, false);
+                                reportWarning(tr("%1 not created: %2").arg(QDir::toNativeSeparators(path), error));
+                            });
+                            break;
+                        }
+                        paused = false;
+                        postState(true, false, command.path);
+                        break;
+                    }
                     if (snap.elvismx && !analog) {
                         ctx.post([this] {
                             setRecordingState(false, false, false);
@@ -676,10 +837,18 @@ InstrumentController::WorkerFunction LogController::createWorker()
                     break;
                 case Command::Pause:
                 case Command::Resume:
-                    if (writer.isOpen()) {
-                        paused = command.kind == Command::Pause;
+                    if (fileOpen()) {
+                        const bool pause = command.kind == Command::Pause;
+                        if (pause)
+                            pauseIndex = sampleIndex;
+                        else if (capture.isOpen() && paused)
+                            recordStartIndex += sampleIndex - pauseIndex;   // the capture is continuous: a pause is cut out
+                        paused = pause;
                         postState(true, paused, {});
                     }
+                    break;
+                case Command::Stall:
+                    ctx.sleepMs(int(command.seconds * 1000));
                     break;
                 case Command::Clear:
                     for (size_t c = 0; c < nch; ++c) {
@@ -716,15 +885,61 @@ InstrumentController::WorkerFunction LogController::createWorker()
 
             // Analog samples.
             if (task) {
-                const std::vector<std::vector<double>> data = task->read(-1, 0);
-                const size_t n = data.empty() ? 0 : data[0].size();
+                std::vector<std::vector<double>> data;
+                try {
+                    peakFill = std::max(peakFill, double(task->available()) / double(std::max<int64_t>(config.samplesPerChannel, int64_t(rate))));
+                    data = task->read(-1, 0);
+                } catch (const mydaq::DeviceError& error) {
+                    if (error.code() != mydaq::DeviceError::Overflow || ctx.stopRequested())
+                        throw;
+                    // The device buffer overflowed: the samples are gone. Start again and put a
+                    // gap of the missing time into the chart and the file; never hide it.
+                    task.reset();
+                    task = device.createAiTask(config);
+                    task->start();
+                    const double elapsed = std::chrono::duration<double>(SteadyClock::now() - runStartWall).count();
+                    const int64_t lost = std::max<int64_t>(1, std::llround(elapsed * rate) - sampleIndex);
+                    if (lost > int64_t(m_chartSamples) * 4)
+                        throw mydaq::DeviceError(mydaq::DeviceError::Overflow, tr("Lost %1 samples: the device stopped answering").arg(lost));
+                    const std::vector<double> blank(size_t(std::min<int64_t>(lost, 65536)), qQNaN());
+                    for (int64_t left = lost; left > 0; left -= int64_t(blank.size()))
+                        for (size_t c = 0; c < nch; ++c)
+                            buffers[c]->appendSamples(std::span<const double>(blank.data(), size_t(std::min<int64_t>(left, int64_t(blank.size())))));
+                    if (capture.isOpen() && !paused)
+                        capture.writeGap(sampleIndex - recordStartIndex, lost);
+                    const double at = double(sampleIndex) / rate;
+                    sampleIndex += lost;
+                    ctx.post([this, at, lost, rate, t0] {
+                        ++m_gapCount;
+                        m_lostSamples += double(lost);
+                        m_gaps.append(QVariantMap{{u"at"_s, at}, {u"x"_s, t0 + at}, {u"lost"_s, double(lost)},
+                                                  {u"seconds"_s, double(lost) / rate}});
+                        if (m_gaps.size() > 200)
+                            m_gaps.removeFirst();
+                        emit gapsChanged();
+                    });
+                    ctx.warn(tr("Samples lost: %1 (%2 s) at %3 s. The gap is marked in the chart and the file.")
+                                 .arg(lost).arg(double(lost) / rate, 0, 'g', 3).arg(at, 0, 'f', 3));
+                }
+                size_t n = data.empty() ? 0 : data[0].size();
+                if (n > 0 && snap.stopAfter > 0) {   // a set time ends on the exact sample
+                    const int64_t base = fileOpen() ? recordStartIndex : 0;
+                    const int64_t remaining = std::llround(snap.stopAfter * rate) - (sampleIndex - base);
+                    if (remaining < int64_t(n)) {
+                        n = size_t(std::max<int64_t>(0, remaining));
+                        for (auto& channel : data)
+                            channel.resize(n);
+                    }
+                }
                 if (n > 0) {
                     for (size_t c = 0; c < nch; ++c) {
                         buffers[c]->appendSamples(data[c]);
                         for (double v : data[c])
                             stats[c].add(v);
                     }
-                    if (writer.isOpen() && !paused) {
+                    if (capture.isOpen() && !paused) {
+                        capture.writeFrames(data, sampleIndex - recordStartIndex);
+                    } else if (writer.isOpen() && !paused) {
                         for (size_t i = 0; i < n; ++i) {
                             const int64_t k = sampleIndex + int64_t(i);
                             if (snap.elvismx) {
@@ -770,16 +985,30 @@ InstrumentController::WorkerFunction LogController::createWorker()
                 writeDmmRows();
             }
 
-            if (writer.isOpen()) {
+            if (fileOpen()) {
                 QString error;
-                if (!writer.flush(&error)) {
-                    const QString path = writer.path();
+                const bool flushed = capture.isOpen() ? capture.flush(&error) : writer.flush(&error);
+                if (!flushed) {
+                    const QString path = capture.isOpen() ? capture.path() : writer.path();
                     ctx.post([this, path, error] {
                         setRecordingState(false, false, false);
                         reportWarning(tr("%1 write failed: %2").arg(QDir::toNativeSeparators(path), error));
                     });
+                } else if (const qint64 nowMs = QDateTime::currentMSecsSinceEpoch(); nowMs - lastDiskCheck >= 2000) {
+                    // A recording never fills the disk: it closes while there is some room left.
+                    lastDiskCheck = nowMs;
+                    const QStorageInfo disk(QFileInfo(capture.isOpen() ? capture.path() : writer.path()).absolutePath());
+                    if (disk.isValid() && disk.bytesAvailable() >= 0 && double(disk.bytesAvailable()) < kMinFreeBytes / 2) {
+                        const QString path = capture.isOpen() ? capture.path() : writer.path();
+                        closeFile(true);
+                        ctx.warn(tr("Disk almost full: recording of %1 closed").arg(QDir::toNativeSeparators(path)));
+                    }
                 }
-                if (snap.stopAfter > 0 && recordedSeconds() >= snap.stopAfter) {
+            }
+            if (snap.stopAfter > 0) {
+                // A set time: the recording's length while a file is written, else the run's.
+                const double elapsed = fileOpen() ? recordedSeconds() : (analog ? double(sampleIndex) / rate : nowSeconds() - t0);
+                if (elapsed >= snap.stopAfter - (analog ? 0.5 / rate : 0.0)) {
                     closeFile(true);
                     finishedByLimit = true;
                     break;
@@ -798,11 +1027,19 @@ InstrumentController::WorkerFunction LogController::createWorker()
                 }
                 if (snap.dmm)
                     entries.append(statsEntry(u"dmm"_s, tr("DMM"), snap.dmmUnit, dmmStats, dmmOverload));
-                const double bytes = double(writer.bytes());
-                const double rows = double(writer.rows());
+                const double bytes = capture.isOpen() ? double(capture.bytes()) : double(writer.bytes());
+                const double rows = capture.isOpen() ? double(capture.frames()) : double(writer.rows());
                 const double recorded = recordedSeconds();
                 const double acquired = analog ? double(sampleIndex) / rate : now - t0;
-                ctx.publish([this, entries, bytes, rows, recorded, acquired] {
+                const double fill = peakFill;
+                peakFill = 0;
+                if (fill > 0.5 && !fillWarned) {
+                    fillWarned = true;
+                    ctx.warn(tr("The computer is falling behind the device (buffer %1% full): samples may be lost soon")
+                                 .arg(int(fill * 100)));
+                }
+                ctx.publish([this, entries, bytes, rows, recorded, acquired, fill] {
+                    m_bufferFill = fill;
                     m_channelStats = entries;
                     emit statsChanged();
                     if (m_recording) {
@@ -813,7 +1050,7 @@ InstrumentController::WorkerFunction LogController::createWorker()
                     m_runSeconds = acquired;
                     emit recordProgressChanged();
                 });
-                ctx.setStatus(writer.isOpen() ? (paused ? tr("Recording paused") : tr("Recording")) : tr("Monitoring"));
+                ctx.setStatus(fileOpen() ? (paused ? tr("Recording paused") : tr("Recording")) : tr("Monitoring"));
             }
         }
         closeFile(true);
@@ -823,6 +1060,109 @@ InstrumentController::WorkerFunction LogController::createWorker()
                                                   tr("Duration limit reached"));
             });
     };
+}
+
+QString LogController::openRecording(const QUrl& file, double startSeconds)
+{
+    if (isRunning())
+        return tr("Stop the logger first");
+    const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
+    logger::CaptureReader reader;
+    QString error;
+    if (!reader.open(path, &error))
+        return error;
+    const logger::CaptureHeader& h = reader.header();
+    const double rate = h.rate;
+    const int64_t total = reader.frames();
+    // At most one chart window is loaded; the file itself stays on disk.
+    const int64_t window = int64_t(m_chartSamples);
+    int64_t first = std::clamp<int64_t>(std::llround(std::max(0.0, startSeconds) * rate), 0, std::max<int64_t>(0, total - 1));
+    const int64_t count = std::min<int64_t>(window, total - first);
+    m_ai0.setMaximumCount(m_chartSamples);
+    m_ai1.setMaximumCount(m_chartSamples);
+    const double x0 = h.startEpoch + double(first) / rate;
+    plot::TraceBuffer* targets[2] = {&m_ai0, &m_ai1};
+    bool present[2] = {false, false};
+    std::vector<int> column(2, -1);
+    for (int c = 0; c < h.channels.size(); ++c) {
+        const int slot = h.channels[c] == u"AI 1"_s ? 1 : 0;
+        column[size_t(slot)] = c;
+        present[slot] = true;
+    }
+    for (int slot = 0; slot < 2; ++slot) {
+        if (present[slot])
+            targets[slot]->startUniform(x0, 1.0 / rate);
+        else
+            targets[slot]->clear();
+    }
+    m_dmm.clear();
+    for (int64_t done = 0; done < count; done += 1 << 16) {
+        const auto data = reader.read(first + done, std::min<int64_t>(1 << 16, count - done));
+        for (int slot = 0; slot < 2; ++slot)
+            if (present[slot])
+                targets[slot]->appendSamples(std::span<const float>(data[size_t(column[size_t(slot)])]));
+    }
+    m_ai0Enabled = present[0];
+    m_ai1Enabled = present[1];
+    m_sampleRate = rate;
+    m_gaps.clear();
+    m_gapCount = 0;
+    m_lostSamples = 0;
+    m_gapRate = rate;
+    for (const logger::CaptureGap& g : reader.gaps()) {
+        ++m_gapCount;
+        m_lostSamples += double(g.lostFrames);
+        if (g.firstFrame + g.lostFrames > first && g.firstFrame < first + count)
+            m_gaps.append(QVariantMap{{u"at"_s, double(g.firstFrame) / rate},
+                                      {u"x"_s, h.startEpoch + double(g.firstFrame) / rate},
+                                      {u"lost"_s, double(g.lostFrames)},
+                                      {u"seconds"_s, double(g.lostFrames) / rate}});
+    }
+    m_channelStats.clear();
+    m_openedFile = path;
+    m_openedDuration = reader.duration();
+    m_openedStart = double(first) / rate;
+    m_openedLost = double(reader.lostFrames()) / rate;
+    emit channelsChanged();
+    emit samplingRateChanged();
+    emit statsChanged();
+    emit gapsChanged();
+    emit openedChanged();
+    if (reader.truncated())
+        reportWarning(tr("%1 ends inside a block (cut off): everything before it was read")
+                          .arg(QDir::toNativeSeparators(path)));
+    return {};
+}
+
+QString LogController::convertRecording(const QUrl& source, const QUrl& target, const QString& kind,
+                                        double fromSeconds, double seconds)
+{
+    const QString in = source.isEmpty() ? m_openedFile : (source.isLocalFile() ? source.toLocalFile() : source.toString());
+    const QString out = target.isLocalFile() ? target.toLocalFile() : target.toString();
+    if (in.isEmpty())
+        return tr("No capture file is open");
+    logger::CaptureReader reader;
+    QString error;
+    if (!reader.open(in, &error))
+        return error;
+    const double rate = reader.header().rate;
+    const int64_t first = std::llround(std::max(0.0, fromSeconds) * rate);
+    const int64_t count = seconds < 0 ? -1 : std::llround(seconds * rate);
+    qint64 lastEvents = 0;
+    const logger::Progress progress = [&lastEvents](double) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        if (now - lastEvents > 100) {
+            lastEvents = now;
+            QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        }
+        return true;
+    };
+    bool ok = false;
+    if (kind == u"wav")
+        ok = logger::exportWav(in, out, first, count, &error, progress);
+    else
+        ok = logger::exportCsv(in, out, kind == u"tsv" ? '\t' : ',', first, count, &error, progress);
+    return ok ? QString() : error;
 }
 
 void LogController::onFinished()
@@ -879,7 +1219,7 @@ void registerLog(InstrumentRegistry& registry)
         .id = u"log"_s,
         .title = QObject::tr("Data Logger"),
         .shortTitle = QObject::tr("Logger"),
-        .description = QObject::tr("Long AI 0/AI 1 (and DMM) recordings to a file, 1–1000 S/s"),
+        .description = QObject::tr("AI 0/AI 1 (and DMM) logs and free-flow captures, 1 S/s to 200 kS/s"),
         .module = u"MyBench.Instruments.Log"_s,
         .icon = u"qrc:/qt/qml/MyBench/Instruments/Log/assets/instrument-log.svg"_s,
         .order = 80,

@@ -88,8 +88,12 @@ void DmmController::setSelectedFunction(MeterFunction function)
     refreshRanges();
     // ELVISmx: every function change goes back to the largest range and clears Null Offset.
     m_rangeIndex = std::max(0, int(m_ranges.size()) - 1);
+    // A null offset has the unit of the function it was taken on: it goes with the function.
     m_nullOffset = false;
     m_nullCaptured = false;
+    m_haveLast = false;
+    m_touch.reset();
+    m_touchHeld = false;
     clearDisplay();
     m_trend.clear();
     m_history.clear();
@@ -99,7 +103,9 @@ void DmmController::setSelectedFunction(MeterFunction function)
     emit rangeIndexChanged();
     emit autoRangeChanged();   // effectiveAutoRange / rangeSelectable depend on the function
     emit nullOffsetChanged();
+    emit holdChanged();
     emit statisticsChanged();
+    markSettingsChanged();
     updateTone();
     restart();   // no-op when idle
 }
@@ -160,14 +166,51 @@ void DmmController::setAutoStart(bool enabled)
 
 // --- Transient controls ---------------------------------------------------------------------
 
+void DmmController::setTouchHold(bool enabled)
+{
+    if (enabled == m_touchHold)
+        return;
+    m_touchHold = enabled;
+    m_touch.reset();
+    const bool wasHeld = m_touchHeld;
+    m_touchHeld = false;
+    if (wasHeld && !m_hold && m_haveLast)
+        applyDisplayOf(m_lastReading);   // the readout goes live again
+    emit touchHoldChanged();
+    if (wasHeld)
+        emit holdChanged();
+}
+
+void DmmController::setTouchHoldBeep(bool enabled)
+{
+    if (enabled == m_touchHoldBeep)
+        return;
+    m_touchHoldBeep = enabled;
+    emit touchHoldBeepChanged();
+}
+
+void DmmController::captureNull(double raw)
+{
+    m_nullValue = raw;
+    m_nullCaptured = true;
+}
+
 void DmmController::setNullOffset(bool enabled)
 {
     if (enabled == m_nullOffset)
         return;
-    // On: arm a capture (the next non-overload reading becomes the null value). Off: raw values.
     m_nullOffset = enabled;
     m_nullCaptured = false;
+    // The reading on the screen (a locked one while touch-hold holds) is the offset (test-lead
+    // resistance, an offset): no waiting for the next one.
+    const Reading& shown = m_touchHeld ? m_heldReading : m_lastReading;
+    if (enabled && m_haveLast && !shown.overload)
+        captureNull(shown.raw);
+    if (m_haveLast && !m_hold)
+        applyDisplayOf(shown);   // the readout now shows the reading relative to the offset
     emit nullOffsetChanged();
+    emit readingChanged();
+    markSettingsChanged();
 }
 
 void DmmController::setHold(bool hold)
@@ -175,7 +218,14 @@ void DmmController::setHold(bool hold)
     if (hold == m_hold)
         return;
     m_hold = hold;
+    // Manual Hold and touch-hold do not mix: either way the readout goes live and touch-hold looks for
+    // a new stable value.
+    m_touch.reset();
+    m_touchHeld = false;
+    if (!hold && m_haveLast)
+        applyDisplayOf(m_lastReading);
     emit holdChanged();
+    emit readingChanged();
 }
 
 void DmmController::setRecording(bool recording)
@@ -312,21 +362,12 @@ void DmmController::clearDisplay()
     emit readingChanged();
 }
 
-void DmmController::applyReading(const Reading& reading)
+DmmController::Display DmmController::buildDisplay(const Reading& reading, bool relative) const
 {
     const mydaq::DmmFunction function = deviceFunction();
-    if (reading.rangeIndex < 0 || size_t(reading.rangeIndex) >= m_ranges.size())
-        return;
     const double rangeMax = m_ranges[size_t(reading.rangeIndex)];
     const dmm::DisplayFormat format = dmm::displayFormat(function, rangeMax);
     const bool over = reading.overload;
-
-    if (m_nullOffset && !m_nullCaptured && !over) {
-        m_nullValue = reading.raw;
-        m_nullCaptured = true;
-        emit nullOffsetChanged();
-    }
-    const bool relative = m_nullOffset && m_nullCaptured;
     const double displayed = over ? qQNaN() : dmm::roundToResolution(relative ? reading.raw - m_nullValue : reading.raw, format);
 
     Display display;
@@ -351,14 +392,71 @@ void DmmController::applyReading(const Reading& reading)
                                    : std::clamp(fraction, -1.0, 1.0);
     if (function == mydaq::DmmFunction::Diode)
         display.diodeStatus = over ? u"OPEN"_s : u"GOOD"_s;
+    return display;
+}
 
+void DmmController::applyDisplayOf(const Reading& reading)
+{
+    if (reading.rangeIndex < 0 || size_t(reading.rangeIndex) >= m_ranges.size())
+        return;
+    m_display = buildDisplay(reading, m_nullOffset && m_nullCaptured);
+}
+
+void DmmController::applyReading(const Reading& reading)
+{
+    const mydaq::DmmFunction function = deviceFunction();
+    if (reading.rangeIndex < 0 || size_t(reading.rangeIndex) >= m_ranges.size())
+        return;
+    const double rangeMax = m_ranges[size_t(reading.rangeIndex)];
+    const dmm::DisplayFormat format = dmm::displayFormat(function, rangeMax);
+    const bool over = reading.overload;
+    m_lastReading = reading;
+    m_haveLast = true;
+
+    if (m_nullOffset && !m_nullCaptured && !over) {
+        captureNull(reading.raw);
+        emit nullOffsetChanged();
+        markSettingsChanged();
+    }
+    const bool relative = m_nullOffset && m_nullCaptured;
+    const Display display = buildDisplay(reading, relative);
+    const double displayed = display.value;
+
+    // Touch-hold: the readout freezes on the reading that completes a stable window, and goes live again
+    // when the probes are lifted. Manual Hold wins: while it is on, touch-hold does not look.
+    bool touchChanged = false;
+    bool locked = false;
+    if (m_touchHold && !m_hold) {
+        switch (m_touch.add(function, rangeMax, reading.raw, over)) {
+        case dmm::TouchHold::Event::Locked:
+            m_touchHeld = true;
+            m_heldReading = reading;
+            locked = true;
+            touchChanged = true;
+            m_display = display;
+            break;
+        case dmm::TouchHold::Event::Released:
+            m_touchHeld = false;
+            touchChanged = true;
+            break;
+        case dmm::TouchHold::Event::None:
+            break;
+        }
+    }
+    if (!m_hold && !m_touchHeld)
+        m_display = display;
     m_continuityClosed = function == mydaq::DmmFunction::Continuity && !over
                          && std::abs(reading.raw) < dmm::kContinuityThreshold;
     m_lastFormat = format;
-    if (!m_hold)
-        m_display = display;
     ++m_readingSerial;
     emit readingChanged();
+    if (touchChanged)
+        emit holdChanged();
+    if (locked) {
+        if (m_touchHoldBeep)
+            m_tone->beep();
+        emit touchHoldLocked();
+    }
 
     if (over)
         m_statistics.addOverload();
@@ -514,10 +612,11 @@ InstrumentController::WorkerFunction DmmController::createWorker()
             mydaq::DmmReading reading;
             bool overload = false;
             int measuredOn = index;
-            // Auto: every reading is displayed, also one taken on a range that is then left. A range change
-            // costs the meter ~2.6 s to settle, so a reading merely on a wrong range is never repeated; only
-            // an overload and a Single reading (which must be the settled value) are re-read on the range
-            // that fits.
+            // Auto: every reading is displayed, also one taken on a range that is then left (as
+            // ELVISmx). A range change costs the meter ~2.6 s to settle (set_mode ~2 s plus the
+            // first packet), so a reading that is merely on a wrong range is never repeated on
+            // top of that; only an overload (nothing useful to show) and a Single reading (the one
+            // value must be the settled one) are re-read on the range that fits.
             for (int attempt = 1;; ++attempt) {
                 measuredOn = index;
                 reading = device.dmmRead(function, ranges[size_t(index)]);   // blocking, never interrupted
@@ -541,12 +640,46 @@ InstrumentController::WorkerFunction DmmController::createWorker()
     };
 }
 
+void DmmController::saveExtraSettings(QJsonObject& settings) const
+{
+    // Relative: armed or captured, for the function it belongs to (a restore under another function drops it).
+    if (!m_nullOffset)
+        return;
+    QJsonObject null;
+    null.insert(u"function"_s, int(m_function));
+    null.insert(u"captured"_s, m_nullCaptured);
+    if (m_nullCaptured)
+        null.insert(u"value"_s, m_nullValue);
+    settings.insert(u"null"_s, null);
+}
+
+void DmmController::restoreExtraSettings(const QJsonObject& settings)
+{
+    const QJsonObject null = settings.value(u"null"_s).toObject();
+    const bool valid = !null.isEmpty() && null.value(u"function"_s).toInt(-1) == int(m_function);
+    const bool captured = valid && null.value(u"captured"_s).toBool() && std::isfinite(null.value(u"value"_s).toDouble(qQNaN()));
+    m_nullOffset = valid;
+    m_nullCaptured = captured;
+    m_nullValue = captured ? null.value(u"value"_s).toDouble() : 0.0;
+    if (m_haveLast && !m_hold)
+        applyDisplayOf(m_touchHeld ? m_heldReading : m_lastReading);
+    emit nullOffsetChanged();
+    emit readingChanged();
+}
+
 void DmmController::onFinished()
 {
     // A device error or unplugging ends the run: the readout goes back to `---` (statistics,
     // trend and log stay); the last value must not look like a live measurement.
-    if (hasError())
+    if (hasError()) {
+        const bool wasHeld = m_touchHeld;
+        m_touch.reset();
+        m_touchHeld = false;
+        m_haveLast = false;
         clearDisplay();
+        if (wasHeld)
+            emit holdChanged();
+    }
     updateTone();
 }
 

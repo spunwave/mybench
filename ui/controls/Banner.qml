@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// In-pane message: paused, reconnected, over range, error, pre-run conflict. A neutral strip with
-// the state as a colored icon only (no tinted wash), the message, optional detail, actions (flat
-// Buttons) and a close button.
+// In-pane message (docs/UI.md §10): paused, reconnected, over range, error, pre-run conflict.
+// A neutral strip with the state as a colored icon only (no tinted wash), the message, optional
+// detail, actions (flat Buttons) and a close button.
 //     Banner { tone: "warning"; text: ctl.pauseReason
 //              Button { flat: true; text: qsTr("Resume"); onClicked: ctl.resume() } }
 Rectangle {

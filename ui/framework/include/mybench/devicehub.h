@@ -119,7 +119,7 @@ class DeviceHub : public QObject
     //     enabled: !DeviceHub.unsupportedFeatures.includes("counter.pulseWidth")
     Q_PROPERTY(QStringList unsupportedFeatures READ unsupportedFeatures NOTIFY capabilitiesChanged)
 
-    // Simulator controls (SimDevice "sim:0"; only when the simulator is built in).
+    // Simulator controls (SimDevice "sim:0"; only when the mybench-ni plugin provides the simulator).
     Q_PROPERTY(bool simulatorAvailable READ simulatorAvailable CONSTANT)
     Q_PROPERTY(bool simulatorPlugged READ simulatorPlugged WRITE setSimulatorPlugged NOTIFY simulatorChanged)
     Q_PROPERTY(double simulatorNoiseRms READ simulatorNoiseRms WRITE setSimulatorNoiseRms NOTIFY simulatorChanged)

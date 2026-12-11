@@ -1,4 +1,5 @@
-# mydaq_core: hardware API, device discovery, simulated myDAQ and the DSP library.
+# mydaq_core: hardware API, device discovery over libmybench (bench::lmb, mydaq::LmbDevice) and the
+# DSP library. No driver: every device comes from a libmybench plugin.
 
 add_library(mydaq_core STATIC
     include/mydaq/device.h
@@ -25,19 +26,13 @@ add_library(mydaq_core STATIC
     src/dsp/waveform.cpp
     src/dsp/window.cpp
 
-    src/sim/ao_timeline.cpp
-    src/sim/ao_timeline.h
-    src/sim/digital_timeline.cpp
-    src/sim/digital_timeline.h
-    src/sim/sim_core.cpp
-    src/sim/sim_core.h
-    src/sim/sim_counter.cpp
-    src/sim/sim_counter.h
-    src/sim/sim_device.cpp
-    src/sim/sim_provider.cpp
-    src/sim/sim_provider.h
-    src/sim/sim_tasks.cpp
-    src/sim/sim_tasks.h
+    include/bench/lmb.h
+    include/mydaq/lmb_device.h
+    src/lmb/lmb.cpp
+    src/lmb/lmb_device.cpp
+    src/lmb/lmb_provider.cpp
+    src/lmb/lmb_provider.h
+    src/lmb/sim_device.cpp
 )
 
 target_include_directories(mydaq_core
@@ -54,16 +49,16 @@ else()
     target_compile_options(mydaq_core PRIVATE -Wall -Wextra)
 endif()
 
-if(MYBENCH_WITH_USB)
-    file(GLOB MYDAQ_USB_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/usb/*.cpp)
-    list(FILTER MYDAQ_USB_SOURCES EXCLUDE REGEX "windows_lease\\.cpp$")
-    target_sources(mydaq_core PRIVATE ${MYDAQ_USB_SOURCES})
-    target_link_libraries(mydaq_core PRIVATE PkgConfig::LIBUSB libmybench::mydaq)
-    target_compile_definitions(mydaq_core PRIVATE MYDAQ_HAVE_USB=1)
-    # Windows: myDAQs on NI's driver or without a driver are borrowed through the mybench-usb
-    # service (packaging/windows/usb-setup). Registered on Windows only.
-    if(WIN32)
-        target_sources(mydaq_core PRIVATE src/usb/windows_lease.cpp)
-        target_compile_definitions(mydaq_core PRIVATE MYDAQ_WINDOWS_LEASE=1)
-    endif()
+target_link_libraries(mydaq_core PUBLIC libmybench::core PRIVATE libmybench::builtin libmybench::ppk2)
+target_compile_definitions(mydaq_core PUBLIC MYBENCH_HAVE_LMB=1)
+# A build run in place finds the plugins it built (bench::lmb::Context::pluginDirs()).
+target_compile_definitions(mydaq_core PRIVATE MYBENCH_BUILD_PLUGIN_DIR="${MYBENCH_BUILD_PLUGIN_DIR}")
+# Every target that uses devices needs the plugins built.
+add_dependencies(mydaq_core mybench_plugins)
+
+# Windows: myDAQs on NI's driver or without a driver are borrowed through the mybench-usb service
+# (packaging/windows/usb-setup).
+if(WIN32)
+    target_sources(mydaq_core PRIVATE src/lmb/windows_lease.cpp src/lmb/windows_lease.h)
+    target_compile_definitions(mydaq_core PRIVATE MYDAQ_WINDOWS_LEASE=1)
 endif()

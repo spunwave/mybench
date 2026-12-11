@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import MyBench.Controls
 
-// A titled group: heading text over the content, no box (no cards).
+// A titled group: heading text over the content, no box (docs/UI.md: no cards).
 T.GroupBox {
     id: control
 

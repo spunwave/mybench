@@ -34,7 +34,7 @@ namespace {
 
 const QString kLastFolderKey = u"export/lastFolder"_s;
 
-// Remembers the folder of `path`, also per file type.
+// Remembers the folder of `path`, also per file type (app.md 12).
 void rememberFolder(const QString& path)
 {
     const QFileInfo info(path);
@@ -268,8 +268,8 @@ bool DataExport::write(const QString& path, const DataTable& table, QString* err
     if (table.isEmpty())
         return failed(tr("No data"));
 
-    // Binary mode: the writers choose their line endings themselves (text mode would turn each LF
-    // into CR LF on Windows).
+    // Binary mode: the writers choose their line endings themselves (LF; the ELVISmx-style DSA
+    // log writes CR LF). Text mode would turn each LF into CR LF on Windows (CR CR LF for DSA).
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly))
         return failed(saveError(path, file.errorString()));
@@ -329,7 +329,7 @@ bool DataExport::exportColumns(const QUrl& file, const QString& title, const QVa
     return write(file.isLocalFile() ? file.toLocalFile() : file.toString(), table);
 }
 
-// --- Print / export image ----------------------------------------------------------------
+// --- Print / export image (ELVISmx Print dialog) ------------------------------------------
 
 namespace {
 
@@ -364,7 +364,7 @@ struct PageParts {
         DataTable header;
         header.title = t;
         const QStringList standard = DataExport::standardHeader(header);
-        const bool legacy = options.isEmpty();   // no options: date/device lines + metadata lines
+        const bool legacy = options.isEmpty();   // old callers: date/device lines + metadata lines
         for (qsizetype i = 1; i < standard.size(); ++i) {   // line 0 repeats the title
             if (!legacy && standard[i].startsWith(u"Date:"_s))
                 continue;   // replaced by the identity line (Time stamp option)
@@ -618,8 +618,13 @@ bool DataExport::print(const QString& imagePath, const QString& title, const QVa
         image = inkSaver(image);
     QPrinter printer(QPrinter::HighResolution);
     const QString name = options.value(u"printer"_s).toString();
-    if (!name.isEmpty())
+    const QString outputFile = options.value(u"outputFile"_s).toString();
+    if (!outputFile.isEmpty()) {   // "print" to a PDF file: the same page and code path, no printer needed
+        printer.setOutputFormat(QPrinter::PdfFormat);
+        printer.setOutputFileName(outputFile);
+    } else if (!name.isEmpty()) {
         printer.setPrinterName(name);
+    }
     if (!printer.isValid()) {
         setLastError(tr("No printer"));
         return false;

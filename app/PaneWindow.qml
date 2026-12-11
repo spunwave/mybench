@@ -5,8 +5,8 @@ import MyBench.Framework
 import MyBench.Controls
 
 // A small window of the shell (Preferences, About, Device Info, Simulator Settings) around a
-// reusable pane. Offscreen (screenshots, tests: AppInfo.offscreen) the pane is
-// shown in a popup inside the main window instead, so it can be captured.
+// reusable pane (docs/UI.md §10). Offscreen (screenshots, tests: AppInfo.offscreen) the pane is
+// shown in a popup inside the main window instead, so it can be captured (§13.9).
 //     PaneWindow { id: about; title: qsTr("About"); pane: Component { AboutPane {} } }
 //     about.show()
 Item {

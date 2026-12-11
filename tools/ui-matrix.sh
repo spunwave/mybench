@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# UI screenshot matrix: renders the app offscreen against the simulator for a set of
+# UI screenshot matrix (docs/UI.md): renders the app offscreen against the simulator for a set of
 # pages x sizes x themes, for before/after review of UI changes. Never opens a USB device.
 #
 #   tools/ui-matrix.sh <build-dir> <out-dir> [quick|full]

@@ -77,9 +77,9 @@ DisplayFormat displayFormat(mydaq::DmmFunction function, double rangeMax)
     const int exponent = engineeringExponent(rangeMax);
     const double scaled = rangeMax / std::pow(10.0, exponent);
     const int integerDigits = int(std::floor(std::log10(scaled) + 1e-9)) + 1;
-    // 3½ digits: every range shows 4 digits (1999 / 5999 counts): "59.99" on 60 V, "19.99" on 20 V,
-    // "1.999" on 2 V ... (ELVISmx prints the 60 V range with one decimal, hiding the 10 mV the meter
-    // resolves there).
+    // 3½ digits: every range shows 4 digits (1999 / 5999 counts): "59.99" on 60 V, "19.99" on
+    // 20 V, "1.999" on 2 V ... ELVISmx prints the 60 V range with one decimal (%3.1f), which hides
+    // the 10 mV the meter resolves there (an open input reads -0.02 V); MYBENCH shows them.
     const int digits = 4;
     format.divisor = std::pow(10.0, exponent);
     format.decimals = std::max(0, digits - integerDigits);
@@ -258,6 +258,57 @@ QString logLine(const LogRow& row, QChar separator)
                        row.relative ? u"1"_s : u"0"_s,
                        row.relative ? numberText(row.nullValue) : QString()}
         .join(separator);
+}
+
+bool touchHoldApplies(mydaq::DmmFunction function)
+{
+    return function != mydaq::DmmFunction::Continuity;
+}
+
+double touchHoldTolerance(mydaq::DmmFunction function, double rangeMax)
+{
+    const double counts = kTouchHoldCounts * displayFormat(function, rangeMax).resolution();
+    return std::max(counts, kTouchHoldRangeFraction * rangeMax);
+}
+
+bool probesLifted(mydaq::DmmFunction function, double rangeMax, double raw, bool overload)
+{
+    if (overload)
+        return true;
+    if (function == mydaq::DmmFunction::Resistance)
+        return false;
+    return std::abs(raw) < kTouchHoldZeroCounts * displayFormat(function, rangeMax).resolution();
+}
+
+TouchHold::Event TouchHold::add(mydaq::DmmFunction function, double rangeMax, double raw, bool overload)
+{
+    if (!touchHoldApplies(function))
+        return Event::None;
+    const bool lifted = probesLifted(function, rangeMax, raw, overload);
+    if (m_held) {
+        m_lifted = lifted ? m_lifted + 1 : 0;
+        if (m_lifted < kTouchHoldLiftedReadings)
+            return Event::None;
+        reset();   // released: look for a new stable value
+        return Event::Released;
+    }
+    if (lifted || rangeMax != m_rangeMax) {
+        m_window.clear();   // a new range restarts the window
+        m_rangeMax = rangeMax;
+        if (lifted)
+            return Event::None;
+    }
+    m_window.push_back(raw);
+    if (int(m_window.size()) > kTouchHoldReadings)
+        m_window.pop_front();
+    if (int(m_window.size()) < kTouchHoldReadings)
+        return Event::None;
+    const auto [low, high] = std::minmax_element(m_window.begin(), m_window.end());
+    if (*high - *low > touchHoldTolerance(function, rangeMax) * (1.0 + 1e-9))   // a spread of exactly 2 counts is stable
+        return Event::None;
+    m_held = true;
+    m_lifted = 0;
+    return Event::Locked;
 }
 
 }  // namespace mybench::instruments::dmm

@@ -1,5 +1,11 @@
-# MyBench.Instruments.Dio: Digital I/O. Sources and assets of this directory are picked up
-# automatically; QML files starting with "pragma Singleton" become singletons.
+# MyBench.Instruments.Dio — Digital I/O (spec: docs/instruments/dio.md, help: docs/help/dio.md).
+#
+# Self-contained: every *.cpp/*.h and *.qml of this directory (and assets/*) is picked up
+# automatically, so adding files needs no CMake change; QML files starting with
+# "pragma Singleton" become singletons. Targets:
+#   mybench_instrument_dio (+ mybench_instrument_dioplugin)  the QML module, linked by the app
+#   mybench-dio                                             dev executable: this panel alone
+# See instruments/README.md.
 
 set(instrument_id dio)
 set(instrument_name Dio)

@@ -1,7 +1,9 @@
 import QtQuick
 import QtQuick.Controls
 
-// Deprecated (use Button): a style Button with the legacy properties.
+// v1 compatibility (use Button): a style Button with the v1 properties. "accent" is the primary
+// (highlighted) button; "success"/"danger" are no longer filled (no green or red buttons): they
+// render as the neutral button; "ghost" and "subtle" are flat.
 //     ActionButton { text: qsTr("Autoscale"); iconName: "autoscale"; onClicked: ... }
 Button {
     id: control
@@ -10,7 +12,7 @@ Button {
     property string iconName
     property string toolTip
     property string shortcutText
-    property color color: Theme.accent
+    property color color: Theme.accent      // v1, ignored
     property bool compact: false
     property bool large: false
 

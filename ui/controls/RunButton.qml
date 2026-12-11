@@ -2,11 +2,13 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Templates as T
 
-// The instrument's Run / Stop toggle: one line at Theme.controlHeight and a fixed width, so the row
-// does not shift between the two states. Stopped: green fill "▶ Run" (or the instrument's verb,
-// `runText`). Running: red fill, "■ Stop". The state text belongs to the pane header; `stateText` is
-// only the accessible description. `busy` dims it and ignores clicks. Emits toggled(); the owner
-// starts or stops the instrument and binds `running`.
+// The instrument's Run / Stop toggle: one line at Theme.controlHeight and a fixed width, so the
+// row does not shift between the two states. Stopped: green fill "▶ Run" (or the instrument's
+// verb, `runText`). Running: red fill, "■ Stop"; white text and glyph on both. The state text
+// ("Triggered", "Waiting for trigger") belongs to the pane header, not to the button; `stateText`
+// is only the accessible description. `busy` (starting/stopping) dims it and ignores clicks.
+// Emits toggled(); the owner starts or stops the instrument and binds `running`. Space/Enter
+// when focused.
 //     RunButton { running: ctl.running; onToggled: ctl.running ? ctl.stop() : ctl.start() }
 T.AbstractButton {
     id: control
@@ -18,6 +20,7 @@ T.AbstractButton {
     property string stopText: qsTr("Stop")
     property string shortcutText            // shown in the tooltip, e.g. "⌘R"
     property string widthText               // another label (Resume) the fixed width must hold
+    // toggled() (inherited from AbstractButton) is emitted on click, Space and Enter.
 
     readonly property real glyphSize: 14
     readonly property real labelWidth: Math.ceil(Math.max(runMetrics.advanceWidth, stopMetrics.advanceWidth,
@@ -74,6 +77,7 @@ T.AbstractButton {
         Row {
             anchors.centerIn: parent
             spacing: Theme.spacingS
+            // Play triangle / stop square, drawn so they match the text size.
             Item {
                 width: control.glyphSize
                 height: control.glyphSize

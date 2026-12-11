@@ -5,7 +5,9 @@
 #   2. code signature: every nested Mach-O file, then the bundle (ad-hoc by default: Apple
 #      Silicon requires a signature, and macdeployqt's install_name_tool edits break the
 #      original ones).
-# Inputs: MYBENCH_BUNDLE (absolute path of the .app), MYBENCH_CODESIGN_IDENTITY ("-" = ad-hoc).
+# Inputs: MYBENCH_BUNDLE (absolute path of the .app), MYBENCH_CODESIGN_IDENTITY ("-" = ad-hoc),
+# MYBENCH_MAIN_EXECUTABLE (file name of the main executable in Contents/MacOS; the helper programs
+# next to it are signed like the other nested code).
 
 if(NOT IS_DIRECTORY "${MYBENCH_BUNDLE}")
     message(FATAL_ERROR "finalize-bundle: ${MYBENCH_BUNDLE} not found")
@@ -56,9 +58,8 @@ endif()
 list(SORT _macho ORDER DESCENDING)
 set(_main "${MYBENCH_BUNDLE}/Contents/MacOS")
 foreach(f IN LISTS _macho)
-    string(FIND "${f}" "${_main}/" _pos)
-    if(_pos EQUAL 0)
-        continue()   # the main executable is signed with the bundle
+    if(f STREQUAL "${_main}/${MYBENCH_MAIN_EXECUTABLE}")
+        continue()   # the main executable is signed with the bundle; the helper programs next to it first
     endif()
     execute_process(COMMAND codesign ${_sign_opts} "${f}" RESULT_VARIABLE rc OUTPUT_QUIET ERROR_VARIABLE err)
     if(rc)

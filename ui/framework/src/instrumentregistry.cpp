@@ -1,6 +1,8 @@
 #include "mybench/instrumentregistry.h"
 
 #include "mybench/instrumentcontroller.h"
+#include "mybench/connecteddevices.h"
+#include "mybench/lmbhub.h"
 
 #include <QJSEngine>
 
@@ -80,7 +82,14 @@ QVariantList viewList(const InstrumentDescriptor& d)
 
 }  // namespace
 
-InstrumentRegistry::InstrumentRegistry(QObject* parent) : QAbstractListModel(parent) {}
+InstrumentRegistry::InstrumentRegistry(QObject* parent) : QAbstractListModel(parent)
+{
+    // Availability follows the connected devices (the myDAQ and the libmybench devices).
+    connect(ConnectedDevices::instance(), &ConnectedDevices::changed, this, [this] {
+        if (!m_descriptors.empty())
+            emit dataChanged(index(0), index(int(m_descriptors.size()) - 1), {AvailableRole, UnavailableReasonRole});
+    });
+}
 
 InstrumentRegistry* InstrumentRegistry::instance()
 {
@@ -229,6 +238,7 @@ QVariantMap InstrumentRegistry::info(const QString& id) const
     map.insert(u"order"_s, d->order);
     map.insert(u"group"_s, d->group);
     map.insert(u"views"_s, viewList(*d));
+    map.insert(u"requiredFacets"_s, d->requiredFacets);
     return map;
 }
 
@@ -286,6 +296,11 @@ void InstrumentRegistry::resetAllForSession()
 {
     for (InstrumentController* controller : controllers())
         controller->resetForSession();
+    // Outputs released off the UI thread (DIO lines) must be free before the new session's
+    // instruments start: on a loaded machine a counter started right away found DIO 1 still driven.
+    const QDeadlineTimer deadline(2000);
+    for (InstrumentController* controller : controllers())
+        controller->settle(deadline);
 }
 
 void InstrumentRegistry::shutdown()
@@ -359,6 +374,12 @@ QVariant InstrumentRegistry::data(const QModelIndex& index, int role) const
         return viewList(d);
     case KeyValueRole:
         return controller ? controller->keyValue() : QString();
+    case RequiresRole:
+        return d.requiredFacets;
+    case AvailableRole:
+        return ConnectedDevices::instance()->available(d);
+    case UnavailableReasonRole:
+        return ConnectedDevices::instance()->reason(d);
     default:
         return {};
     }
@@ -383,6 +404,9 @@ QHash<int, QByteArray> InstrumentRegistry::roleNames() const
         {GroupRole, "group"},
         {ViewsRole, "views"},
         {KeyValueRole, "keyValue"},
+        {RequiresRole, "requiredFacets"},
+        {AvailableRole, "available"},
+        {UnavailableReasonRole, "unavailableReason"},
     };
 }
 

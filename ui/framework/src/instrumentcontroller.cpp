@@ -3,6 +3,7 @@
 #include "mybench/devicehub.h"
 #include "mybench/eventlog.h"
 #include "mybench/instrumentregistry.h"
+#include "mybench/lmbhub.h"
 #include "mybench/notifications.h"
 #include "mybench/settingsjson.h"
 #include "mybench/units.h"
@@ -13,6 +14,8 @@
 #include <QJsonDocument>
 #include <QMetaMethod>
 #include <QSettings>
+
+#include <bench/lmb.h>
 
 #include <algorithm>
 #include <cmath>
@@ -76,6 +79,13 @@ InstrumentController::InstrumentController(const QString& instrumentId, QObject*
     DeviceHub* hub = DeviceHub::instance();
     connect(hub, &DeviceHub::connectionChanged, this, &InstrumentController::updateCanRun);
     connect(hub, &DeviceHub::currentChanged, this, &InstrumentController::updateCanRun);
+    // The device went away while this instrument runs: stop it and say why. A loop that talks to
+    // the hardware notices by itself (NotConnected), but one that only waits (a pulse train
+    // running on the counter, FREQOUT) would otherwise keep showing "running" for a device that is gone.
+    connect(hub, &DeviceHub::connectionChanged, this, [this, hub] {
+        if (!m_usesLmb && hub->connectionState() == DeviceHub::Disconnected)   // libmybench instruments follow LmbHub
+            deviceDisconnected();
+    });
     connect(this, &InstrumentController::stateChanged, this, &InstrumentController::updateCanRun);
     m_canRun = canRun();
 }
@@ -101,7 +111,146 @@ QString InstrumentController::shortTitle() const
 
 bool InstrumentController::canRun() const
 {
+    if (m_usesLmb)
+        return isIdle() && deviceConnected();
     return isIdle() && DeviceHub::instance()->isConnected();
+}
+
+void InstrumentController::setUsesLmbDevice(bool uses)
+{
+    if (m_usesLmb == uses)
+        return;
+    m_usesLmb = uses;
+    if (!uses)
+        return;
+    LmbHub* hub = LmbHub::instance();
+    auto changed = [this] {
+        refreshBinding();
+        updateCanRun();
+        // The device was closed or switched under a running instrument: stop it.
+        if ((m_state == Starting || m_state == Running) && !deviceConnected())
+            stop();
+    };
+    connect(hub, &LmbHub::connectionChanged, this, changed);
+    connect(hub, &LmbHub::devicesChanged, this, changed);
+    connect(hub, &LmbHub::currentChanged, this, changed);
+    connect(hub, &LmbHub::deviceLost, this, [this](const QString& id) {
+        if (id == m_deviceId)
+            deviceDisconnected();
+    });
+    refreshBinding();
+    updateCanRun();
+    emit deviceBindingChanged();
+}
+
+void InstrumentController::setRequiredFacets(const QStringList& facets)
+{
+    m_lmbFacets = facets;
+    if (m_usesLmb)
+        refreshBinding();
+}
+
+void InstrumentController::setDeviceStatus(const QString& text)
+{
+    if (m_deviceStatus == text)
+        return;
+    m_deviceStatus = text;
+    emit deviceStatusChanged();
+}
+
+void InstrumentController::setDeviceSummary(const QVariantList& rows)
+{
+    if (m_deviceSummary == rows)
+        return;
+    m_deviceSummary = rows;
+    emit deviceSummaryChanged();
+}
+
+// --- device binding ---------------------------------------------------------------------------
+
+QString InstrumentController::deviceId() const
+{
+    return m_usesLmb ? m_deviceId : DeviceHub::instance()->currentId();
+}
+
+QString InstrumentController::deviceName() const
+{
+    if (!m_usesLmb)
+        return DeviceHub::instance()->name();
+    return LmbHub::instance()->infoOf(m_deviceId).name;
+}
+
+bool InstrumentController::deviceConnected() const
+{
+    if (!m_usesLmb)
+        return DeviceHub::instance()->isConnected();
+    return !m_deviceId.isEmpty() && LmbHub::instance()->isConnected(m_deviceId);
+}
+
+std::shared_ptr<bench::lmb::Device> InstrumentController::lmbDevice() const
+{
+    if (!m_usesLmb)
+        return nullptr;
+    const auto dev = LmbHub::instance()->device(m_deviceId);
+    return dev && dev->isConnected() ? dev : nullptr;
+}
+
+QVariantList InstrumentController::deviceCandidates() const
+{
+    QVariantList list;
+    if (!m_usesLmb)
+        return list;
+    const LmbHub* hub = LmbHub::instance();
+    QStringList ids = hub->candidates(requiredFacets());
+    if (!m_deviceId.isEmpty() && !ids.contains(m_deviceId))
+        ids.append(m_deviceId);   // the bound one stays listed while it is gone
+    for (const QString& id : std::as_const(ids)) {
+        const bench::lmb::DeviceInfo info = hub->infoOf(id);
+        list.append(QVariantMap{{u"deviceId"_s, id},
+                                {u"name"_s, info.name.isEmpty() ? id : info.name},
+                                {u"simulated"_s, info.simulated},
+                                {u"connected"_s, hub->isPresent(id)}});
+    }
+    return list;
+}
+
+QStringList InstrumentController::requiredFacets() const
+{
+    if (!m_lmbFacets.isEmpty())
+        return m_lmbFacets;
+    if (const InstrumentDescriptor* descriptor = InstrumentRegistry::instance()->descriptor(m_id))
+        return descriptor->requiredFacets;
+    return {};
+}
+
+void InstrumentController::setBoundDeviceId(const QString& deviceId)
+{
+    if (m_boundId == deviceId)
+        return;
+    m_boundId = deviceId;
+    if (!m_usesLmb) {
+        emit deviceBindingChanged();
+        markSettingsChanged();
+        return;
+    }
+    const QString before = m_deviceId;
+    refreshBinding();
+    if (m_deviceId != before && (m_state == Starting || m_state == Running))
+        stop();   // the device changes under the run
+    updateCanRun();
+    markSettingsChanged();
+    emit deviceBindingChanged();
+}
+
+void InstrumentController::refreshBinding()
+{
+    LmbHub* hub = LmbHub::instance();
+    const QString resolved = hub->resolve(m_boundId, requiredFacets());
+    const bool changed = resolved != m_deviceId;
+    m_deviceId = resolved;
+    hub->setWanted(m_id, resolved);
+    emit deviceBindingChanged();
+    Q_UNUSED(changed)
 }
 
 void InstrumentController::updateCanRun()
@@ -356,7 +505,7 @@ void InstrumentController::deviceDisconnected()
     if (m_state != Starting && m_state != Running)
         return;
     m_interruptedByDisconnect = true;
-    abort(tr("Device disconnected"));
+    abort(m_usesLmb && !deviceName().isEmpty() ? tr("%1 disconnected").arg(deviceName()) : tr("Device disconnected"));
 }
 
 void InstrumentController::abort(const QString& message)
@@ -417,10 +566,18 @@ void InstrumentController::startRun(RunMode mode)
     clearError();
     clearInputWarning();
 
-    const mydaq::DevicePtr device = DeviceHub::instance()->device();
-    if (!device || !device->isConnected()) {
-        refuse(describeError(mydaq::DeviceError(mydaq::DeviceError::NotConnected, {})));
-        return;
+    mydaq::DevicePtr device;
+    if (m_usesLmb) {
+        if (!deviceConnected()) {
+            refuse(describeError(mydaq::DeviceError(mydaq::DeviceError::NotConnected, {})));
+            return;
+        }
+    } else {
+        device = DeviceHub::instance()->device();
+        if (!device || !device->isConnected()) {
+            refuse(describeError(mydaq::DeviceError(mydaq::DeviceError::NotConnected, {})));
+            return;
+        }
     }
 
     WorkerFunction function;
@@ -543,6 +700,7 @@ void InstrumentController::onWorkerStarted(quint64 generation)
         return;
     if (m_state == Starting) {
         m_throughputClock.start();
+        m_throughputWarm = false;
         m_throughputTimer.start();
         setState(Running);
         onStarted();
@@ -749,12 +907,21 @@ void InstrumentController::incrementAcquisitionCount()
     emit acquisitionCountChanged();
 }
 
+qint64 InstrumentController::samplesMoved() const
+{
+    return d->run ? d->run->totalSamples.load(std::memory_order_relaxed) : 0;
+}
+
 void InstrumentController::updateThroughput()
 {
     if (!d->run)
         return;
     const qint64 samples = d->run->samples.exchange(0);
     const qint64 elapsed = std::max<qint64>(1, m_throughputClock.restart());
+    if (!m_throughputWarm) {   // a device hands over what it buffered before the run at once
+        m_throughputWarm = true;
+        return;
+    }
     const double value = double(samples) * 1000.0 / double(elapsed);
     if (value != m_throughput) {
         m_throughput = value;
@@ -798,9 +965,10 @@ QString InstrumentController::describeError(const mydaq::DeviceError& error) con
             what = ResourceArbiter::description(ResourceArbiter::FrequencyOutput);
         else if (m_resources.testFlag(ResourceArbiter::DigitalLines))
             what = ResourceArbiter::description(ResourceArbiter::DigitalLines);
-        QString device = DeviceHub::instance()->name();
-        if (device.isEmpty())
-            device = tr("the device");
+        if (m_usesLmb && !m_deviceResources.isEmpty()) {
+            const QString name = deviceName();
+            return name.isEmpty() ? tr("%1 busy").arg(m_deviceResources.first()) : tr("%1 busy (%2)").arg(m_deviceResources.first(), name);
+        }
         return tr("%1 busy").arg(what);
     }
     case E::InvalidConfig:
@@ -813,6 +981,8 @@ QString InstrumentController::describeError(const mydaq::DeviceError& error) con
         return tr("Output underrun");
     case E::UsbError:
         return tr("USB error: %1").arg(message);
+    case E::AccessDenied:
+        return sentence(message.isEmpty() ? tr("Access to the device denied") : message);
     case E::NotSupported:
         return sentence(tr("Not supported: %1").arg(message));
     case E::Generic:
@@ -911,6 +1081,7 @@ void InstrumentController::initialize()
             m_restoring = true;
             json::writeProperties(this, d->persistent, document.object());
             restoreExtraSettings(document.object());
+            restoreBinding(document.object(), false);
             m_restoring = false;
         }
     }
@@ -925,6 +1096,12 @@ QJsonObject InstrumentController::saveSettings() const
     const QList<QMetaProperty> properties = d->persistent.isEmpty() ? persistentProperties() : d->persistent;
     QJsonObject settings = json::readProperties(this, properties);
     saveExtraSettings(settings);
+    if (m_usesLmb && !m_boundId.isEmpty()) {
+        const bench::lmb::DeviceInfo info = LmbHub::instance()->infoOf(m_boundId);
+        settings.insert(u"device"_s, QJsonObject{{u"id"_s, m_boundId},
+                                                 {u"family"_s, info.family},
+                                                 {u"name"_s, info.name}});
+    }
     return settings;
 }
 
@@ -935,8 +1112,35 @@ void InstrumentController::restoreSettings(const QJsonObject& settings)
     m_restoring = true;
     json::writeProperties(this, d->persistent, settings);
     restoreExtraSettings(settings);
+    restoreBinding(settings, true);
     m_restoring = false;
     markSettingsChanged();
+}
+
+// A saved binding is kept when its device is known or may still arrive; one that this machine has
+// never seen (a session from another computer) falls back to automatic, with a notice.
+void InstrumentController::restoreBinding(const QJsonObject& settings, bool fromSession)
+{
+    if (!m_usesLmb)
+        return;
+    const QJsonObject device = settings.value(u"device"_s).toObject();
+    const QString id = device.value(u"id"_s).toString();
+    QString bound = id;
+    if (fromSession && !id.isEmpty() && !LmbHub::instance()->isPresent(id) && LmbHub::instance()->isAvailable()) {
+        const QString name = device.value(u"name"_s).toString(id);
+        bound.clear();
+        m_boundId.clear();
+        refreshBinding();
+        Notifications::instance()->show(Notifications::Warning,
+                                        tr("%1: device %2 not found").arg(title(), name),
+                                        deviceName().isEmpty() ? QString() : tr("Using %1").arg(deviceName()),
+                                        {}, {}, u"device:"_s + m_id);
+    }
+    m_boundId = bound;
+    const QString before = m_deviceId;
+    refreshBinding();
+    if (m_deviceId != before && (m_state == Starting || m_state == Running))
+        stop();
 }
 
 void InstrumentController::resetSettings()

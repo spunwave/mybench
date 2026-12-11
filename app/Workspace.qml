@@ -4,7 +4,7 @@ import QtQuick.Controls
 import MyBench.Framework
 import MyBench.Controls
 
-// The content area: Overview, or one pane, or two panes side by side
+// The content area (docs/UI.md §7, §8): Overview, or one pane, or two panes side by side
 // (ratio saved, divider snaps to the middle). Each pane's panel is created the first time it is shown (an
 // asynchronous Loader behind a pane-shaped placeholder) and then kept: switching moves it
 // between the two slots and a hidden stash, so nothing is lost and nothing stops.
@@ -166,7 +166,7 @@ Item {
         visible: false
     }
 
-    // Drop target of instrument rows, Overview tiles and pane headers: the left or
+    // Drop target of instrument rows, Overview tiles and pane headers (docs/UI.md §8): the left or
     // right third splits (or swaps a dragged pane), the middle replaces the focused pane. The
     // accent preview shows the area the instrument will take.
     DropArea {

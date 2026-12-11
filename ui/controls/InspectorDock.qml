@@ -4,15 +4,21 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import MyBench.Framework
 
-// The right column of the shell: it shows the inspector of the focused pane, or that instrument's
-// help page. It claims `panel.inspectorContent` (one Inspector item per panel, moved here, never
-// duplicated, so bindings and scroll position stay) and hands it back through `panel.releaseInspector()`.
-// While a dock exists, panels never dock their inspector locally.
+// The right column of the shell (docs/UI.md §7 "Inspector dock", §13.4): it shows the inspector of
+// the focused pane, or that instrument's help page. It claims `panel.inspectorContent` (one
+// Inspector item per panel, moved here, never duplicated, so bindings, popups and the scroll
+// position stay) and hands it back through `panel.releaseInspector()` when the panel changes or
+// the dock goes away. While a dock exists, panels never dock their inspector locally.
+//     InspectorDock {
+//         panel: PanelRegistry.panel(workspace.focused)
+//         page: workspace.dockPage
+//         onPageActivated: page => workspace.dockPage = page
+//     }
 Rectangle {
     id: dock
 
     property InstrumentPanel panel: null
-    property string page: "inspector"
+    property string page: "inspector"     // "inspector" | "help"
     property string helpTopic: ""          // "" = the panel's help page (else "app")
     // An instrument pane is on screen (the shell binds it; `panel` can still be null while the
     // pane loads). The "Show an instrument…" hint only appears without one.
@@ -64,6 +70,7 @@ Rectangle {
         PanelRegistry.dockCount -= 1
     }
 
+    // Left hairline.
     Rectangle {
         width: 1
         height: parent.height
@@ -85,6 +92,7 @@ Rectangle {
                 anchors.leftMargin: Theme.spacingM
                 anchors.rightMargin: Theme.spacingS
                 spacing: Theme.spacingS
+                // Help page: back (after a link) and the page title, which opens the topic list.
                 ToolButton {
                     objectName: "dockHelpBack"
                     visible: dock.page === "help" && helpLoader.item !== null && helpLoader.item.canBack
@@ -126,6 +134,7 @@ Rectangle {
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
+                // Help closes here (or with the pane header's ? / F1); the panes carry their settings.
                 ToolButton {
                     objectName: "dockClose"
                     visible: dock.page === "help"
@@ -149,6 +158,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
+            // Host of the claimed Inspector.
             Item {
                 id: host
                 objectName: "inspectorDockHost"

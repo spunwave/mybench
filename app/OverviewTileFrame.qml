@@ -6,7 +6,7 @@ import QtQuick.Templates as T
 import MyBench.Framework
 import MyBench.Controls
 
-// An instrument tile of the Overview: a card with the instrument icon, name and
+// An instrument tile of the Overview (docs/UI.md §7.1): a card with the instrument icon, name and
 // state, a green Run / red Stop button, and the instrument's own body (<Name>Tile.qml: its key
 // settings and a live preview). Click shows the instrument; drag onto the workspace splits; the
 // context menu has Show, Show Beside, Run/Stop and Pin to Top. A template control: the look is ours.
@@ -24,8 +24,11 @@ T.Control {
     property bool canToggle: false
     // Stopped and nothing measured yet.
     property bool idle: false
+    // The instrument's device is not connected: dimmed, the state reads "No device" and the tooltip says what it needs.
+    property bool available: true
+    property string unavailableReason
     property Menu menu: null
-    // Drag the tile onto the workspace to show the instrument.
+    // Drag the tile onto the workspace to show the instrument (docs/UI.md §8).
     property string paneId: ""
     property alias dragChip: chip
 
@@ -35,7 +38,7 @@ T.Control {
     readonly property color statusColor: status === "running" ? Theme.positive
         : status === "paused" || status === "starting" ? Theme.caution
         : status === "error" ? Theme.negative : Theme.textTertiary
-    readonly property string statusText: status === "running" ? qsTr("Running")
+    readonly property string statusText: !available ? qsTr("No device") : status === "running" ? qsTr("Running")
         : status === "paused" ? qsTr("Paused") : status === "starting" ? qsTr("Starting")
         : status === "error" ? qsTr("Error") : qsTr("Stopped")
 
@@ -44,6 +47,10 @@ T.Control {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
     hoverEnabled: true
+    opacity: available ? 1 : 0.5
+    ToolTip.visible: hovered && !available && unavailableReason.length > 0
+    ToolTip.delay: Theme.toolTipDelay
+    ToolTip.text: unavailableReason
     padding: Theme.spacingM
     focusPolicy: Qt.TabFocus
     Accessible.role: Accessible.Button

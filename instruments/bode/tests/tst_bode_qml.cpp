@@ -1,6 +1,6 @@
-// Bode panel QML in an offscreen window: layout, header knobs that never overlap, labelled
-// selectors, the wiring diagram only in the Wiring tool (never in the plot), one row of result
-// cards and the C1/C2 cursor pair in the cursor colors.
+// Bode panel QML in an offscreen window: PicoScope-7 layout (no inspector, InstrumentColumn with
+// the Sweep card and the tool palette, floating tool panels), header knobs that never overlap,
+// labelled selectors, the wiring diagram only in the Wiring tool (never in the plot), one row of result cards and the C1/C2 cursor pair in the cursor colors.
 #include "bodecontroller.h"
 
 #include <mybench/offscreen.h>
@@ -163,7 +163,8 @@ private slots:
         offscreen.setRootItem(nullptr);
     }
 
-    // The header's Start / Stop / Amplitude knob fields keep their implicit width and never overlap.
+    // The header's Start / Stop / Amplitude knob fields keep their implicit width and never overlap
+    // (they were squeezed to 180 px and drawn over each other).
     void headerKnobsDoNotOverlap_data()
     {
         QTest::addColumn<QSize>("size");

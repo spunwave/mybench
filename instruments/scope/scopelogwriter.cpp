@@ -66,7 +66,7 @@ bool LogWriter::write(const DataTable& table, const QStringList&, QIODevice& out
         return t.toString(u"MM/dd/yyyy hh:mm:ss"_s) + u'.' + QString::number(micro).rightJustified(6, u'0')
                + t.toString(u" AP"_s);
     };
-    // %E with LabVIEW's exponent: no leading zeros ("5.000000E-6").
+    // %E with LabVIEW's exponent: no leading zeros ("5.000000E-6", spec §8).
     auto number = [](double v) {
         QString text = QString::asprintf("%.6E", v);
         const qsizetype e = text.indexOf(u'E');

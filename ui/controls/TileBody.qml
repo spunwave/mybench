@@ -1,10 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
 
-// The body of an Overview tile: the instrument's values (TileStat children, the default `stats`)
-// and, when something is live or measured, its display (`screen` children). Wide tile: values on
-// the left (about 40 %), display on the right. A narrow tile (under 300 px) puts the values in two
-// columns above the display, which drops out when it would be under 40 px.
+// The body of an Overview tile (docs/UI.md §7.1): the instrument's values (TileStat children, the
+// default `stats`) and, when something is live or measured, its display (`screen` children). Wide
+// tile: values on the left (about 40 %), display on the right. In a short body the secondary values are one line each (`tight`). Narrow tile (under 300 px): the values in two columns above the
+// display, which drops out when it would be under 40 px. Without a display the values take the whole
+// body in two columns.
 //     TileBody { screenShown: controller.running; stats: [ TileStat { ... } ]  BenchPlot { ... } }
 Item {
     id: root

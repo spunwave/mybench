@@ -5,8 +5,9 @@ import QtQuick.Layouts
 import MyBench.Framework
 import MyBench.Controls
 
-// The segment table: segments and their components, one row each, with the structure actions (New
-// Segment / Component, Move, Clear, Select All) above it.
+// The Waveform Editor's segment table: the segments and their components, one row each, with the
+// structure actions (New Segment / Component, Move, Clear, Select All) above it. It sits under the
+// plot in the display area, or in a card of the dock when the controls are docked.
 ColumnLayout {
     id: root
 

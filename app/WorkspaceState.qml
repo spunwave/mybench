@@ -1,10 +1,10 @@
 import QtQuick
 import MyBench.Framework
 
-// What the window shows: Overview or one pane, optionally a second pane
+// What the window shows (docs/UI.md §7, §8): Overview or one pane, optionally a second pane
 // beside it, the focused pane, the sidebar and inspector toggles per layout class, and the page
 // of the inspector dock. Serialized into SessionManager.workspace (sessions and the autosave);
-// fromMap() also reads the older tab-based layout.
+// fromMap() also reads the v1 layout (tabs, dashboard, help drawer) of older sessions.
 //
 // Showing another instrument, closing the split or going to Overview never stops an instrument:
 // stopping is always explicit (Run/Stop, Stop All, a context menu).
@@ -153,7 +153,7 @@ QtObject {
         ratio = 1 - ratio
         changed()
     }
-    // Drag and drop. `zone` is "left", "right" or "center" of the workspace;
+    // Drag and drop (docs/UI.md §8). `zone` is "left", "right" or "center" of the workspace;
     // `fromPane` = a pane header was dragged (only the other half does something: swap).
     // An instrument row or tile dropped on a half shows it there beside the other pane; on the
     // center it replaces the focused pane. Never stops an instrument.
@@ -303,8 +303,9 @@ QtObject {
                     map[cls] = value[cls] === true
         return map
     }
-    // Reads a saved map, or migrates the older tab-based one (its current tab becomes
-    // selected/beside/ratio, current -1 is Overview).
+    // Reads a v2 map, or migrates a v1 one ({tabs: [{primary, secondary, ratio}], current,
+    // focused, dashboard*, helpOpen, helpTopic}): the current tab becomes selected/beside/ratio,
+    // current -1 is Overview, the dashboard keys are dropped and helpOpen opens the help page.
     function fromMap(map: var) {
         const m = map ?? {}
         let first = ""

@@ -1,8 +1,8 @@
 import QtQuick
 
-// The surface of every popup, menu, dialog and toast: `base` fill, a hairline border,
-// Theme.radiusPopup and the one popup shadow. The shadow is drawn only for in-window popups
-// (`shadow`); popup windows and native menus get the platform's own.
+// The surface of every popup, menu, dialog and toast (docs/UI.md §4): `base` fill, a hairline
+// border, Theme.radiusPopup and the one popup shadow. The shadow is drawn only for in-window
+// popups (`shadow`); popup windows and native menus get the platform's own.
 //     background: PopupFrame { shadow: control.popupType === Popup.Item }
 Rectangle {
     id: frame

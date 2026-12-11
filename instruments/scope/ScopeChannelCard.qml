@@ -4,8 +4,10 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import MyBench.Controls
 
-// An input channel card: on/off switch, Scale, Position, Source and Range rows. Audio sources have
-// no range choice (the card states ±2 V AC).
+// One input channel in the control column, on the shared ChannelCard: header with the on/off
+// switch (the only place to switch a channel), Scale (1-2-5 V/div knob), Position, Source and
+// Range rows (Auto's tooltip names the range in effect; coupling and wiring are in the Source
+// tooltip). Audio sources have no range choice: the card states ±2 V AC.
 ChannelCard {
     id: card
 

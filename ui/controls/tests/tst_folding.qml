@@ -32,6 +32,8 @@ Item {
         ChannelCard { id: c; title: "C"; Rows {} }
     }
 
+    // Three columns of cards (Jupiter's b4014ff notes: a card that grows keeps its column; a column
+    // left with a switched-off channel gives its width to the others).
     InstrumentColumn {
         id: wide
         y: 0
@@ -63,7 +65,7 @@ Item {
         }
 
         function test_aGrowingCardKeepsItsColumn() {
-            ch0.checked = false
+            ch0.checked = false                    // Jupiter's case: CH 0 off, Trigger on Immediate
             tryVerify(() => ch0.height < 80, 1000)
             wide.refit()
             wait(400)
@@ -120,6 +122,7 @@ Item {
             tryVerify(() => !c.folded && a.folded && b.folded, 1000, "C open, the others folded")
             compare(dock.openCard, c)
 
+            // Too little room even for one card: one stays open (the host gives it room or arrows).
             dock.bandFoldHeight = 40
             tryVerify(() => !c.folded && a.folded && b.folded, 1000)
             dock.bandFoldHeight = 1000

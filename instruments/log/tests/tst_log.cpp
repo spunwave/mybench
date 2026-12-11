@@ -62,8 +62,9 @@ private slots:
         QVERIFY(DeviceHub::instance()->isConnected());
     }
 
-    // One Format choice (Tab / CSV / ELVISmx text) replaces Format + Layout. Old settings with
-    // layout = ELVISmx restore as the ELVISmx format; choosing Tab/CSV goes back to the native layout.
+    // UI: one Format choice (Tab / CSV / ELVISmx text) replaces Format + Layout. Old
+    // settings with layout = ELVISmx restore as the ELVISmx format; choosing Tab/CSV goes back
+    // to the native layout.
     void fileTypeMergesLayout()
     {
         LogController ctl;
@@ -129,8 +130,8 @@ private slots:
 
     void autoRange()
     {
-        // Smallest first: 0.2, 2, 20, 60 V; the DMM instrument's rule: the next range comes directly from
-        // the reading, 2000-count limits at 0.9995 x range.
+        // Smallest first: 0.2, 2, 20, 60 V; the DMM instrument's rule (dmm.md 4.2): the next
+        // range comes directly from the reading, 2000-count limits at 0.9995 x range.
         const auto& ranges = logger::dmmFunctions()[0].ranges;
         QCOMPARE(logger::dmmFunctions()[0].ranges.front().max, 0.2);
         QCOMPARE(logger::autoRange(ranges, 3, 1.2345, false), 1);   // 1.23 V -> 2 V
@@ -151,7 +152,7 @@ private slots:
     }
 
     // A floating input reads ~0 V on 2 V but overloads 200 mV: the ranger must not hunt (each change
-    // costs the real meter ~2.6 s).
+    // costs the real meter ~2.6 s; the Data Logger's DMM column got 2 points in 7 s).
     void autoRangerDoesNotHunt()
     {
         const auto& ranges = logger::dmmFunctions()[0].ranges;   // 0.2, 2, 20, 60 V
@@ -183,7 +184,7 @@ private slots:
         QTemporaryDir dir;
         LogController ctl;
         ctl.initialize();
-        QCOMPARE(ctl.samplingRate(), 1000.0);   // ELVISmx default
+        QCOMPARE(ctl.samplingRate(), 1000.0);   // ELVISmx default (observed)
         QCOMPARE(ctl.chartCapacity(), u"5 h 33 min"_s);
         QVERIFY(ctl.resources().testFlag(ResourceArbiter::AnalogInput));
         QVERIFY(!ctl.resources().testFlag(ResourceArbiter::Multimeter));

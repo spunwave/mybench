@@ -2,11 +2,33 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// The control surface next to an instrument's display, in two forms: a column at the right
-// (Theme.instrumentColumnWidth wide) or a band (dock) under the display. InstrumentPanel builds one
-// (`managed: true`) from its `controls` / `tools` slots and places it; instruments do not declare it.
-// Vertical: the sections scroll above the pinned tool palette (`tools`). Horizontal: the sections
-// flow into equal columns, at most `maximumBandHeight` tall, and the palette is an icon strip.
+// The control surface of an instrument next to its display (docs/UI.md §13.8b), in two forms.
+// InstrumentPanel builds ONE of these (`managed: true`) from its `controls` / `tools` slots and
+// places it by the aspect rule (column at the right, or the dock below), at fixed sizes from the
+// Theme tokens: the column is Theme.instrumentColumnWidth wide, the dock `bandHeight` tall whatever
+// it holds. Instruments do not declare an InstrumentColumn any more; the text below describes the
+// deprecated way (own anchors, `maximumBandHeight`) that the not yet converted panels still use.
+//  - Vertical (default): a column right of the display, one fixed width for every instrument
+//    (Theme.instrumentColumnWidth, `compact`: the narrow width), so a changed setting never
+//    resizes the display. The sections (the items declared inside) scroll; the tool palette
+//    (`tools`) stays pinned at the foot, always reachable.
+//  - Horizontal: a band under the display for narrow panes. It never scrolls sideways: the
+//    sections flow top to bottom into as many equal columns as fit the width (each at least
+//    `minimumBandColumnWidth`), balanced by height and closed by vertical hairlines; the tool
+//    palette is a vertical icon strip at the right end. The band is as tall as its tallest column,
+//    at most `maximumBandHeight`; beyond that it scrolls vertically (overlay indicator).
+//    Anchor it left, right and bottom; it sizes its height.
+//     InstrumentColumn {
+//         anchors { right: parent.right; top: parent.top; bottom: parent.bottom }   // vertical
+//         compact: root.narrow
+//         ChannelCard { Layout.fillWidth: true; ... }
+//         tools: ToolPalette { ... }
+//     }
+//     InstrumentColumn {
+//         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }  // horizontal
+//         orientation: Qt.Horizontal; maximumBandHeight: root.height / 2
+//         ...same sections and tools...
+//     }
 Rectangle {
     id: column
 
@@ -40,6 +62,9 @@ Rectangle {
     // Marks the host that sections (ChannelCard) look for.
     readonly property bool isInstrumentColumn: true
     // Height of the tallest section (band), and the height the band's sections are given.
+    // Band geometry: the number of equal columns the sections flow into (each at least
+    // `minimumBandColumnWidth` wide, so the band never scrolls sideways) and the height of the
+    // tallest one.
     property real minimumBandColumnWidth: 180
     property int bandColumns: 1
     property real bandColumnWidth: 0
@@ -78,8 +103,9 @@ Rectangle {
         onTriggered: column.layoutBand()
     }
     // Folding (managed only): the most a band column of cards may take (`bandFoldHeight`, from the
-    // panel's dock budget; 0: no folding). A column taller than its room folds cards to their headers
-    // from the bottom; the card the user opened last (`openCard`) stays open.
+    // panel's dock budget; 0: no folding). A column of cards taller than its room folds its cards to
+    // their headers, from the bottom, until it fits; the card the user opened last stays open
+    // (`openCard`). The side column does the same within its own height. Never a cut card.
     property real bandFoldHeight: 0
     property bool anyFolded: false     // the band folded a card (the dock then takes its whole cap)
     property Item openCard: null
@@ -94,6 +120,7 @@ Rectangle {
         for (const c of cards)
             total += Math.ceil(c.openHeight ?? c.implicitHeight)
         const fold = new Set()
+        // A column always keeps one card open (the host makes room for it).
         let open = cards.filter(c => c.foldable === true).length
         const canFold = c => c !== openCard && c.folded !== undefined && c.foldable === true && !fold.has(c) && open > 1
         if (room > 0) {
@@ -108,6 +135,7 @@ Rectangle {
                 --open
                 total -= saved
             }
+            // Still too tall with the user's card open: fold the card above it too (top first).
             for (let i = 0; i < cards.length && total > room; ++i) {
                 const c = cards[i]
                 if (!canFold(c))
@@ -147,11 +175,15 @@ Rectangle {
                 items.push(c)
         }
         const width = bandFlick.width
+        // A managed dock: 1 column of cards under dockTwoColumnsAt of pane width, 2 from there, 3 only
+        // where three cards keep the dense form (denseCardMinWidth each): two dense columns hold more
+        // than three tall ones.
         const fit = managed ? (width >= 3 * Theme.denseCardMinWidth ? 3 : column.width >= Theme.dockTwoColumnsAt ? 2 : 1)
                             : Math.max(1, Math.floor(width / minimumBandColumnWidth))
         const n = Math.max(1, Math.min(fit, items.length))
         // Balanced on the open heights (folding never moves a card to another column).
         const heights = items.map(c => Math.ceil(c.openHeight ?? c.implicitHeight))
+        // The smallest column height at which the items (in order) fit n columns.
         const columnsFor = h => {
             let count = 1, used = 0
             for (const x of heights) {
@@ -173,9 +205,11 @@ Rectangle {
                 lo = mid + 1
         }
         let tall = 0
+        // The plan (which card in which column) is kept while only heights change: a card that
+        // grows (Edge in the trigger, a setting) keeps its column and the control under the pointer
+        // stays put. It is made again when the width, the cards shown or a card's header-only state
+        // changes (a channel switched off folds to its header), or on `refit()` (the pane's size).
         const headerOnly = items.map(c => c.expanded === false || c.hasBody === false)
-        // The plan (which card in which column) is kept while only heights change, so a growing card
-        // keeps its column and the control under the pointer stays put.
         const samePlan = !replanWanted && !planSettle.running && planGroups.length > 0 && planWidth === Math.round(width) && planFit === n
             && planItems.length === items.length && planItems.every((c, i) => c === items[i] && planHeaderOnly[i] === headerOnly[i])
         let groups
@@ -228,6 +262,7 @@ Rectangle {
         const wideWidth = lonelyCount > 0 && lonelyCount < usedColumns
             ? (width - lonelyCount * narrow) / (usedColumns - lonelyCount) : colWidth
         const columnWidth = k => lonelyCount > 0 && lonelyCount < usedColumns ? (lonelyColumn[k] ? narrow : wideWidth) : colWidth
+        // Each column folds to fit the room (managed dock), then the cards stack.
         let left = 0
         for (let k = 0; k < groups.length; ++k) {
             foldToFit(groups[k], managed ? bandFoldHeight : 0)
@@ -255,8 +290,9 @@ Rectangle {
         contentTall = tall
         laying = false
     }
-    // Re-flows the band (called by the sections when their height or visibility changes). Deferred:
-    // the layout changes the cards' heights, and doing it inside their implicitHeight notification looped.
+    // Re-flows the band (called by the sections when their height or visibility changes). Later, once
+    // per frame: the layout sets the cards' widths and folds, which changes their heights, and doing
+    // it inside a card's implicitHeight notification was a binding loop.
     function measure() {
         Qt.callLater(layoutBand)
         if (!horizontal)
@@ -307,6 +343,7 @@ Rectangle {
         when: column.horizontal
     }
 
+    // The strip wraps into columns beyond the band's height.
     Binding {
         target: column.tools
         property: "verticalLimit"
@@ -322,6 +359,7 @@ Rectangle {
             tools.z = 0
         }
     }
+    // The palette is a vertical icon strip in the band.
     Binding {
         target: column.tools
         property: "vertical"
@@ -329,6 +367,8 @@ Rectangle {
         when: column.tools !== null
     }
 
+    // A managed column: the palette is four icons with their labels per row; the dock's strip has
+    // square cells of the strip's width.
     Binding {
         target: column.tools
         property: "columns"
@@ -348,6 +388,7 @@ Rectangle {
         when: column.tools !== null && column.managed
     }
 
+    // The hairline on the display's side: left of the column, above the band.
     Rectangle {
         z: 2
         width: column.horizontal ? parent.width : 1
@@ -363,6 +404,7 @@ Rectangle {
         onHeightChanged: Qt.callLater(column.foldColumn)
         anchors { left: parent.left; leftMargin: column.managed ? 0 : 1; right: parent.right; top: parent.top; bottom: toolsSlot.top }
         contentWidth: width
+        // A managed column: 4 px above the first card, 8 px after the last.
         contentHeight: cardsLayout.implicitHeight + (column.managed ? Theme.cardMargin / 2 + Theme.cardMargin : column.flush ? 0 : 2 * Theme.spacingS)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -371,12 +413,15 @@ Rectangle {
             id: cardsLayout
             x: column.flush ? 0 : Theme.spacingS
             y: column.managed ? Theme.cardMargin / 2 : column.flush ? 0 : Theme.spacingS
+            // Room for the scroll bar when it shows (macOS draws it over the content).
             width: flick.width - (column.flush ? 0 : 2 * Theme.spacingS)
             spacing: column.flush ? 0 : column.spacing
             onChildrenChanged: column.recount()
         }
     }
 
+    // The cue that there is more: a 16 px fade to the surface at the edge of the scroll area while
+    // content continues in that direction.
     component ScrollFade: Rectangle {
         required property Flickable area
         property bool atTop: false
@@ -425,6 +470,7 @@ Rectangle {
             height: Math.max(column.contentTall, bandFlick.height)
             onChildrenChanged: column.recount()
         }
+        // Hairlines between the columns.
         Repeater {
             model: column.horizontal && !column.managed ? column.bandColumns - 1 : 0
             Rectangle {
@@ -437,8 +483,7 @@ Rectangle {
         }
     }
 
-    // The palette inherits the slot's visibility: do not bind the slot's `visible` to its own height,
-    // that loop kept a palette assigned before the column was shown hidden for good.
+    // The pinned palette: with a hairline above it (column) or at its left (band).
     Item {
         id: toolsSlot
         objectName: "instrumentColumnTools"
@@ -450,6 +495,8 @@ Rectangle {
             topMargin: column.horizontal && !column.managed ? 1 : 0
             bottom: parent.bottom
         }
+        // No `visible: height > 0` here: the palette inherits the slot's visibility, so that loop
+        // kept a palette assigned before the column was shown hidden for good (R5 dsa).
         Binding {
             target: toolsSlot
             property: "width"
@@ -463,11 +510,13 @@ Rectangle {
             when: !column.horizontal
         }
         Rectangle {
+            // Over the palette: while the sections scroll under it; the band always has its own.
             visible: column.tools !== null && (column.horizontal || column.scrolls)
             width: column.horizontal ? 1 : parent.width
             height: column.horizontal ? parent.height : 1
             color: Theme.separator
         }
+        // The palette is reparented here (onToolsChanged); the slot centres it.
         Binding {
             target: column.tools
             property: "y"

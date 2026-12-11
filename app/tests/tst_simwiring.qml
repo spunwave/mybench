@@ -4,7 +4,7 @@ import MyBench.Framework
 import MyBench.App
 
 // The simulated wiring list (Overview device block, Simulator pane): AO 0 → AI 0 direct,
-// AO 0 → RC <corner> → AI 1, AO 1 not connected (core/src/sim/sim_core.cpp).
+// AO 0 → RC <corner> → AI 1, AO 1 not connected (the mybench-ni plugin, sim/sim_core.cpp).
 Item {
     id: host
     width: 400

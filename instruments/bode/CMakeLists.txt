@@ -1,5 +1,11 @@
-# MyBench.Instruments.Bode: Bode Analyzer. Sources and assets of this directory are picked up
-# automatically; QML files starting with "pragma Singleton" become singletons.
+# MyBench.Instruments.Bode — Bode Analyzer (spec: docs/instruments/bode.md, help: docs/help/bode.md).
+#
+# Self-contained: every *.cpp/*.h and *.qml of this directory (and assets/*) is picked up
+# automatically, so adding files needs no CMake change; QML files starting with
+# "pragma Singleton" become singletons. Targets:
+#   mybench_instrument_bode (+ mybench_instrument_bodeplugin)  the QML module, linked by the app
+#   mybench-bode                                             dev executable: this panel alone
+# See instruments/README.md.
 
 set(instrument_id bode)
 set(instrument_name Bode)

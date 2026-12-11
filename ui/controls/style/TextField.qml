@@ -25,6 +25,7 @@ T.TextField {
     placeholderTextColor: Theme.textTertiary
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
+    // Unfocused fields show the start of their text.
     autoScroll: activeFocus
 
     ContextMenu.menu: TextEditMenu {

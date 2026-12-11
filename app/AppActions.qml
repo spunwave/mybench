@@ -4,7 +4,7 @@ import QtQuick.Controls
 import MyBench.Framework
 import MyBench.Controls
 
-// Every command of the shell, once. The menu bar, the context menus, the toolbar
+// Every command of the shell, once (docs/UI.md §9). The menu bar, the context menus, the toolbar
 // and pane buttons, the command palette and the keyboard all use these Actions; nothing else
 // defines a shortcut. Things only the window can do are requested through signals.
 //
@@ -523,6 +523,9 @@ Item {
             if (session.exists)
                 list.push({ title: qsTr("Open Recent: %1").arg(session.name), subtitle: session.path ?? "", icon: "layers",
                             keywords: "session", run: () => actions.dialogs.openRecent(session.file) })
+        for (const preset of SessionManager.labPresets)
+            list.push({ title: qsTr("Lab Preset: %1").arg(preset.title), subtitle: preset.course, icon: "layers",
+                        keywords: "session lab preset worksheet", run: () => actions.dialogs.openPreset(preset.id) })
         for (const topic of Help.topics)
             list.push({ title: qsTr("Help: %1").arg(topic.title), icon: "book", keywords: "manual",
                         run: () => actions.workspace.showHelp(topic.id) })

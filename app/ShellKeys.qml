@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Keyboard routing rules of the shell.
+// Keyboard routing rules of the shell (app.md 6.2).
 QtObject {
     // Space runs/stops the focused instrument, except when the focused control uses Space itself
     // (buttons, toggles, checkboxes, segmented controls, combo boxes, sliders, spin boxes, text).

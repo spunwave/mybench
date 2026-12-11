@@ -1,6 +1,8 @@
-// The waveform generator: function generator, arbitrary waveform generator, waveform editor and DC
-// level in one. AO 0 and AO 1 (or AudioOutput Left/Right) are two GenChannels that run together
-// through the generation engine (genengine.h).
+// GenController: the Waveform Generator (docs/instruments/gen.md) — ELVISmx Function Generator,
+// Arbitrary Waveform Generator, Waveform Editor and the "DC Level" application merged. AO 0 and
+// AO 1 (or AudioOutput Left/Right) are two GenChannels, each Off / Function / Arbitrary / DC, that
+// run together through the generation engine (genengine.h), which picks a regenerated buffer
+// (ELVISmx behaviour), a DDS stream or on-demand writes.
 #pragma once
 
 #include "genchannel.h"
@@ -119,7 +121,7 @@ public:
     Q_INVOKABLE void loadBuiltInPreset(int index);
     Q_INVOKABLE void clearRecentFiles();
     // Screenshot scenes of the dev executable (MYBENCH_GEN_SCENE=settings|draw|unsaved|help ...),
-    // "" otherwise: the panel opens that dialog/state once loaded.
+    // "" otherwise: the panel opens that dialog/state once loaded (documentation, visual checks).
     Q_INVOKABLE QString devScene() const { return qEnvironmentVariable("MYBENCH_GEN_SCENE"); }
 
 signals:
@@ -145,7 +147,7 @@ protected:
     DataTable exportTable() const override;
 
 private:
-    void resetHiddenOptions();   // Auto engine, exact sweep Step Interval
+    void resetHiddenOptions();   // Auto engine, exact sweep Step Interval (gen.md)
     gen::EngineSettings engineSettings() const;
     void postLive();
     void applyEngineStatus(const gen::EngineStatus& status);

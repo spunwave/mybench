@@ -31,8 +31,9 @@ private slots:
         mybench::InstrumentController::setRestoreSavedSettings(false);
     }
 
-    // The seven target windows: the display's size, a knob in every row, no clipped value, no
-    // sideways scrolling; a function or range change never resizes the display.
+    // LAYOUT.md section 2: the seven target windows. The aspect rule's choice, the display's size,
+    // a knob in every row, no clipped value, no sideways scrolling; a function or range change never
+    // resizes the display.
     void targetWindows_data()
     {
         QTest::addColumn<int>("index");
@@ -76,9 +77,9 @@ private slots:
         offscreen.setRootItem(nullptr);
     }
 
-    // Layout at wide, split and narrow sizes: the readout and the trend (display, left) never overlap
-    // the control column (right); the function buttons, the trend plot and the statistics cards are
-    // laid out inside the pane.
+    // Layout at wide, split and narrow sizes: the readout and the trend (display, left)
+    // never overlap the control column (right); the function buttons, the trend plot and the
+    // statistics cards are laid out inside the pane; no form inspector is left.
     void layoutAtSizes_data()
     {
         QTest::addColumn<QSize>("size");
@@ -301,7 +302,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(dmm.state() == mybench::InstrumentController::Running, 10000);
         offscreen.renderFrame();
         QVERIFY2(single->isEnabled(), "Single is grey while measuring");
-        // The trend's time axis starts at the first reading and spans the run (≥ 10 s),
+        // Follow-up: the trend's time axis starts at the first reading and spans the run (≥ 10 s),
         // not the whole window with the trace squeezed at its right edge.
         {
             QObject* plot = root->findChild<QObject*>(u"trendPlot"_s);

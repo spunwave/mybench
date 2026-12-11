@@ -1,4 +1,4 @@
-// MYBENCH offscreen rendering helper; see include/mybench/offscreen.h.
+// MYBENCH offscreen rendering helper — see include/mybench/offscreen.h.
 #include "mybench/offscreen.h"
 
 #include <QDir>
@@ -569,9 +569,10 @@ QString nativeQuickStyle()
 #elif defined(Q_OS_WIN)
     return QStringLiteral("FluentWinUI3");
 #else
-    // Fusion follows the KDE/GNOME palette through the platform theme. KDE's org.kde.desktop is not
-    // the default: it needs Kirigami and adds its own dialog headers and control metrics
-    // (`--style org.kde.desktop` still selects it).
+    // Fusion (Qt's desktop style; it follows the KDE/GNOME palette through the platform theme).
+    // KDE's org.kde.desktop is not the default: it needs Kirigami, adds its own dialog headers and
+    // control metrics, and broke the instrument bars; `--style org.kde.desktop`
+    // still selects it.
     return QStringLiteral("Fusion");
 #endif
 }
@@ -591,8 +592,8 @@ QString quickStyle()
 }
 
 namespace {
-// Real-platform capture (--grab): the window is shown fully transparent, without taking focus and
-// transparent for mouse input, rendered for delayMs and grabbed with QQuickWindow::grabWindow().
+// Real-platform capture (--grab): the window is shown (fully transparent, without taking focus and
+// transparent for mouse input, so the user's desktop keeps working), rendered for delayMs and grabbed with QQuickWindow::grabWindow().
 int runGrab(QGuiApplication &app, QQuickWindow *window, const LaunchOptions &options)
 {
     window->setOpacity(0.0);

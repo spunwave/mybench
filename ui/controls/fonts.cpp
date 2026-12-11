@@ -20,7 +20,7 @@ QFont Fonts::ui() const
 int Fonts::uiPixelSize() const
 {
     // The platform size in pixels: a point size is resolved by the font engine (72 dpi logical on
-    // macOS, the screen's logical dpi elsewhere).
+    // macOS, the screen's logical dpi elsewhere). Never below 10 px.
     const QFont font = QGuiApplication::font();
     const int pixels = font.pixelSize() > 0 ? font.pixelSize() : QFontInfo(font).pixelSize();
     return pixels > 0 ? qMax(10, pixels) : 13;
@@ -28,8 +28,8 @@ int Fonts::uiPixelSize() const
 
 QFont Fonts::mono() const
 {
-    // Well-known monospaced families first (the platform's fixed font may be a generic alias such as
-    // "Monospace" that does not exist everywhere).
+    // Well-known monospaced families first (the platform plugin's fixed font may be a generic
+    // alias such as "Monospace" that does not exist on every platform).
     const QStringList families = QFontDatabase::families();
     QFont font = QGuiApplication::font();
     for (const QString& family : {u"SF Mono"_s, u"Menlo"_s, u"Cascadia Mono"_s, u"Consolas"_s, u"JetBrains Mono"_s,

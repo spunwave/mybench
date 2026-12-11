@@ -2,15 +2,26 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
-// A value over time: a BenchPlot with a time-window selector in its toolbar and "Time Window ▸" /
-// "Clear" in its context menu. Declare traces and other plot elements inside; `plot` gives the
-// BenchPlot itself. With `buffers` (the TraceBuffers driving the time axis) the axis starts at the
-// first sample, grows with the data up to the chosen window, then slides. A user zoom or pan sets
-// `following` false; choosing a time window sets it true again; `fit()` applies it at once.
+// A value over time (docs/UI.md §13.8): a BenchPlot with a time-window selector in its toolbar and
+// "Time Window ▸" / "Clear" in its context menu. Declare traces and other plot elements inside;
+// `plot` gives the BenchPlot itself.
+//     TrendView {
+//         anchors.fill: parent
+//         windows: [{ text: "10 s", seconds: 10 }, { text: "1 min", seconds: 60 }, { text: "All", seconds: 0 }]
+//         windowIndex: ctl.trendWindow
+//         onWindowActivated: index => ctl.trendWindow = index
+//         onClearRequested: ctl.clearTrend()
+//         PlotTrace { buffer: ctl.trend; color: Theme.text }
+//     }
+// `buffers` (optional): the TraceBuffers whose time stamps drive the time axis. Then the axis starts
+// at the first sample and grows with the data (at least `minimumSpan` s) up to the chosen window,
+// then slides with the latest sample — no trace squeezed at the right end of a long, empty axis
+// right after Run. A zoom or pan by the user sets `following` false (the axis stays where the user
+// put it); choosing a time window sets it true again; `fit()` applies it at once. Without `buffers` the owner sets the axis itself, as before.
 Item {
     id: root
 
-    property var windows: []
+    property var windows: []             // [{ text, seconds }]
     property int windowIndex: 0
     property alias plot: benchPlot
     default property alias elements: benchPlot.data
@@ -18,6 +29,8 @@ Item {
     property var buffers: []
     property bool following: true
     property real minimumSpan: 10
+    // false: time since the start of a record (an empty axis starts at 0), not time of day.
+    property bool epochAxis: true
 
     // The time range for samples from `first` to `last` (s) in a window of `window` s (0 = all).
     function rangeFor(first: real, last: real, window: real): var {
@@ -41,7 +54,7 @@ Item {
             }
         }
         if (isNaN(first)) {
-            first = Date.now() / 1000
+            first = epochAxis ? Date.now() / 1000 : 0
             last = first
         }
         const r = rangeFor(first, last, windowSeconds)

@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import QtTest
 import MyBench.Controls
 
-// Instrument controls: KnobField (typing, snapping, steppers), ChannelCard, ToolPalette, ToolPanel,
-// PictureButton, MeasurementCard, RunButton.
+// Instrument controls of the UI redesign: KnobField (typing, snapping, steppers),
+// ChannelCard, ToolPalette, ToolPanel, PictureButton, MeasurementCard, RunButton, dark default.
 Item {
     id: root
     width: 800
@@ -310,7 +310,7 @@ Item {
             compare(second.x, first.width)                                 // the tall one alone, the others after it
             compare(third.x, second.x)
             verify(third.y >= second.y + second.height - 0.5, "stacked in a column")
-            compare(band.bandInnerHeight, 120)
+            compare(band.bandInnerHeight, 120)                              // capped
             compare(band.height, 121)
             verify(band.scrolls, "taller than the cap: scrolls vertically")
             verify(band.tools.vertical)
@@ -324,7 +324,7 @@ Item {
             verify(first.y < second.y, "stacked again")
         }
 
-        // Without a pictogram: a compact text button, no empty picture slot.
+        // Without a pictogram: a compact text button, no empty picture slot .
         function test_pictureButtonTextOnly() {
             const plain = createTemporaryObject(autoPictureComponent, root)
             const picture = createTemporaryObject(pictureComponent, root)
@@ -385,7 +385,7 @@ Item {
 
         function test_runButton() {
             const button = createTemporaryObject(runComponent, root)
-            compare(button.height, Theme.controlHeight)
+            compare(button.height, Theme.controlHeight)     // one line
             mouseClick(button)
             verify(button.running)
             button.forceActiveFocus()

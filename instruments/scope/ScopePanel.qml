@@ -6,10 +6,19 @@ import QtQuick.Layouts
 import MyBench.Framework
 import MyBench.Controls
 
-// The oscilloscope pane, PicoScope-7 style: instrument bar (Run/Stop, Single, timebase, trigger
-// position, view, Autoscale), the display, a right column of channel, trigger and math cards with a
-// tool palette (Measure, Cursors, References, Display), and the measurement cards under the display.
-// Every setting has exactly one control; settings that do not apply are hidden.
+// The Oscilloscope pane (docs/instruments/scope.md, docs/UI.md), PicoScope-7 style:
+//   instrument bar  (pane header content) Run/Stop with the trigger state, Single, the horizontal
+//                   controls (Timebase knob, trigger Position knob), View YT / XY / FFT, Autoscale
+//   display         ScopeDisplay edge to edge (markers, cursors; FFT plot with its source under it)
+//   right column    InstrumentColumn: CH 0 and CH 1 cards (switch, Scale and Position knobs, source,
+//                   range), the Trigger card (type, source, slope, level, mode; advanced settings
+//                   behind its sliders button), the Math card; the tool palette pinned at the bottom
+//                   (Measure, Cursors, References, Display; export and print are in the ⋯ menu).
+//                   An open tool panel pushes the display aside when it has room, else floats
+//                   over its right part.
+//   cards           one card per cursor pair (C1–C2: Δt, 1/Δt, ΔV; H1–H2: ΔV), one measurement
+//                   card per shown measurement (value + statistics), + Add
+// Every setting has exactly one control; settings that do not apply are hidden. No inspector.
 Item {
     id: root
 

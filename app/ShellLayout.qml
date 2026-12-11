@@ -1,13 +1,13 @@
 import QtQuick
 import MyBench.Controls
 
-// The adaptive layout of the window, from its width, the workspace and the user's
+// The adaptive layout of the window (docs/UI.md §8), from its width, the workspace and the user's
 // toggles. The breakpoints are Theme.layoutClass(): wide (sidebar expanded, inspector docked),
 // medium (sidebar compact, inspector docked 280), narrow (sidebar compact, inspector overlay, no
 // split), compact (sidebar drawer, inspector overlay, no split). A split compacts the expanded
 // sidebar to the rail by itself (1440: panes of 692 instead of 640) and expands it again when the
-// split closes or Overview shows; the split is suspended below
-// Theme.splitMinWidth of pane area (only the focused pane shows, the split is kept).
+// split closes or Overview shows; the split is suspended
+// below Theme.splitMinWidth of pane area (only the focused pane shows, the split is kept).
 QtObject {
     id: layout
 
@@ -46,7 +46,7 @@ QtObject {
     readonly property bool inspectorHasContent: (!workspace.overview && !panelInspectorEmpty) || workspace.helpShown
     readonly property bool inspectorDocked: inspectorWanted && !inspectorOverlay && inspectorHasContent
     readonly property bool inspectorSheet: inspectorWanted && inspectorOverlay && inspectorHasContent
-    // the docked inspector is at most 280 wide in the medium class.
+    // docs/UI.md §8: the docked inspector is at most 280 wide in the medium class.
     readonly property int mediumInspectorWidth: 280
     readonly property real inspectorWidth: layoutClass === "medium" ? Math.min(preferredInspectorWidth, mediumInspectorWidth)
                                                                     : preferredInspectorWidth

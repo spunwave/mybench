@@ -171,7 +171,7 @@ void ScopeController::setTriggerType(TriggerType type)
 {
     if (assign(m_triggerType, type)) {
         if (type == Edge)
-            setTriggerSource(Chan0Source);   // Edge resets the source to Chan 0
+            setTriggerSource(Chan0Source);   // ELVISmx: Type Edge resets the Source to Chan 0 Source
         fixTriggerSource();
         if (type == Immediate)
             setTimedOut(false);   // only Edge triggering can time out
@@ -195,7 +195,7 @@ void ScopeController::setTriggerLevel(double volts)
 {
     if (!std::isfinite(volts))
         return;
-    // -100 … +100 V; values in between are kept, rounded to 0.1 mV.
+    // ELVISmx: -100 … +100 V, increment 0.1 (values in between are kept, rounded to 0.1 mV).
     if (assign(m_triggerLevel, std::round(std::clamp(volts, -100.0, 100.0) * 1e4) / 1e4))
         emit triggerLevelChanged();
 }
@@ -874,7 +874,7 @@ InstrumentController::WorkerFunction ScopeController::createWorker()
                 // Continue with the settings the UI derives from the result.
                 for (int i = 0; i < 100 && !live->hasValue() && !ctx.stopRequested(); ++i)
                     ctx.sleepMs(10);
-                // Autoscale while idle only probes and applies the settings.
+                // Autoscale pressed while idle: ELVISmx only probes and applies the settings.
                 if (autoscaleFirst && ctx.once())
                     break;
                 continue;
@@ -953,7 +953,7 @@ InstrumentController::WorkerFunction ScopeController::createWorker()
                 ctx.acquisitionDone();
                 cleared = false;
             } else if (result.timedOut && timeoutPassed && s.noTrigger == scope::NoTrigger::Clear && !cleared) {
-                // A record without trigger clears the graph and the measurements.
+                // ELVISmx: a record without trigger clears the graph and the measurements.
                 publish(scope::Record{}, 0.0);
                 cleared = true;
             }
@@ -1075,7 +1075,7 @@ DataTable ScopeController::exportTable() const
             logged.append(ch);
         }
     }
-    // ELVISmx-style text log (scope::LogWriter, "*.txt"): absolute time stamps per channel.
+    // The ELVISmx-style text log (scope::LogWriter, "*.txt"): absolute time stamps per channel.
     table.extra.insert(QString::fromLatin1(scope::kLogStart), m_recordTime.isValid() ? m_recordTime : QDateTime::currentDateTime());
     table.extra.insert(QString::fromLatin1(scope::kLogInterval), 1.0 / fs);
     table.extra.insert(QString::fromLatin1(scope::kLogShift), m_record.triggerShift / fs);
@@ -1105,13 +1105,14 @@ void ScopeController::restoreExtraSettings(const QJsonObject& settings)
 {
     m_channel0.restore(settings.value(u"channel0"_s).toObject());
     m_channel1.restore(settings.value(u"channel1"_s).toObject());
-    // The measurement strip is shared by both channels; legacy sessions had per-channel sets (union kept).
+    // The measurement strip shows one set of measurements for every channel: older sessions could
+    // choose them per channel, their union is kept.
     const int measurements = m_channel0.measurementMask() | m_channel1.measurementMask();
     m_channel0.setMeasurementMask(measurements);
     m_channel1.setMeasurementMask(measurements);
     const QJsonObject math = settings.value(u"mathTrace"_s).toObject();
     m_math.restore(math);
-    // Legacy sessions had the spectrum as a math function ("FFT of CH n"): migrate it to the FFT section.
+    // Older versions had the spectrum as a math function ("FFT of CH n"): it is the FFT section now.
     const QString operation = math.value(u"operation"_s).toString();
     if (operation == u"FftA"_s || operation == u"FftB"_s) {
         if (math.value(u"enabled"_s).toBool()) {

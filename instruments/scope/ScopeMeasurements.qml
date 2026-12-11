@@ -2,12 +2,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import MyBench.Controls
 
-// The model of the measurement strip (a MeasurementTable): one column per shown trace, one row per
-// chosen measurement, then the cursor rows while cursors are on. add() / remove() write the
-// controller (one set for every channel) and the cursor readouts.
+// The model of the Oscilloscope's measurement strip (a MeasurementTable): one column per shown
+// trace (CH0, CH1, Math), one row per chosen measurement, then the cursor rows while cursors are on.
+// The strip's "+" menu is the only place to choose measurements: add() / remove() write the
+// controller (one set for every channel, ScopeController.setMeasurementShown), the cursor readouts
+// (cursor showValue, showDeltaTime) and the level cursors.
 //
-// Row ids: "m<flag>" (ScopeChannel.Measurement), "cursor1", "cursor2", "cursorDelta", "cursorDeltaT",
-// "cursorRate", "level1", "level2", "levelDelta".
+// Row ids: "m<flag>" (ScopeChannel.Measurement), "cursor1", "cursor2", "cursorDelta" (ΔV),
+// "cursorDeltaT", "cursorRate" (Δt, 1/Δt), "level1", "level2", "levelDelta".
 QtObject {
     id: model
 

@@ -1,4 +1,4 @@
-// Launcher (Home favorites, user tools, pinned files, recent exports) and the About
+// Launcher (Home favorites, user tools, pinned files, recent exports; app.md 18.1) and the About
 // fields of AppInfo. Settings live in a temporary INI folder.
 #include <mybench/appinfo.h>
 #include <mybench/dataexport.h>

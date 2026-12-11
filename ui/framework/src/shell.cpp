@@ -68,7 +68,7 @@ void startRequested(const QString& list, const QString& fallback, bool once = fa
 // Runs `start` once the device is usable: at once when the requested device (`requested`, from
 // --device; empty: whichever is selected) is connected, or when nothing is requested or selected;
 // else when DeviceHub reports it connected (a USB myDAQ is listed and opened ~0.5-4 s after
-// launch), or after 15 s anyway (the instrument then reports the missing device).
+// launch), or after 15 s anyway (the instrument then reports the missing device as before).
 void whenDeviceReady(const QString& requested, std::function<void()> start)
 {
     DeviceHub* hub = DeviceHub::instance();
@@ -135,7 +135,8 @@ const char* const kShellHelp =
 QString storedControlsStyle()
 {
     const QSettings settings;
-    // MyBench.Style unless the user picked Native (key "controlsStyle").
+    // MyBench.Style unless the user picked Native. The key is "controlsStyle": the earlier "controls"
+    // key held "native" for everyone because it was the default, so it is not read any more.
     return settings.value(u"appearance/controlsStyle"_s).toString() == u"native"_s ? u"native"_s : u"mybench"_s;
 }
 
@@ -185,8 +186,9 @@ int runShell(int argc, char* argv[], const ShellConfig& config)
     app.defaultSize = config.defaultSize;
     app.setup = [config](QQmlEngine& engine, const LaunchOptions& options, QVariantMap&) {
         QCoreApplication::setApplicationVersion(QStringLiteral(MYBENCH_VERSION));
-        // The platform UI font at its default size. Only offscreen rendering (screenshots,
-        // tests) forces 13 px and a family that exists, so the images are reproducible.
+        // The platform UI font at its default size (docs/UI.md §3). Only offscreen rendering
+        // (screenshots, tests) forces 13 px and a family that exists, so the images are
+        // reproducible.
         if (QGuiApplication::platformName() == u"offscreen"_s || QGuiApplication::platformName() == u"minimal"_s) {
             QFont font = QGuiApplication::font();
             font.setPixelSize(13);

@@ -308,7 +308,7 @@ private slots:
         s.start = s.stop = 500;
         QCOMPARE(makeSweep(s).frequencies.size(), size_t(1));
         s.intervalMs = 300;
-        QCOMPARE(makeSweep(s).stepDuration, 0.3);    // default: exactly the Step Interval
+        QCOMPARE(makeSweep(s).stepDuration, 0.3);    // default: exactly the Step Interval (audit gen #9)
         s.blockTiming = true;
         QCOMPARE(makeSweep(s).stepDuration, 0.5);    // option: ELVISmx whole 250 ms blocks
         s.intervalMs = 1;
@@ -326,7 +326,7 @@ private slots:
     void strategyChoice()
     {
         // Default (Auto): DC-only on the AO pair = on-demand writes, everything else streams
-        // (phase-continuous live changes, no disturbance between channels).
+        // (audit gen #1: phase-continuous live changes, no disturbance between channels).
         EngineSettings s = functionOn(100);
         QCOMPARE(s.preference, EnginePreference::Auto);
         QCOMPARE(chooseStrategy(s, StrategyKind::None), StrategyKind::Stream);
@@ -365,7 +365,7 @@ private slots:
         QCOMPARE(chooseStrategy(arb, StrategyKind::None), StrategyKind::Stream);
         arb.preference = EnginePreference::Regenerate;
         QCOMPARE(chooseStrategy(arb, StrategyKind::None), StrategyKind::Regenerate);
-        // Linear interpolation exists only in the stream.
+        // Linear interpolation exists only in the stream (audit gen #5).
         arb.channels[0].arb.linear = true;
         QVERIFY(!isRegenerable(arb));
         QCOMPARE(chooseStrategy(arb, StrategyKind::None), StrategyKind::Stream);
@@ -384,7 +384,7 @@ private slots:
     void regenerateShowsRequestedFrequency()
     {
         // ELVISmx shows the requested 1.2345 kHz although its 162-sample buffer gives 1.2346 kHz
-        // (the realised buffer frequency stays available for the caption).
+        // (audit gen #2); the realised buffer frequency stays available for the caption.
         mydaq::SimDevice sim;
         quiet(sim);
         EngineSettings s = functionOn(1234.5, 2.0);
@@ -401,7 +401,7 @@ private slots:
 
     void slowUpdateRate()
     {
-        // Update Rate down to 0.1 S/s, both engines; Stop stays responsive.
+        // Update Rate down to 0.1 S/s (audit gen #3), both engines; Stop stays responsive.
         mydaq::SimDevice sim;
         quiet(sim);
         EngineSettings s;
@@ -428,7 +428,7 @@ private slots:
 
     void runOnceReturnsToZero()
     {
-        // ELVISmx Run Once: plays once, then 0 V and OFF.
+        // ELVISmx Run Once: plays once, then 0 V and OFF (audit gen #4, option).
         mydaq::SimDevice sim;
         quiet(sim);
         EngineSettings s;

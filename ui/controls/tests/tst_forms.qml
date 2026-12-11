@@ -5,7 +5,7 @@ import QtTest
 import MyBench.Framework
 import MyBench.Controls
 
-// Section, FormRow and Inspector.
+// Section v2, FormRow and Inspector (docs/UI.md §13.2–13.4).
 Item {
     id: root
     width: 900
@@ -82,6 +82,7 @@ Item {
             const trailing = findChild(section, "enable")
             verify(trailing)
             verify(trailing.visible)
+            // The summary shows only while collapsed.
             const summary = findText(section, "Edge ↑ CH0")
             verify(summary)
             verify(!summary.visible)
@@ -150,6 +151,7 @@ Item {
             verify(Math.abs(combo.x + row.children[1].x - (row.labelWidth + row.spacing)) < 1)
         }
         function test_wideSegmentedMovesLabelUp() {
+            // Wide enough beside the label for every platform's font (Segoe UI is wider).
             const row = createTemporaryObject(segmentedRowComponent, root, { width: 1200 })
             verify(!row.labelOnTop)
             row.width = 260
@@ -161,6 +163,7 @@ Item {
             tryVerify(() => control.count === 2 && control.width > 0)
             const chip = findChild(control, "segmentChip")
             verify(chip)
+            // The current segment is half of the track, not a small box at the left.
             tryVerify(() => Math.abs(chip.width - (control.trackWidth - 4) / 2) < 2)
         }
         function test_explicitTop() {
@@ -207,6 +210,7 @@ Item {
             inspector.anchors.fill = hostB
             wait(50)
             compare(inspector.contentY, 180)
+            // Through a host with no height (hidden dock) and back.
             inspector.anchors.fill = undefined
             inspector.parent = null
             inspector.parent = hostA

@@ -30,7 +30,7 @@ void takeMyDaqsNow();
 enum class Os { Linux, Windows, MacOs };
 Os currentOs();
 
-// Maps a failed open (DeviceError code from the driver/libusb: ACCESS, NOT_SUPPORTED, BUSY, ...)
+// Maps a failed open (DeviceError code from libmybench/libusb: ACCESS, NOT_SUPPORTED, BUSY, ...)
 // to the cause the user can act on. Pure, so it is testable for every OS.
 UnavailableKind classifyOpenError(DeviceError::Code code, Os os = currentOs());
 QString unavailableId(UnavailableKind kind);      // "busy", "permission", "driver", "setup", "ni", "error"

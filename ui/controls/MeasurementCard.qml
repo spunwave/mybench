@@ -4,18 +4,28 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import MyBench.Framework
 
-// One measurement under the display: a flat cell of the MeasurementStrip with a caption row (signal
-// swatch and name), the value in tabular figures and its statistics (min, max, mean, σ) as a 2 x 2
-// block. Hover shows remove and a context menu; a click selects the card (`selected`, clicked()).
-// Set `value` as a string, or `numericValue` and `unit` to have it formatted with Units.format.
+// One measurement under the display: a flat cell of the MeasurementStrip, Theme.measurementCardHeight tall (a 1 px hairline
+// at its foot and at its right edge). Caption row on the signal's tint (8 px swatch and name; a neutral
+// row when `swatch` is false: the value belongs to no signal), the value in tabular figures, and its
+// statistics (min, max / mean, σ) ALWAYS shown as an aligned 2 x 2 block at the right of the value
+// when `stats` has any. Nothing is elided: `minimumWidth` is computed from the widest value and
+// statistics seen, and the strip never makes a card narrower.
+//   Hover: the remove ✕ (removeRequested) and ⋯ in the caption row. Right-click or ⋯: the context menu
+//   (Copy Value, Copy All, Reset Statistics, Remove; `menu` replaces it). Click selects (accent
+//   outline, `selected`, clicked()). Tooltip: full precision (`exactValue`, or the numbers).
 //     MeasurementCard { title: "CH0 · RMS"; color: Theme.signalCh0; value: "707.1 mV"
 //                       stats: ({ min: "706.4 mV", max: "708.0 mV", mean: "707.2 mV", stdDev: "0.31 mV" })
 //                       onRemoveRequested: model.remove(index) }
+// Numbers instead of strings: set `numericValue` and `unit` (stats entries may be numbers too); the
+// card formats them with Units.format to `significantDigits` (σ to `stdDevDigits`).
+//     MeasurementCard { title: "CH0 · Frequency"; numericValue: m.value; unit: "Hz"
+//                       stats: ({ min: m.min, max: m.max, mean: m.mean, stdDev: m.sd }) }
 Item {
     id: card
 
     // The form, set by the strip: wide (value, then the statistics at its right) or tall (caption,
-    // value, the statistics under it in two columns).
+    // value, the statistics under it in two columns). Cards without figures are wide-form
+    // cards at 208 px, and never ask for the tall form.
     property bool tall: false
     // The third form, set by the strip when neither other form can show every card: the caption and
     // the value only (as tall as the wide form), the statistics in the tooltip, a σ in the caption's corner.
@@ -172,6 +182,7 @@ Item {
         anchors.fill: parent
         color: card.hovered && !card.selected ? Theme.hoverFill : "transparent"
     }
+    // Hairlines: foot and right edge.
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: Theme.borderWidth
@@ -191,6 +202,7 @@ Item {
         height: card.captionHeight
         color: card.swatch ? Theme.tint(card.color) : Theme.alpha(Theme.text, 0.04)
     }
+    // Selected: the accent outline.
     Rectangle {
         objectName: "selectionOutline"
         visible: card.selected
@@ -329,6 +341,8 @@ Item {
         wrapMode: Text.NoWrap
     }
 
+    // min max / mean σ (or the `items`), two per row, aligned in columns; wide: at the right of the
+    // value, tall: under it across the card.
     GridLayout {
         id: statsGrid
         objectName: "cardStats"

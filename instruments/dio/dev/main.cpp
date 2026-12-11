@@ -1,4 +1,5 @@
 // mybench-dio: the Digital I/O panel alone in a minimal shell (device selector, toasts, help).
+// Options: see instruments/README.md ("Dev executable").
 #include "diocontroller.h"
 
 #include <mybench/shell.h>

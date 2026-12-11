@@ -1,5 +1,6 @@
-// Pure helpers of the Counter/Timer (no Qt objects): the myDAQ counter's timing rules (see
-// mydaq/device.h), the DIO terminals each function uses, FREQOUT's divider table and running statistics.
+// Pure helpers of the Counter/Timer (no Qt objects, unit-tested in tests/tst_countermath.cpp):
+// the myDAQ counter's timing rules as documented in mydaq/device.h, the
+// DIO terminals each function uses, FREQOUT's divider table and running statistics.
 #pragma once
 
 #include <mydaq/device.h>

@@ -1,4 +1,5 @@
 // mybench-dmm: the Multimeter panel alone in a minimal shell (device selector, toasts, help).
+// Options: see instruments/README.md ("Dev executable").
 #include "dmmcontroller.h"
 
 #include <mybench/shell.h>

@@ -1,16 +1,18 @@
 // Screen-space polyline construction with min/max decimation.
 //
-// Sorted data is split into pixel buckets (through the axis mapping, so log axes decimate
-// correctly). A bucket holding more than two samples contributes its minimum and maximum, so every
-// peak stays visible; sparse buckets contribute their samples unchanged. Bucket min/max come from
-// TraceBuffer's pyramid, so the cost is O(buckets * log n). Only the visible x range (plus one
-// sample on each side) is used.
+// Sorted data (uniform or explicit x) is split into pixel buckets (columns of `bucketPx` pixels,
+// computed through the axis mapping, so log axes decimate correctly). A bucket holding more than
+// two samples contributes its minimum and maximum (so every peak stays visible and the envelope
+// is exact), ordered so the connection from the previous bucket is the shorter one; sparse
+// buckets contribute their samples unchanged. Bucket min/max come from TraceBuffer's min/max
+// pyramid, so the cost is O(buckets · log n) at any zoom level, even for 10^8-sample recordings.
+// Only the visible x range (plus one sample on each side, so lines reach the edges) is used.
 //
 // Unsorted data (XY mode) is emitted as a path, skipping points closer than half a pixel to the
 // previously emitted one.
 //
-// mydaq::dsp::minMaxDecimate() splits by sample count; the plot needs buckets aligned to pixel
-// columns (and to log10 columns).
+// The core library's mydaq::dsp::minMaxDecimate() splits by sample count; the plot needs buckets
+// aligned to pixel columns (and to log10 columns), hence this separate implementation.
 #pragma once
 
 #include "mybench/plot/scale.h"

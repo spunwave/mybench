@@ -1,5 +1,5 @@
-// Dsa panel QML in an offscreen window: every value shows once, in its control, so the display
-// carries no sentence-style title or info line.
+// Dsa panel QML in an offscreen window ("less text, more instrument"): every value shows once,
+// in its control, so the display carries no sentence-style title or info line.
 #include "dsacontroller.h"
 
 #include <mybench/offscreen.h>

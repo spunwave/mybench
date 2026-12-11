@@ -4,10 +4,12 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import MyBench.Controls
 
-// One DIO line in the line strip: the line number, its state (a lamp in the direction's colour and
-// High / Low; an output's is a button that flips the line in the Manual pattern) and the direction
-// as two icon buttons (clicking the active one frees the line). A lock icon marks a line another
-// instrument holds; a warning icon marks an output whose readback differs.
+// One DIO line in the line strip, top to bottom: the line number (heading size), its state as the
+// dominant element (a lamp in the direction's colour, High / Low in caption size; an output's is a
+// button that flips the line in the Manual pattern), and the direction as two icon buttons (input,
+// output; the active one in that direction's colour; clicking the active one frees the line).
+// A lock icon marks a line another instrument holds (the holder is in its tooltip); a warning icon
+// marks an output whose readback differs. No text is longer than a 54 px cell.
 Item {
     id: root
 

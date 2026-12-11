@@ -10,7 +10,10 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
+#include <QGuiApplication>
 #include <QStandardPaths>
+#include <QStyleHints>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include <memory>
@@ -36,7 +39,8 @@ class TestLogQml : public QObject
     Q_OBJECT
 
 
-    // Every object with a display title (the InstrumentPanel and its pane parts) shows none.
+    // Every object with a display title (the InstrumentPanel and its pane parts) shows none:
+    // the values are in their controls ("less text, more instrument").
     static void verifyNoDisplayText(QObject* root)
     {
         int panels = 0;
@@ -58,7 +62,7 @@ private slots:
         mybench::InstrumentController::setRestoreSavedSettings(false);
     }
 
-    // The seven target windows. The logger's display may be below 200 px in
+    // The seven target windows (LAYOUT.md section 2). The logger's display may be below 200 px in
     // the smallest panes only because of the shared header / dock: checked at 90 % of the table.
     void targetWindows_data()
     {
@@ -92,6 +96,114 @@ private slots:
         QVERIFY2(error.isEmpty(), qPrintable(target.tag + u": "_s + error));
         if (auto* shown = mybench::testing::findInstrumentPanel(item)->property("displayArea").value<QQuickItem*>())
             qInfo().noquote() << "display" << target.tag << shown->width() << "x" << shown->height();
+        offscreen.setRootItem(nullptr);
+    }
+
+    // Free-flow: above 1 kS/s the panel shows what the setup costs, refuses what cannot run, offers
+    // the Capture format, and marks lost samples in the chart.
+    void freeFlowCard()
+    {
+        LogController log;
+        log.initialize();
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(MYBENCH_QML_DIR));
+        mybench::OffscreenWindow offscreen(QSize(1440, 900));
+        if (!offscreen.isValid())
+            QSKIP("no graphics device");
+        QQmlComponent component(&engine);
+        component.setData("import QtQuick\nimport MyBench.Instruments.Log\nLogPanel { }\n", QUrl());
+        std::unique_ptr<QObject> root(component.beginCreate(engine.rootContext()));
+        QVERIFY2(root, qPrintable(component.errorString()));
+        root->setProperty("controller", QVariant::fromValue(&log));
+        component.completeCreate();
+        auto* item = qobject_cast<QQuickItem*>(root.get());
+        offscreen.setRootItem(item);
+        offscreen.renderFrame();
+        auto* card = findItem(item, u"logFreeFlow"_s);
+        QVERIFY(card);
+        QVERIFY(!card->isVisible());   // a slow log has no use for it
+        // Rate knob reaches the device's limit.
+        auto* knob = findItem(item, u"logRateKnob"_s);
+        QVERIFY(knob);
+        QCOMPARE(knob->property("values").toList().last().toInt(), 200000);
+
+        log.setSamplingRate(200000);
+        log.setAi1Enabled(true);
+        offscreen.renderFrame();
+        QVERIFY(card->isVisible());
+        QVERIFY(findItem(item, u"logBudget"_s)->property("text").toString().contains(u"2 × 200 kS/s"_s));
+        // A text file (the default format) cannot follow that: the card says so and how to go on.
+        auto* problem = findItem(item, u"logProblem"_s);
+        QVERIFY(problem->isVisible());
+        QVERIFY(problem->property("text").toString().contains(u"Capture format"_s));
+        root->setProperty("tool", u"file"_s);
+        offscreen.renderFrame();
+        auto* fileType = root->findChild<QQuickItem*>(u"logFileType"_s);
+        QCOMPARE(fileType->property("model").toList().size(), 4);
+        log.setFileType(LogController::CaptureFile);
+        offscreen.renderFrame();
+        QCOMPARE(fileType->property("currentIndex").toInt(), int(LogController::CaptureFile));
+        QVERIFY(!problem->isVisible());
+        QVERIFY(findItem(item, u"logOpenCapture"_s)->isVisible());
+
+        // A lost stretch is marked in the chart and counted on the card.
+        log.setBufferSeconds(0.2);
+        log.setSamplingRate(5000);
+        log.setStopAfterEnabled(false);
+        log.run();
+        QTRY_VERIFY_WITH_TIMEOUT(log.state() == mybench::InstrumentController::Running, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(log.ai0()->count() > 2000, 5000);
+        QCOMPARE(findItem(item, u"logGapSummary"_s)->property("text").toString(), u"No samples lost"_s);
+        log.stallWorker(1.5);
+        QTRY_VERIFY_WITH_TIMEOUT(log.gapCount() >= 1, 8000);
+        offscreen.renderFrame();
+        auto* marks = root->findChild<QObject*>(u"logGapMarks"_s);
+        QVERIFY(marks);
+        QCOMPARE(marks->property("count").toInt(), log.gapCount());
+        QVERIFY(findItem(item, u"logGapSummary"_s)->property("text").toString().contains(u"1 gap"_s));
+        // Review aid: MYBENCH_TEST_SHOT_DIR=<dir> saves the states in both color schemes.
+        const QString shotDir = qEnvironmentVariable("MYBENCH_TEST_SHOT_DIR");
+        auto shot = [&](const QString& name) {
+            if (shotDir.isEmpty())
+                return;
+            for (auto scheme : {Qt::ColorScheme::Dark, Qt::ColorScheme::Light}) {
+                QGuiApplication::styleHints()->setColorScheme(scheme);
+                for (int i = 0; i < 4; ++i) {
+                    QTest::qWait(60);
+                    offscreen.renderFrame();
+                }
+                offscreen.grab().save(u"%1/freeflow-%2-%3.png"_s.arg(shotDir, name,
+                                      scheme == Qt::ColorScheme::Dark ? u"dark"_s : u"light"_s));
+            }
+        };
+        root->setProperty("tool", QString());
+        QMetaObject::invokeMethod(root.get(), "showSpan", Q_ARG(int, 4));
+        shot(u"gap"_s);
+        log.stop();
+        QTRY_VERIFY_WITH_TIMEOUT(log.state() == mybench::InstrumentController::Idle, 5000);
+        if (!shotDir.isEmpty()) {
+            // Running at the device's limit, a 100 ms window.
+            log.setBufferSeconds(10);
+            log.setSamplingRate(200000);
+            log.run();
+            QTRY_VERIFY_WITH_TIMEOUT(log.ai0()->count() > 600000, 10000);
+            QMetaObject::invokeMethod(root.get(), "showSpan", Q_ARG(int, 1));
+            shot(u"running"_s);
+            log.stop();
+            QTRY_VERIFY_WITH_TIMEOUT(log.state() == mybench::InstrumentController::Idle, 5000);
+            // A 10 s capture of both channels, opened again to scroll and convert.
+            QTemporaryDir dir;
+            log.setFolder(dir.path());
+            log.setStopAfterEnabled(true);
+            log.setStopAfterMinutes(10.0 / 60.0);
+            log.startRecording();
+            QTRY_VERIFY_WITH_TIMEOUT(log.state() == mybench::InstrumentController::Idle, 20000);
+            const QString file = log.recordFile();
+            QVERIFY(log.openRecording(QUrl::fromLocalFile(file), 0).isEmpty());
+            root->setProperty("tool", u"file"_s);
+            QMetaObject::invokeMethod(root.get(), "showSpan", Q_ARG(int, 3));
+            shot(u"opened"_s);
+        }
         offscreen.setRootItem(nullptr);
     }
 

@@ -49,7 +49,7 @@ QString engText(double value, const QString& unit)
     return dsp::formatEng(std::isfinite(value) ? value : 0.0, unit, 4, false).replace(u'-', QChar(0x2212));
 }
 
-// Records an overflow and forgets those older than 10 s (3 within 10 s stop the run).
+// Records an overflow and forgets those older than 10 s (3 within 10 s stop the run, dsa.md §5).
 void countOverflow(std::deque<Clock::time_point>& overflows)
 {
     const Clock::time_point now = Clock::now();
@@ -1286,7 +1286,7 @@ void DsaController::updateCursors()
 }
 
 // ---------------------------------------------------------------------------------------------
-// Export (ELVISmx log)
+// Export (ELVISmx Log): dsa.md §7
 
 namespace {
 

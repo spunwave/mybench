@@ -6,6 +6,7 @@
 
 #include <mybench/devicehub.h>
 
+#include <mydaq/sim_device.h>
 #include <mydaq/dsp/fft.h>
 #include <mydaq/dsp/spectrum.h>
 #include <mydaq/dsp/window.h>
@@ -68,7 +69,7 @@ private slots:
         }
         // H(s) = prod(-p) / prod(s - p): -3 dB at 1 rad/s.
         QVERIFY(std::abs(std::abs(denominatorAt0 / denominatorAtJ1) - std::sqrt(0.5)) < 1e-9);
-        // Known 4th-order Bessel pole (magnitude-normalized): check sum.
+        // Known 4th-order Bessel pole (magnitude-normalized): -0.9952 ± 1.2571j·... check sum.
         double realSum = 0;
         for (const auto p : poles)
             realSum += p.real();
@@ -176,9 +177,9 @@ private slots:
         QCOMPARE(aeq::analysisLength(40000, 50000), size_t(32768));
         QCOMPARE(aeq::analysisLength(65536, 50000), size_t(65536));
         QCOMPARE(aeq::maximumAnalysisLength(50000), size_t(65536));
-        QCOMPARE(aeq::maximumAnalysisLength(200000), size_t(65536));   // capped: a larger FFT made the 200 kS/s stream drop out
-        // A 50 Hz tone (0.5 V^2 rms) lands in a single 1/24-octave band with the long window
-        // (the short window would smear it over neighbours).
+        QCOMPARE(aeq::maximumAnalysisLength(200000), size_t(65536));   // capped: 262144 points made the 200 kS/s stream drop out
+        // A 50 Hz tone (0.5 V^2 rms) lands in a single 1/24-octave band with the long window;
+        // the old 0.3 s window smears it over neighbours (bands are 2.9 Hz wide there).
         const double fs = 50000;
         const aeq::OctaveBands bands = aeq::octaveBands(24, 25, 25000);
         auto peakBand = [&](size_t n) {
@@ -293,7 +294,16 @@ private slots:
     void highRateKeepsUp()
     {
         // 200 kS/s with the default buffer: the spectrum window (capped at 65536 points) must not
-        // make the streaming loop miss its deadlines.
+        // make the streaming loop miss its deadlines. Wall-clock deadlines cannot be asserted on a
+        // loaded machine (a descheduled worker legitimately underruns the 250 ms output buffer),
+        // so the simulator runs on its manual clock and the test feeds it one block of device time
+        // at a time, only when the loop has consumed the previous one. Dropouts then mean that the
+        // loop itself lost a block, whatever the load.
+        auto sim = DeviceHub::instance()->simulator();
+        QVERIFY(sim);
+        sim->setManualClock(true);
+        auto restoreClock = qScopeGuard([&] { sim->setManualClock(false); });
+
         AeqController ctl;
         ctl.initialize();
         ctl.useAnalogInputs();
@@ -301,17 +311,36 @@ private slots:
         ctl.setLatencyIndex(2);   // 250 ms (default)
         QCOMPARE(ctl.streamRate(), 200000.0);
         ctl.run();
-        QTRY_VERIFY_WITH_TIMEOUT(ctl.isRunning() && ctl.spectrumOut()->count() > 0, 5000);
-        QTest::qWait(2500);   // the window grows to its full 1 s meanwhile
-        // Strict on a developer machine. Shared CI runners (GitHub sets CI) can deschedule the
-        // process for a whole block; tolerate one dropout there, visibly, and fail on more.
-        if (qEnvironmentVariableIsSet("CI") && ctl.dropouts() == 1)
-            qWarning("highRateKeepsUp: 1 dropout on a shared CI runner (tolerated there only)");
-        else
-            QCOMPARE(ctl.dropouts(), 0);
+        // Device time starts when the loop has created its tasks (status "Streaming").
+        QTRY_VERIFY_WITH_TIMEOUT(ctl.isRunning() && ctl.statusText() == u"Streaming"_s, 30000);
+
+        const int steps = 300;   // 3 s of device time: the 1 s analysis window fills and is analysed
+        const qint64 start = ctl.samplesMoved();
+        qint64 blockSamples = 0;
+        int done = 0;
+        auto consumed = [&](qint64 samples) {   // the loop has taken everything fed so far
+            QElapsedTimer timer;
+            timer.start();
+            while (ctl.samplesMoved() - start < samples && timer.elapsed() < 60000)
+                QTest::qWait(1);
+            return ctl.samplesMoved() - start >= samples;
+        };
+        // The spectrum is refreshed on wall time (every 0.1 s): go on until it was computed at least once.
+        for (int i = 1; i <= steps || (ctl.spectrumOut()->count() == 0 && i <= 10 * steps); ++i) {
+            done = i;
+            sim->advanceClock(0.010 + 0.25 / 200000.0);   // one block and a quarter sample: no rounding stall
+            if (i == 1) {
+                QVERIFY(consumed(1));
+                blockSamples = ctl.samplesMoved() - start;
+            }
+            QVERIFY(consumed(blockSamples * i));
+        }
+        QVERIFY(ctl.spectrumOut()->count() > 0);
+        QCOMPARE(ctl.dropouts(), 0);
         QVERIFY(ctl.isRunning());
+        QCOMPARE(ctl.samplesMoved() - start, blockSamples * done);
         ctl.stop();
-        QTRY_VERIFY_WITH_TIMEOUT(ctl.isIdle(), 2000);
+        QTRY_VERIFY_WITH_TIMEOUT(ctl.isIdle(), 10000);
     }
 };
 

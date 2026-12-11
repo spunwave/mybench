@@ -6,7 +6,7 @@
 #   packaging/linux/appimage/build-appimage.sh [build-dir]
 #
 # The AppImage bundles Qt, the QML modules we import and libusb. It cannot install the udev
-# rule: users copy it once, it ships inside as usr/lib/udev/rules.d/.
+# rule: users copy it once (docs/INSTALL.md), it ships inside as usr/lib/udev/rules.d/.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/../../.." && pwd)
@@ -17,10 +17,11 @@ arch=$(uname -m)
 tools="$build/appimage-tools"
 appdir="$build/AppDir"
 
-# MYBENCH_LMB_PLUGINS (environment, ;-separated): libmybench plugin files to ship (packaging/CMakeLists.txt).
+# MYBENCH_LMB_PLUGINS (environment, ;-separated): libmybench plugin files to ship (packaging/CMakeLists.txt);
+# the build then does not build mybench-ni's plugin itself. Without it, the plugins built here ship.
 cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     ${QT_PREFIX:+-DCMAKE_PREFIX_PATH="$QT_PREFIX"} \
-    ${MYBENCH_LMB_PLUGINS:+"-DMYBENCH_LMB_PLUGINS=$MYBENCH_LMB_PLUGINS"}
+    ${MYBENCH_LMB_PLUGINS:+"-DMYBENCH_LMB_PLUGINS=$MYBENCH_LMB_PLUGINS" -DMYBENCH_WITH_MYDAQ=OFF}
 cmake --build "$build" --target mybench
 rm -rf "$appdir"
 DESTDIR="$appdir" cmake --install "$build" --component app
@@ -61,12 +62,16 @@ export OUTPUT="$LDAI_OUTPUT"
 cd "$build"
 # Pass 1: deploy (no output yet). Pass 2: remove the MyBench.* qmldirs that the plugin copied
 # from QML_MODULES_PATHS (those modules are compiled into the executable) and make the AppImage.
-# libmybench plugins: loaded at run time, so linuxdeploy only bundles what they need (libusb).
+# The integration programs (mybench-mcp, mybench-scopehal-bridge) are installed next to mybench.
 extra=""
+for helper in mybench-mcp mybench-scopehal-bridge; do
+    [ -x "$appdir/usr/bin/$helper" ] && extra="$extra --executable $appdir/usr/bin/$helper"
+done
+# libmybench plugins: loaded at run time, so linuxdeploy only bundles what they need (libusb).
 for plugin in "$appdir"/usr/lib/libmybench/plugins/*.so; do
     [ -e "$plugin" ] && extra="$extra --deploy-deps-only $plugin"
 done
-# shellcheck disable=SC2086   # $extra is a list of options (the paths have no spaces)
+# shellcheck disable=SC2086   # $extra is a list of --executable options (the paths have no spaces)
 "$tools/linuxdeploy-$arch.AppImage" --appdir "$appdir" \
     --executable "$appdir/usr/bin/mybench" $extra \
     --desktop-file "$appdir/usr/share/applications/$app_id.desktop" \

@@ -1,4 +1,4 @@
-# Packaging: app icon, install rules, Qt runtime deployment, CPack.
+# Packaging (docs/BUILDING.md "Packaging"): app icon, install rules, Qt runtime deployment, CPack.
 #
 #   macOS    mybench.app (Info.plist, .icns), macdeployqt (via Qt's deploy script), ad-hoc
 #            codesign, DMG (CPack DragNDrop)
@@ -13,8 +13,8 @@
 
 include(GNUInstallDirs)
 
-set(MYBENCH_VENDOR "spunwave" CACHE STRING "Package vendor / copyright holder")
-set(MYBENCH_MAINTAINER "spunwave <contact@spunwave.com>" CACHE STRING
+set(MYBENCH_VENDOR "mybench contributors" CACHE STRING "Package vendor / copyright holder")
+set(MYBENCH_MAINTAINER "mybench maintainers <maintainers@mybench.invalid>" CACHE STRING
     "Package maintainer (Debian control, RPM packager)")
 set(MYBENCH_HOMEPAGE "https://github.com/spunwave/mybench" CACHE STRING "Project homepage")
 set(MYBENCH_SUMMARY "Instrument suite for the NI myDAQ (DMM, scope, generator, Bode, spectrum, DIO)")
@@ -130,72 +130,78 @@ else()
     install(TARGETS mybench RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT app)
 endif()
 
-# The driver library (mybench-ni from its sources or a binary SDK) is a shared library that ships with the
-# application. macOS: in mybench.app/Contents/Frameworks (install name @rpath/libmybench.dylib, the
-# executable's rpath @executable_path/../Frameworks), placed before macdeployqt, which then also
-# rewrites its libusb reference (MYBENCH_BUNDLED_LIBS), and before the signature. Linux and
-# Windows: next to the executable ($ORIGIN in its RPATH on Linux; Windows searches the
-# executable's directory first). A static build is linked in: nothing to ship.
-set(MYBENCH_BUNDLED_LIBS "")
-if(MYBENCH_WITH_USB AND TARGET libmybench::mydaq)
-    get_target_property(_libmybench_type libmybench::mydaq TYPE)
-    if(_libmybench_type STREQUAL "SHARED_LIBRARY")
+# The programs of the integrations (docs/mcp.md, docs/integrations.md) ship next to the app: the MCP
+# client starts mybench-mcp, ngscopeclient connects to mybench-scopehal-bridge. Built with the app
+# (`--target mybench` is what the packaging scripts and CI build), so no script needs their names.
+# Absent when the integrations are off (MYBENCH_INTEGRATIONS, MYBENCH_MCP, no Qt Network).
+set(MYBENCH_HELPER_PROGRAMS "")
+foreach(_helper mybench-mcp mybench-scopehal-bridge)
+    if(TARGET ${_helper})
+        add_dependencies(mybench ${_helper})
+        list(APPEND MYBENCH_HELPER_PROGRAMS ${_helper})
         if(APPLE)
-            install(FILES "$<TARGET_FILE:libmybench::mydaq>"
-                    DESTINATION "${MYBENCH_INSTALLED_APP}/Contents/Frameworks"
-                    PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
-                                WORLD_READ WORLD_EXECUTE
-                    COMPONENT app)
-            list(APPEND MYBENCH_BUNDLED_LIBS "$<TARGET_FILE_NAME:libmybench::mydaq>")
-            set_property(TARGET mybench APPEND PROPERTY INSTALL_RPATH "@executable_path/../Frameworks")
+            install(TARGETS ${_helper} RUNTIME DESTINATION "${MYBENCH_INSTALLED_APP}/Contents/MacOS" COMPONENT app)
         else()
-            install(FILES "$<TARGET_FILE:libmybench::mydaq>" DESTINATION ${CMAKE_INSTALL_BINDIR}
-                    PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
-                                WORLD_READ WORLD_EXECUTE
-                    COMPONENT app)
-            if(NOT WIN32)
-                # Keep what qt_standard_project_setup put there ($ORIGIN/../lib for a deployed Qt).
-                get_target_property(_rpath mybench INSTALL_RPATH)
-                if(NOT _rpath)
-                    set(_rpath "")
-                endif()
-                list(PREPEND _rpath "\$ORIGIN")
-                list(REMOVE_DUPLICATES _rpath)
-                set_target_properties(mybench PROPERTIES INSTALL_RPATH "${_rpath}")
-            endif()
+            install(TARGETS ${_helper} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT app)
         endif()
     endif()
-endif()
+endforeach()
+
+set(MYBENCH_BUNDLED_LIBS "")
 
 # libmybench plugins shipped with the application (mybench-full): the files given in
 # MYBENCH_LMB_PLUGINS (a list; the release builds them once with
-# packaging/release/build-components.sh, so the app ships the same files as the plugin downloads).
-# They go where libmybench's lmb_load_plugins looks next to the executable:
+# packaging/release/build-components.sh, so the app ships the same files as the plugin downloads),
+# else the plugins this build made (lmb-ppk2, and lmb-mybench-ni when its sources are there). The
+# app has no device without them. They go where libmybench's lmb_load_plugins looks next to the
+# executable:
 #   macOS    mybench.app/Contents/PlugIns/libmybench/   (macdeployqt points their libusb into the bundle)
 #   Windows  bin/plugins/                               (libusb-1.0.dll: the one next to mybench.exe)
 #   Linux    lib/libmybench/plugins/                    (the AppImage deploys their dependencies)
-set(MYBENCH_LMB_PLUGINS "" CACHE STRING "libmybench plugin files to ship with the application (list)")
+set(MYBENCH_LMB_PLUGINS "" CACHE STRING "libmybench plugin files to ship with the application (list; default: the ones built here)")
 set(MYBENCH_BUNDLED_PLUGINS "")
+set(_ship_mydaq OFF)   # lmb-mybench-ni is shipped: libusb and its licence go along
+if(APPLE)
+    set(_plugin_dir "${MYBENCH_INSTALLED_APP}/Contents/PlugIns/libmybench")
+elseif(WIN32)
+    set(_plugin_dir "${CMAKE_INSTALL_BINDIR}/plugins")
+else()
+    set(_plugin_dir "lib/libmybench/plugins")
+endif()
+set(_plugin_permissions PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
+                                    WORLD_READ WORLD_EXECUTE)
 if(MYBENCH_LMB_PLUGINS)
-    if(APPLE)
-        set(_plugin_dir "${MYBENCH_INSTALLED_APP}/Contents/PlugIns/libmybench")
-    elseif(WIN32)
-        set(_plugin_dir "${CMAKE_INSTALL_BINDIR}/plugins")
-    else()
-        set(_plugin_dir "lib/libmybench/plugins")
-    endif()
     foreach(_plugin IN LISTS MYBENCH_LMB_PLUGINS)
         if(NOT EXISTS "${_plugin}")
             message(FATAL_ERROR "MYBENCH_LMB_PLUGINS: ${_plugin} not found")
         endif()
         get_filename_component(_plugin_name "${_plugin}" NAME)
-        install(FILES "${_plugin}" DESTINATION "${_plugin_dir}"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
-                            WORLD_READ WORLD_EXECUTE
-                COMPONENT app)
+        install(FILES "${_plugin}" DESTINATION "${_plugin_dir}" ${_plugin_permissions} COMPONENT app)
         list(APPEND MYBENCH_BUNDLED_PLUGINS "PlugIns/libmybench/${_plugin_name}")
+        if(_plugin_name MATCHES "mybench-ni")
+            set(_ship_mydaq ON)
+        endif()
         message(STATUS "Shipping libmybench plugin ${_plugin_name} in ${_plugin_dir}")
     endforeach()
+else()
+    foreach(_plugin IN LISTS MYBENCH_BUILT_PLUGINS)
+        install(FILES "$<TARGET_FILE:${_plugin}>" DESTINATION "${_plugin_dir}" ${_plugin_permissions} COMPONENT app)
+        list(APPEND MYBENCH_BUNDLED_PLUGINS "PlugIns/libmybench/$<TARGET_FILE_NAME:${_plugin}>")
+        if(_plugin STREQUAL "mybench_ni_plugin")
+            set(_ship_mydaq ON)
+        endif()
+    endforeach()
+    message(STATUS "Shipping the libmybench plugins built here: ${MYBENCH_BUILT_PLUGINS}")
+endif()
+
+# The helpers load the same driver and Qt libraries as the app: the same run-time search path.
+if(MYBENCH_HELPER_PROGRAMS AND NOT WIN32)
+    get_target_property(_app_rpath mybench INSTALL_RPATH)
+    if(_app_rpath)
+        foreach(_helper IN LISTS MYBENCH_HELPER_PROGRAMS)
+            set_target_properties(${_helper} PROPERTIES INSTALL_RPATH "${_app_rpath}")
+        endforeach()
+    endif()
 endif()
 
 if(MYBENCH_DEPLOY_QT AND APPLE)
@@ -215,6 +221,7 @@ if(MYBENCH_DEPLOY_QT AND APPLE)
         set(MYBENCH_EXTRA_PLUGINS \"platforms/libqoffscreen.dylib\")
         set(MYBENCH_BUNDLED_LIBS \"${MYBENCH_BUNDLED_LIBS}\")
         set(MYBENCH_BUNDLED_PLUGINS \"${MYBENCH_BUNDLED_PLUGINS}\")
+        set(MYBENCH_HELPER_PROGRAMS \"${MYBENCH_HELPER_PROGRAMS}\")
         include(\"${CMAKE_CURRENT_SOURCE_DIR}/macos/deploy-bundle.cmake\")
     " COMPONENT app)
 elseif(MYBENCH_DEPLOY_QT)
@@ -242,12 +249,14 @@ if(APPLE)
     install(CODE "
         set(MYBENCH_BUNDLE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${MYBENCH_INSTALLED_APP}\")
         set(MYBENCH_CODESIGN_IDENTITY \"${MYBENCH_CODESIGN_IDENTITY}\")
+        set(MYBENCH_MAIN_EXECUTABLE \"${MYBENCH_BUNDLE_EXECUTABLE}\")
         include(\"${CMAKE_CURRENT_SOURCE_DIR}/macos/finalize-bundle.cmake\")
     " COMPONENT app)
 elseif(WIN32)
-    # libusb-1.0.dll next to the executable (windeployqt only copies Qt). Found next to the import
-    # library (vcpkg: lib/ -> bin/) whether libusb came from pkg-config or the fallback search.
-    if(MYBENCH_WITH_USB)
+    # libusb-1.0.dll (for lmb-mybench-ni) next to the executable (windeployqt only copies Qt). Found
+    # next to the import library (vcpkg: lib/ -> bin/) whether libusb came from pkg-config or the
+    # fallback search, or in LIBUSB_PREFIX.
+    if(_ship_mydaq)
         set(_libusb_hints "")
         foreach(dir IN LISTS LIBUSB_LIBRARY_DIRS LIBUSB_LIBDIR)
             list(APPEND _libusb_hints "${dir}" "${dir}/../bin")
@@ -272,7 +281,7 @@ elseif(WIN32)
 
     # mybench-usb-setup.exe: the mybench-usb service (registered by the installer). While mybench
     # runs it puts the myDAQ on Windows' own WinUSB (inbox winusb.inf), from NI's driver or from no
-    # driver, and gives it back when mybench closes.
+    # driver, and gives it back when mybench closes (docs/INSTALL.md "Windows").
     add_executable(mybench-usb-setup
         windows/usb-setup/mybench-usb-setup.c
         windows/usb-setup/mybench-usb-setup.manifest)
@@ -311,8 +320,8 @@ else()
     install(FILES linux/60-mybench-mydaq.rules DESTINATION ${MYBENCH_UDEV_RULES_DIR} COMPONENT app)
 endif()
 
-# Licences travel with every package: MYBENCH's GPL + exception, and the driver's binary licence,
-# which requires a copy with every redistributed driver binary.
+# Licences travel with every package: MYBENCH's GPL + exception, and mybench-ni's binary licence,
+# which requires a copy with every redistributed mybench-ni binary.
 if(APPLE OR WIN32)
     set(_mybench_licence_dir .)
 else()
@@ -320,8 +329,8 @@ else()
 endif()
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE ${PROJECT_SOURCE_DIR}/LICENSE-EXCEPTION.md
         DESTINATION ${_mybench_licence_dir} COMPONENT app)
-if(MYBENCH_WITH_USB AND MYBENCH_NI_LICENSE_FILE AND EXISTS "${MYBENCH_NI_LICENSE_FILE}")
-    install(FILES ${MYBENCH_NI_LICENSE_FILE} DESTINATION ${_mybench_licence_dir}
+if(_ship_mydaq AND EXISTS "${MYBENCH_NI_SOURCE_DIR}/LICENSE.md")
+    install(FILES "${MYBENCH_NI_SOURCE_DIR}/LICENSE.md" DESTINATION ${_mybench_licence_dir}
             RENAME LICENSE-mybench-ni.md COMPONENT app)
 endif()
 
@@ -331,7 +340,7 @@ set(CPACK_PACKAGE_NAME mybench)
 set(CPACK_PACKAGE_VENDOR "${MYBENCH_VENDOR}")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${MYBENCH_SUMMARY}")
-set(CPACK_PACKAGE_DESCRIPTION "${MYBENCH_DISPLAY_NAME} is an alternative to NI ELVISmx, compatible with the NI myDAQ: multimeter, oscilloscope, waveform generator, Bode and spectrum analyzers, digital I/O, counter/timer, data logger and audio equalizer in one window. It talks to the device directly over USB (libusb); no NI software is needed. A simulated myDAQ is built in.")
+set(CPACK_PACKAGE_DESCRIPTION "${MYBENCH_DISPLAY_NAME} is an alternative to NI ELVISmx, compatible with the NI myDAQ: multimeter, oscilloscope, waveform generator, Bode and spectrum analyzers, digital I/O, counter/timer, data logger and audio equalizer in one window. It talks to the device directly over USB through its driver plugin (mybench-ni, on libusb); no NI software is needed. The plugin also simulates a myDAQ.")
 set(CPACK_PACKAGE_HOMEPAGE_URL "${MYBENCH_HOMEPAGE}")
 set(CPACK_PACKAGE_CONTACT "${MYBENCH_MAINTAINER}")
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "${MYBENCH_DISPLAY_NAME}")

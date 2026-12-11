@@ -5,7 +5,7 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.App
 
-// AppActions: one Action per command feeds the menu bar, the palette and the
+// AppActions (docs/UI.md §9): one Action per command feeds the menu bar, the palette and the
 // keyboard. No shortcut is used twice, Space is never a menu key, instrument cycling uses the
 // standard Next/Previous keys (no Ctrl+Tab, which is ⌘Tab on macOS), and the menu bar shows the
 // actions.
@@ -245,6 +245,20 @@ Item {
                                  "Appearance: Dark", "Show Beside"])
                 verify(titles.indexOf(title) >= 0, title)
             verify(titles.indexOf("Stop All") < 0)          // nothing runs: disabled actions are left out
+        }
+
+        // The shipped lab presets (presets/*.mybench) are in the palette and open as unnamed sessions.
+        function test_labPresetsInThePalette() {
+            verify(SessionManager.labPresets.length >= 4)
+            const entries = actions.paletteCommands().filter(c => c.title.startsWith("Lab Preset: "))
+            compare(entries.length, SessionManager.labPresets.length)
+            for (const preset of SessionManager.labPresets)
+                verify(entries.some(c => c.title === "Lab Preset: " + preset.title), preset.title)
+            SessionManager.newSession()
+            entries[0].run(undefined)
+            compare(SessionManager.lastError, "")
+            compare(SessionManager.currentName, "Untitled")
+            compare(SessionManager.modified, false)
         }
     }
 }

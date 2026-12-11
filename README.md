@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center">Free bench instruments for the NI myDAQ.</p>
+<p align="center">Free bench instruments for the NI myDAQ and the Nordic PPK2.</p>
 
 ![mybench with the oscilloscope and the waveform generator](docs/images/screenshot-scope.png)
 
@@ -15,7 +15,7 @@ Runs on macOS 14 or later, Windows 10 and 11, and Linux.
 
 ## Build from source
 
-Needs CMake, Ninja, Qt 6.9 or later (with Qt Shader Tools) and libusb-1.0.
+Needs CMake, Ninja and Qt 6.9 or later (with Qt Shader Tools).
 
 ```sh
 git clone --recursive https://github.com/spunwave/mybench.git
@@ -23,8 +23,9 @@ cmake -S mybench -B mybench/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build mybench/build
 ```
 
-The myDAQ USB driver, mybench-ni, is closed and not part of this repository, so a build from source
-has the simulated myDAQ only. To talk to a real myDAQ, use the packages from the website, which
-include the driver.
+Devices come from [libmybench](https://github.com/spunwave/libmybench) plugins loaded at run time. The
+PPK2 plugin is open and builds here. The myDAQ plugin (mybench-ni, real and simulated myDAQ) is closed
+and not part of this repository: without it a build from source has no myDAQ. The packages on the
+website include it.
 
 Licensed under GPL-3.0-or-later ([LICENSE](LICENSE)), with a linking exception ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)).

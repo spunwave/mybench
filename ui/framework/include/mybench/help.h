@@ -32,9 +32,11 @@ public:
 
     Q_INVOKABLE bool has(const QString& id) const;
     Q_INVOKABLE QString markdown(const QString& id) const;
-    // The page as styled rich text for a TextEdit (TextEdit.RichText). `style` maps color names
-    // (text, heading, muted, accent, border, tableHeader, chip, chipText, ch0, ch1, ao0, ao1,
-    // math, ref, run, stop) to colors, plus bodySize (px).
+    // The page as styled rich text for a TextEdit (textFormat: TextEdit.RichText): headings,
+    // paragraph spacing, tables and code in the given colors. `style` keys (colors): text,
+    // heading (h1; h2/h3 use accent), muted, accent (links, headings), border (table rules),
+    // tableHeader, chip, chipText (inline code), ch0, ch1, ao0, ao1, math, ref, run, stop (names
+    // in their signal / control colors); and bodySize (px).
     Q_INVOKABLE QString html(const QString& id, const QVariantMap& style) const;
     // Same for any Markdown text.
     Q_INVOKABLE static QString renderMarkdown(const QString& markdown, const QVariantMap& style);

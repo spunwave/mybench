@@ -1,4 +1,4 @@
-// Oscilloscope tests: value tables and algorithms, acquisition against the simulated myDAQ, settings persistence.
+// Oscilloscope tests: the ELVISmx value tables and algorithms (docs/instruments/scope.md), acquisition against the simulated myDAQ, and settings persistence.
 #include "scopecontroller.h"
 #include "scopecore.h"
 
@@ -126,7 +126,7 @@ void TestScope::ratePolicy_data()
     QTest::addColumn<double>("timePerDiv");
     QTest::addColumn<double>("rate");
     QTest::addColumn<qint64>("length");
-    // Rmax = 200 kS/s.
+    // docs/instruments/scope.md, Rmax = 200 kS/s.
     QTest::newRow("5 us") << 5e-6 << 200000.0 << qint64(11);
     QTest::newRow("10 us") << 10e-6 << 200000.0 << qint64(21);
     QTest::newRow("20 us") << 20e-6 << 200000.0 << qint64(41);
@@ -317,7 +317,7 @@ void TestScope::threshold()
 
 void TestScope::autoscaleRules()
 {
-    // 1 V peak sine (the simulator's AI 0): A = 2.2 V -> 0.66 V -> 500 mV/div.
+    // 1 V peak sine (the simulator's AI 0): A = 2.2 V -> 0.66 V -> 500 mV/div (spec 11).
     sc::AutoscaleProbe p{1.01, -1.01, 1000.0, 1.0};
     sc::AutoscaleChannel c = sc::autoscaleChannel(p, false);
     QCOMPARE(c.signalRange, 2.0);
@@ -327,7 +327,7 @@ void TestScope::autoscaleRules()
     QCOMPARE(sc::autoscaleTimePerDiv(1000.0), 500e-6);   // 0.5 / f
     QCOMPARE(sc::autoscaleTimePerDiv(200.0), 2e-3);      // 2.5 ms -> 2 ms (threshold + round)
     QVERIFY(std::isnan(sc::autoscaleTimePerDiv(sc::kNaN)));
-    // +-7.5 V: A = 16.5 -> 4.95 V -> 5 V/div; +-10 V ramp -> 5 V/div (matches ELVISmx).
+    // +-7.5 V: A = 16.5 -> 4.95 V -> 5 V/div; +-10 V ramp -> 5 V/div (both observed in ELVISmx).
     c = sc::autoscaleChannel({7.5, -7.5, 136.0, 4.0}, false);
     QCOMPARE(c.voltsPerDiv, 5.0);
     QCOMPARE(sc::autoscaleChannel({10.0, -10.0, 20.0, 5.0}, false).voltsPerDiv, 5.0);
@@ -434,8 +434,9 @@ void TestScope::acquireEdge()
     QVERIFY(x[size_t(r.record->triggerIndex - 1)] > 0.5 && x[size_t(r.record->triggerIndex)] <= 0.5);
 }
 
-// Sub-sample alignment puts the interpolated crossing at the trigger position, so the edge does
-// not move by up to one sample (0.9 division at 5 us/div) from frame to frame.
+// Triggering was unstable (also on the simulator). Cause: the record started at the sample
+// after the crossing, so the edge sat anywhere within one sample (0.9 division at 5 us/div) from
+// frame to frame. Sub-sample alignment puts the interpolated crossing at the trigger position.
 void TestScope::triggerJitter()
 {
     mydaq::SimDevice sim;
@@ -465,7 +466,8 @@ void TestScope::triggerJitter()
             return *std::max_element(v.begin(), v.end()) - *std::min_element(v.begin(), v.end());
         };
         const double dt = 1.0 / 200000.0;
-        // Without the alignment the edge would move by about one sample from frame to frame.
+        // Before the alignment the edge moved by about one sample from frame to frame (0.9 division
+        // at 5 us/div); after it, the crossing does not move.
         if (timePerDiv == 5e-6)
             QVERIFY2(spread(rawOffset) > 0.5 * dt, qPrintable(u"unaligned spread %1 s"_s.arg(spread(rawOffset))));
         // The displaced record puts the crossing at the trigger position within a small fraction
@@ -626,7 +628,8 @@ void TestScope::phaseMeasurement()
     QVERIFY(std::isnan(sc::phaseBetween(std::vector<double>(10, 1.0), a, fs, 1000.0)));
 }
 
-// Nothing changes until the configurable trigger timeout has passed; Normal keeps the last trace and waits.
+// The trigger timeout used to be too fast and "Waiting for trigger" replaced the trace. Now nothing
+// changes until the (configurable) timeout has passed; Normal keeps the last trace and waits.
 void TestScope::triggerTimeoutModes()
 {
     mybench::DeviceHub::instance()->select(u"sim:0"_s);
@@ -842,14 +845,14 @@ void TestScope::controllerDefaultsAndPersistence()
 {
     ScopeController c;
     c.initialize();
-    // Launch state.
+    // ELVISmx launch state.
     QCOMPARE(c.channel0()->source(), ScopeChannel::AI0);
     QVERIFY(c.channel0()->enabled());
     QCOMPARE(c.channel1()->source(), ScopeChannel::AI1);
     QVERIFY(!c.channel1()->enabled());
     QCOMPARE(c.channel0()->voltsPerDiv(), 1.0);
     QCOMPARE(c.timePerDiv(), 5e-3);
-    // New sessions start in Auto (Edge, CH 0, rising, 0 V) so the trigger level knob is live.
+    // MYBENCH starts in Auto (Edge, CH 0, rising, 0 V) so the trigger level knob is live.
     QCOMPARE(c.triggerType(), ScopeController::Edge);
     QCOMPARE(c.noTriggerMode(), ScopeController::ShowUntriggered);
     QCOMPARE(c.triggerSource(), ScopeController::Chan0Source);
@@ -983,7 +986,7 @@ void TestScope::controllerRun()
     QVERIFY(std::abs(c.triggerTime() - 0.5 * c.screenTime()) < 1e-5);
     QVERIFY(!c.waitingForTrigger());
 
-    // Autoscale while running: 500 mV/div, 500 µs/div.
+    // Autoscale while running: 500 mV/div, 500 µs/div (spec 11).
     c.channel0()->setVoltsPerDiv(5.0);
     c.autoscale();
     QVERIFY(c.autoscaling());
@@ -1040,6 +1043,7 @@ void TestScope::controllerRun()
 }
 
 
+// Audit scope #2/#3: the Graph Properties palettes of ELVISmx.
 // The Timeout indicator belongs to Edge triggering: it never lights in Immediate, and switching to
 // Immediate after a timeout puts it out (also once the run is over).
 void TestScope::timeoutOnlyWithEdge()
@@ -1130,7 +1134,7 @@ void TestScope::cursorStylePalettes()
 }
 
 // Reset Settings… (pane ⋯ menu) also returns every trace style, the cursors and the measurement
-// selection to their defaults.
+// selection to their defaults (the old Graph Properties "Reset to Default").
 void TestScope::resetRestoresStyles()
 {
     using TS = mybench::plot::TraceStyle;
@@ -1154,8 +1158,8 @@ void TestScope::resetRestoresStyles()
     QVERIFY(c.showDeltaTime());
 }
 
-// Legacy sessions: old trace style key names, the cursor look stored in the cursor, the display
-// background and Display Measurements.
+// Sessions of older versions: ScopeTraceStyle key names, the cursor look in the cursor, the
+// Graph Properties background (now the app's dark-displays preference) and Display Measurements.
 void TestScope::legacyStylesMigrate()
 {
     using TS = mybench::plot::TraceStyle;
@@ -1194,15 +1198,15 @@ void TestScope::legacyStylesMigrate()
     QCOMPARE(c.cursor1()->cursorStyle(), ScopeCursor::FullCrosshair);
     QVERIFY(!c.cursor1()->showValue());
     QCOMPARE(c.refAStyle()->lineStyle(), TS::DashDotDot);
-    // Saved again in the current format, without the removed settings.
+    // Saved again in the new format, without the removed settings.
     const QJsonObject saved = c.saveSettings();
     QVERIFY(!saved.contains(u"background"_s));
     QVERIFY(!saved.value(u"channel0"_s).toObject().contains(u"displayMeasurements"_s));
     QCOMPARE(saved.value(u"channel0"_s).toObject().value(u"style"_s).toObject().value(u"lineStyle"_s).toString(), u"dashDot"_s);
 }
 
-// Legacy sessions had the spectrum as a math function: it moves to the FFT section and the math
-// trace goes off; a disabled FFT math only falls back to a regular operation.
+// Older sessions had the spectrum as a math function: it moves to the FFT section (the only FFT
+// path) and the math trace goes off; a disabled FFT math only falls back to a regular operation.
 void TestScope::legacyMathFftMigrates()
 {
     const QByteArray fftOfCh1 = R"({ "fftSource": "FftOff",
@@ -1226,7 +1230,7 @@ void TestScope::legacyMathFftMigrates()
     QVERIFY(!d.fftShown());
     QCOMPARE(d.math()->operation(), ScopeMath::Sum);
 
-    // The math trace cannot become an FFT; the FFT view does not depend on math.
+    // The math trace cannot become an FFT any more; the FFT view does not depend on math.
     d.math()->setEnabled(true);
     d.math()->setOperation(ScopeMath::FftA);
     QCOMPARE(d.math()->operation(), ScopeMath::Sum);
@@ -1236,7 +1240,7 @@ void TestScope::legacyMathFftMigrates()
 }
 
 // The measurement strip has one set of rows for every channel: adding or removing one writes both
-// channels; legacy sessions with per-channel choices keep the union. Every measurement can be shown.
+// channels; older sessions with per-channel choices keep the union. Every measurement can be shown.
 void TestScope::measurementSelectionIsShared()
 {
     ScopeController c;
@@ -1322,7 +1326,7 @@ void TestScope::textLogWriter()
     QVERIFY(QString::fromUtf8(table.readAll()).contains(u"Time (s)\tCH 0 (V)\tCH 1 (V)"_s));
 }
 
-// Trigger Type Edge selects Chan 0 Source.
+// Audit scope #7: Trigger Type Edge selects Chan 0 Source again.
 void TestScope::triggerTypeEdgeResetsSource()
 {
     ScopeController c;
@@ -1336,7 +1340,7 @@ void TestScope::triggerTypeEdgeResetsSource()
     QCOMPARE(c.triggerSource(), ScopeController::Chan0Source);
 }
 
-// Wheel over the graph steps Time/Div, Shift + wheel the nearest channel's Volts/Div.
+// Audit scope #11: wheel over the graph steps Time/Div, Shift + wheel the nearest channel's Volts/Div.
 void TestScope::wheelSteps()
 {
     ScopeController c;

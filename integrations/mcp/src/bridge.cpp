@@ -1,6 +1,6 @@
-// mybench-mcp: MCP server (stdio) for mybench. An MCP client starts it; it forwards the tool calls
-// to a running mybench started with --mcp. It holds no device itself and needs only QtCore and
-// QtNetwork.
+// mybench-mcp: MCP server (stdio) for mybench. An MCP client (Claude Desktop, Claude Code, any
+// other) starts it; it forwards the tool calls to a running mybench started with --mcp
+// (docs/mcp.md). It holds no device itself and needs nothing but QtCore and QtNetwork.
 //
 // stdin/stdout: JSON-RPC 2.0, one message per line (MCP stdio transport). Logs go to stderr.
 #include "mcpcommon.h"

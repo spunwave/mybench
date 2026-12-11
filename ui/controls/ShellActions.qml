@@ -2,9 +2,10 @@ pragma Singleton
 import QtQuick
 import MyBench.Framework
 
-// Commands from the shell (shortcuts, palette, plots) to the panel of an instrument. The per-pane
-// requests forward to PanelRegistry.whenReady(), so a request for a pane that is still loading runs
-// once it is ready.
+// (alias, docs/UI.md §13.6) Commands from the shell (shortcuts, palette, plots) to the panel of an
+// instrument. The per-pane requests forward to PanelRegistry.whenReady(), so a request for a pane
+// that is still loading runs once it is ready. New code calls PanelRegistry directly.
+// Focus mode: `focusInstrument` is the id shown alone (display only), "" when off.
 QtObject {
     property string focusInstrument: ""
 

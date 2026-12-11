@@ -5,11 +5,16 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import MyBench.Framework
 
-// One main parameter of an instrument (PicoScope-style): a Knob, and beside it the label, the value
-// (click to type "2m", "500u", "1.5k"; Enter applies, Esc reverts) between − / + steppers, and an
-// optional caption line ("200 kS/s · 1 001 samples"). Items declared inside go below the caption.
-// Stepped: `values`, `currentIndex`, indexActivated(index); a typed value snaps to the nearest entry.
-// Continuous: `from`/`to`/`value`, valueModified(value). Controlled: bind the value, apply the signal.
+// One main parameter of an instrument (PicoScope-style): a Knob, and beside it the label, the
+// value (click to type "2m", "500u", "1.5k"; Enter applies, Esc reverts) between − / +
+// steppers, and an optional caption line ("200 kS/s · 1 001 samples"). Items declared inside go
+// below the caption (e.g. a SegmentedControl for the trigger mode).
+// Stepped: `values` (+ `labels` or `formatter`), `currentIndex`, emits indexActivated(index); a
+// typed value snaps to the nearest entry. Continuous: `from`/`to`/`value` (+ `stepSize`,
+// `logarithmic`), emits valueModified(value). Controlled: bind the value, apply the signal.
+// In a form row (a card of an InstrumentColumn) the row is label 68 | knob 28 | − value + and is never
+// narrower than its minimum, so the knob is never dropped; the field is as wide as its widest value
+// needs. − / + always mean smaller / larger value.
 //     KnobField { label: qsTr("Timebase"); values: ctl.timeDivValues; currentIndex: ctl.timeDivIndex
 //                 unit: "s/div"; caption: ctl.rateText; onIndexActivated: i => ctl.timeDivIndex = i }
 T.Control {
@@ -37,10 +42,12 @@ T.Control {
     property bool compact: false
     property bool clockwiseIncreases: true
     property int digits: 4
+    // Stepped
     property var values: []
     property var labels: []
     property int currentIndex: 0
     property int defaultIndex: -1
+    // Continuous
     property real from: 0
     property real to: 1
     property real value: 0
@@ -99,6 +106,7 @@ T.Control {
         if (isNaN(v) && unit.length > 0)
             v = Units.parse(t, "")
         if (isNaN(v) && discrete) {
+            // A label typed as shown ("10 ms/div").
             for (let i = 0; i < count; ++i) {
                 if (textOf(i, Number(values[i])).replace(/\s/g, "") === t.replace(/\s/g, ""))
                     return Number(values[i])
@@ -165,6 +173,7 @@ T.Control {
         anchors.fill: parent
         spacing: control.form ? Theme.spacingS : Theme.spacingS + 2
 
+        // Dense: the label in the card's label column, on the field's text line.
         Text {
             id: denseLabel
             visible: control.dense && control.label.length > 0
@@ -176,6 +185,7 @@ T.Control {
             font.pixelSize: Theme.fontSizeCaption
         }
         Item {
+            // The knob's row: centred on the control height, one size in a form.
             visible: control.knobShown
             Layout.alignment: control.dense ? Qt.AlignTop : Qt.AlignVCenter
             Layout.preferredWidth: control.form ? control.formKnobSize : -1

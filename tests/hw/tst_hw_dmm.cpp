@@ -72,7 +72,7 @@ private slots:
                 QVERIFY2(m_dmm->overload(), "open leads must overload every resistance range");
             } else if (ranges[i].startsWith(u"200m"_s) && (function == DmmController::DcVoltage || function == DmmController::AcVoltage)) {
                 // A floating high-impedance input drifts by tenths of a volt: the 200 mV ranges
-                // may overload with open leads.
+                // may overload with open leads (seen on 036CD1C6 with DAQmx's settings too).
                 continue;
             } else if (function == DmmController::AcVoltage) {
                 // an open AC input picks up mains: ~0.2 V rms seen on the 2 V range
@@ -131,8 +131,8 @@ private slots:
         QVERIFY(hw::stopAndWait(*m_dmm) >= 0);
     }
 
-    // A floating DC V input must not hunt between 200 mV and 2 V (every range change costs ~2.6 s):
-    // it must settle and then read at the meter's 2/s.
+    // A floating DC V input used to hunt between 200 mV and 2 V (2 readings in 27 s: every range
+    // change costs ~2.6 s). It must settle and then read at the meter's 2/s.
     void autorangeSteady()
     {
         m_dmm->setSelectedFunction(DmmController::DcVoltage);

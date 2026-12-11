@@ -1,6 +1,5 @@
-// Application-shell behaviour of MyBench.Framework: toast stack and pause toasts, the event log's
-// warning counter and technical details, hot-plug polling and the simulator controls of DeviceHub.
-// Simulated myDAQ only.
+// Application-shell behaviour of MyBench.Framework (application shell): toast stack and pause toasts, the event log's warning counter and technical
+// details, hot-plug polling and the simulator controls of DeviceHub. Simulated myDAQ only.
 #include <mybench/framework.h>
 
 #include <mydaq/device_manager.h>
@@ -127,7 +126,7 @@ private slots:
 
     void init() { Notifications::instance()->clear(); }
 
-    // At most three toasts stacked, the newest kept.
+    // Row 23: at most three toasts stacked (app.md 9.1), the newest kept.
     void toastStackIsThree()
     {
         Notifications* n = Notifications::instance();
@@ -138,7 +137,7 @@ private slots:
         QCOMPARE(n->data(n->index(2), Notifications::TitleRole).toString(), u"Toast 4"_s);
     }
 
-    // An error toast without an action gets `Details` (opens the event log).
+    // Row 23: an error toast without an action gets `Details` (opens the event log).
     void errorToastHasDetails()
     {
         Notifications* n = Notifications::instance();
@@ -161,7 +160,7 @@ private slots:
         QCOMPARE(n->data(n->index(0), Notifications::ActionTextRole).toString(), QString());
     }
 
-    // Full titles in the pause text; no toast when the paused panel is on screen.
+    // Row 23: full titles in the pause text; no toast when the paused panel is on screen.
     void pauseToastOnlyWhenHidden()
     {
         InstrumentRegistry* registry = InstrumentRegistry::instance();
@@ -199,7 +198,7 @@ private slots:
         arbiter->setVisibleInstruments({});
     }
 
-    // Warnings count with errors; entries carry technical details.
+    // Row 26: warnings count with errors; entries carry technical details.
     void eventLogWarningsAndDetails()
     {
         EventLog* log = EventLog::instance();
@@ -266,7 +265,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!mydaq::DeviceManager::instance().device(u"sim:1"_s), 3000);
     }
 
-    // Hot-plug polling twice a second: an unplug/replug of the simulator
+    // Row 27: hot-plug polling twice a second (ELVISmx rate): an unplug/replug of the simulator
     // is noticed within one polling period, without an explicit rescan.
     void hotPlugPollingIsFast()
     {
@@ -287,7 +286,7 @@ private slots:
         QTRY_VERIFY(DeviceHub::instance()->isConnected());
     }
 
-    // Test signals and DMM values of the simulator through DeviceHub.
+    // Row 28: test signals and DMM values of the simulator through DeviceHub.
     void simulatorControls()
     {
         DeviceHub* hub = DeviceHub::instance();

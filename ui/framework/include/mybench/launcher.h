@@ -1,5 +1,6 @@
-// Launcher: the persistent state of the Home page: favorite instruments, user tools, pinned files
-// and the files exported last. Everything is stored in QSettings under "launcher/".
+// Launcher: the persistent state of the Home page that replaces the ELVISmx Instrument Launcher
+// (docs/instruments/app.md 18.1): favorite instruments, user tools, pinned files and the files
+// exported last. Everything is stored in QSettings under "launcher/".
 //
 //     Launcher.favorites                       ["scope", "dmm"] (in the order they were starred)
 //     Launcher.toggleFavorite("scope")

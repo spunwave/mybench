@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Templates as T
 
-// A channel's identity: its signal-color swatch and name. Checkable badges show or hide the
-// channel; an unchecked badge has an empty swatch and tertiary text.
+// A channel's identity: its signal-color swatch and name (docs/UI.md §13.8). Checkable badges show
+// or hide the channel; an unchecked badge has an empty swatch and tertiary text.
 //     ChannelBadge { color: Theme.signalCh0; text: "CH0" }
 //     ChannelBadge { color: Theme.signalCh1; text: "CH1"; checkable: true; checked: ctl.ch1Visible
 //                    onToggled: on => ctl.ch1Visible = on }

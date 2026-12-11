@@ -1,11 +1,13 @@
-// The Spectrum Analyzer (ELVISmx "Dynamic Signal Analyzer") with a third-octave analysis mode (the
-// ELVISmx "Octave Analyzer").
+// DsaController: the Spectrum Analyzer (docs/instruments/dsa.md; ELVISmx "Dynamic Signal
+// Analyzer") with a third-octave analysis mode (the ELVISmx
+// featured application "Octave Analyzer", docs/instruments/dsa.md).
 //
-// FFT mode: one continuous AI task at fs = coerceAiRate(2 × span); contiguous records of N = 2 × lines
-// samples, read in chunks of at most 100 ms; windowed spectrum, averaging, max/min hold (worker);
-// measurements on the averaged spectrum. The worker publishes the averaged powers (V²) at most ~30
-// times per second; the display conversion (units, RMS/Peak, PSD, scale, markers, cursors) happens
-// here on the UI thread, so display settings apply instantly, also to a stopped result.
+// FFT mode: one continuous AI task at fs = coerceAiRate(2 × span); contiguous records of
+// N = 2 × lines samples, read in chunks of at most 100 ms; windowed spectrum, averaging, max/min
+// hold (worker); measurements on the averaged spectrum. The worker publishes the averaged powers
+// (V²) at most ~30 times per second; the display conversion (units, RMS/Peak, PSD, scale,
+// markers, cursors) happens here on the UI thread, so display settings apply instantly, also to a
+// stopped result.
 // Octave mode: 50 kS/s continuous, reads of 1000 samples through the third-octave filter bank
 // (octaveanalysis.h); band levels in dBV with Z/A/B/C weighting.
 //
@@ -454,7 +456,7 @@ private:
     QString statusFor(const SpectrumFrame& frame) const;
     mydaq::dsp::AveragingMode dspAveraging() const;
 
-    // Settings (member initializers = defaults).
+    // Settings (member initializers = documented defaults, dsa.md §2 / algorithms §1).
     AnalysisMode m_analysisMode = FftAnalysis;
     int m_source = 0;                          // AI 0
     int m_rangeIndex = 0;                      // +/- 10V

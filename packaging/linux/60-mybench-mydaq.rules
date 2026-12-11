@@ -1,5 +1,5 @@
 # MYBENCH: give the logged-in user (and the plugdev group) access to the NI myDAQ over USB,
-# so MYBENCH can open it through libusb without root.
+# so MYBENCH / mybench-ni can open it through libusb without root.
 #
 #   NI myDAQ (after NI's one-time firmware update): USB 3923:755b, vendor class ff.
 #

@@ -69,8 +69,6 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Theme.spacingS
             FeatureChip {
-                iconName: "check"
-                tone: Theme.positive
                 text: qsTr("No NI software needed")
                 toolTip: qsTr("mybench has its own USB driver: no NI-DAQmx or ELVISmx install. On Windows it also works next to them")
             }
@@ -87,10 +85,10 @@ Rectangle {
             rowSpacing: Theme.spacingXs + 2
             Label { text: qsTr("Qt") }
             Value { text: AppInfo.qtVersion; font.features: Theme.tabularFigures }
-            Label { text: qsTr("USB backend") }
+            Label { text: qsTr("myDAQ driver") }
             Value {
-                text: AppInfo.usbBackend ? qsTr("libusb")
-                                         : qsTr("Simulator only")
+                text: AppInfo.usbBackend ? AppInfo.myDaqDriver
+                                         : qsTr("Not installed")
                 color: AppInfo.usbBackend ? Theme.text : Theme.caution
             }
             Label { text: qsTr("Platform") }

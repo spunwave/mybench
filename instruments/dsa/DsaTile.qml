@@ -4,8 +4,9 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Overview tile content: the span, the lines and the window, the fundamental and THD (or the
-// overall level) once measured, and a bare mini spectrum (or the 1/3-octave bars).
+// Overview tile of the Spectrum Analyzer (content only; the shell draws title, state and Run/Stop):
+// the span, the lines and the window, the fundamental and THD (or the overall level) once measured,
+// and a bare mini spectrum (or the 1/3-octave bars). Neutral text; the source color draws the trace.
 Item {
     id: root
 

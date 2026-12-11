@@ -1,8 +1,9 @@
 import QtQuick
 
-// The display of an instrument pane: edge to edge in `Theme.display`, no frame, no radius, no
-// badges; an optional one-line read-only summary at the top left ("CH0 1 V/div · 5 ms/div · Edge ↑
-// CH0 0.00 V"). InstrumentPanel creates it; its `display` children go into the content area.
+// The display of an instrument pane (docs/UI.md §7 "Display"): edge to edge in `Theme.display`,
+// no frame, no radius, no badges; an optional one-line read-only summary at the top left
+// ("CH0 1 V/div · 5 ms/div · Edge ↑ CH0 0.00 V"). InstrumentPanel creates it; its `display`
+// children go into the content area.
 //     DisplayArea { summary: "5 ms/div"; BenchPlot { anchors.fill: parent } }
 Rectangle {
     id: root
@@ -11,8 +12,8 @@ Rectangle {
     property int padding: Theme.spacingS
     default property alias content: contentArea.data
     readonly property alias contentItem: contentArea
-    // Deprecated names (accepted): `title` is the summary; `info`, `showSimulated`,
-    // `alwaysShowHeader` are ignored; `tools`/`trailingTools` sit at the top right of the display.
+    // v1 names (accepted): `title` is the summary; `info`, `showSimulated`, `alwaysShowHeader`
+    // are ignored; `tools`/`trailingTools` sit at the top right of the display.
     property alias title: root.summary
     property string info
     property bool showSimulated: false

@@ -3,12 +3,17 @@ import QtQuick
 import QtQuick.Controls
 import MyBench.Framework
 
-// Running statistics of one or more channels: Count, Minimum, Maximum, Peak-to-peak, Mean, Std dev,
-// Overloads as rows, one column per channel, Reset in the header.
+// Running statistics of one or more channels (docs/UI.md §13.8): Count, Minimum, Maximum,
+// Peak-to-peak, Mean, Std dev, Overloads as rows, one column per channel, Reset in the header.
+//     StatisticsTable {
+//         columns: [{ title: "DC voltage", unit: "V", count: s.count, minimum: s.min, maximum: s.max,
+//                     peakToPeak: s.pp, mean: s.mean, stdDev: s.sigma, overloads: s.overloads }]
+//         onResetRequested: ctl.resetStatistics()
+//     }
 Item {
     id: root
 
-    property var columns: []
+    property var columns: []    // [{ title, color, unit, count, minimum, maximum, peakToPeak, mean, stdDev, overloads }]
     property bool showReset: true
     property int digits: 5
     property bool collapsed: false

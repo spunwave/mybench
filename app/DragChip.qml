@@ -1,7 +1,7 @@
 import QtQuick
 import MyBench.Controls
 
-// The drag image of an instrument: icon + name next to the pointer, in the window
+// The drag image of an instrument (docs/UI.md §8): icon + name next to the pointer, in the window
 // overlay. `handler` is the DragHandler (target: null) of the row, tile or pane header that is
 // dragged; the drop targets (Workspace, Sidebar) read `paneId` and `origin` from `drag.source`.
 // The drag ends with a drop (not a cancel) when the handler is released.

@@ -8,11 +8,18 @@
 // reason ("Oscilloscope paused — AI in use by Bode Analyzer", full titles) and a Resume action,
 // never an opaque error.
 //
+// Devices of libmybench (power profilers...) are arbitrated per device: an instrument bound to one
+// declares named parts of it ("supply", "stream", InstrumentController::setRequiredDeviceResources())
+// and holds them under (deviceId, name). Two instruments on the same device conflict; two devices
+// of the same kind, or one of them and the myDAQ, never do.
+//
 // All methods run on the UI thread. QML: the `ResourceArbiter` singleton (holders for the top-bar
 // chips); C++: ResourceArbiter::instance().
 #pragma once
 
 #include <QList>
+#include <QMap>
+#include <QPair>
 #include <QObject>
 #include <QPointer>
 #include <QStringList>
@@ -37,11 +44,13 @@ class ResourceArbiter : public QObject
     QML_SINGLETON
 
     // One entry per held resource, in the order AI, AO, DMM, DIO (one entry per DIO holder):
-    // { resource: "AI", name: "analog input", lines: "" | "DIO 0–3", instrumentId, title, shortTitle }
+    // { resource: "AI", name: "analog input", lines: "" | "DIO 0–3", instrumentId, title, shortTitle };
+    // for a libmybench device also deviceId (non-empty) and resource: "stream"
+    // (order AI, AO, DMM, CTR, FREQOUT, DIO)
     Q_PROPERTY(QVariantList holders READ holders NOTIFY holdersChanged)
     Q_PROPERTY(bool anyHeld READ anyHeld NOTIFY holdersChanged)
     // Instruments whose panel is on screen (set by the shell). A paused instrument whose panel
-    // is visible shows its banner only; otherwise a toast with Resume is shown too.
+    // is visible shows its banner only; otherwise a toast with Resume is shown too (app.md 5.2).
     Q_PROPERTY(QStringList visibleInstruments READ visibleInstruments WRITE setVisibleInstruments NOTIFY visibleInstrumentsChanged)
 
 public:
@@ -79,6 +88,8 @@ public:
     InstrumentController* holder(Resource resource) const;
     // Controllers holding at least one line of `mask`.
     QList<InstrumentController*> dioHolders(quint8 mask) const;
+    // Holder of a part of a libmybench device, or nullptr.
+    InstrumentController* deviceHolder(const QString& deviceId, const QString& resource) const;
     // Controllers that `controller` would pause if it started now.
     QList<InstrumentController*> conflicts(const InstrumentController* controller) const;
     Q_INVOKABLE bool isHeldBy(const QString& instrumentId) const;
@@ -104,6 +115,7 @@ private:
     QPointer<InstrumentController> m_counter;
     QPointer<InstrumentController> m_freqOut;
     std::array<QPointer<InstrumentController>, 8> m_dio;   // per DIO line
+    QMap<QPair<QString, QString>, QPointer<InstrumentController>> m_device;   // (device id, part)
     QStringList m_visible;
 };
 

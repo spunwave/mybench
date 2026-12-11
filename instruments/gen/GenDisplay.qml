@@ -5,10 +5,12 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// The generator display: one plot with both outputs in their channel colors. Time: one shared time
-// axis, DC levels as flat lines with a draggable handle (a 60 s strip chart when every used output
-// is DC). Frequency: both spectra (dBV). A channel whose output is off is faded; an Off channel is
-// not drawn.
+// The generator display: ONE plot with both outputs in their channel colors, as on a
+// bench generator. Time: both channels on one time axis (the controller gives them a shared
+// window, two periods of the slowest function or one pass of the longest waveform); DC levels are
+// flat lines with a draggable level handle, or a 60 s strip chart when every used output is DC.
+// Frequency: both spectra (dBV). A channel whose output is off is drawn faded; an Off channel
+// is not drawn. The legend is the plot's own; the Time | Frequency choice is in the pane header.
 ColumnLayout {
     id: root
 

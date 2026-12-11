@@ -1,6 +1,6 @@
-// DioController against the simulator: directions, manual pattern and actions, sequences, Single,
-// presets moving lines, custom sets, outputs kept after Stop and released on pause / on request,
-// lines of other instruments.
+// DioController against the simulator (docs/instruments/dio.md section 11): directions,
+// manual pattern and actions, sequences, Single, presets moving lines, custom sets, outputs kept
+// after Stop and released on pause / on request, lines of other instruments.
 #include "diocontroller.h"
 
 #include <mybench/devicehub.h>
@@ -147,7 +147,7 @@ private slots:
     }
 
     // A release that a controller queued on the thread pool just before being destroyed must land
-    // before the next controller drives the lines (it once landed late and undrove the next
+    // before the next controller drives the lines (Windows CI: it landed late and undrove the next
     // test's Single run). Holding every pool thread makes the late landing deterministic.
     void destroyedControllerReleaseLandsFirst()
     {
@@ -176,7 +176,7 @@ private slots:
     }
 
     // A release queued for the thread pool (Stop / Release on an idle DIO) must never land after a
-    // newer run has claimed the lines again.
+    // newer run has claimed the lines again (windows CI: singleAlternating saw direction 0).
     void lateReleaseDoesNotUndriveNewRun()
     {
         m_dio->setPattern(DioController::Manual);
@@ -244,8 +244,8 @@ private slots:
         QCOMPARE(m_dio->drivenMask(), 0);
     }
 
-    // Closing the panel (or a new session) returns every line we drive to input, running or not; a
-    // second Stop does it for an idle panel.
+    // dio.md 3.2 step 5 / app.md 6.6: closing the panel (or a new session) returns every line
+    // we drive to input, running or not; a second Stop does it for an idle panel.
     void closePanelReturnsLinesToInputs()
     {
         m_dio->run();
@@ -271,8 +271,31 @@ private slots:
         m_dio->resetForSession();
         QTRY_COMPARE(m_sim->dioDirection(), uint8_t(0x00));
     }
+    // A new session must start with the lines really free: settle() (called by the registry after
+    // resetAllForSession) waits for the queued release. Loaded CI: the content export test's
+    // counter found DIO 1 still driven. Holding every pool thread makes the late release deterministic.
+    void sessionResetSettlesBeforeReturning()
+    {
+        m_dio->runOnce();
+        QTRY_VERIFY(m_dio->isIdle() && m_dio->drivenMask() == 0x0F);
+        QThreadPool* pool = QThreadPool::globalInstance();
+        const int threads = pool->maxThreadCount();
+        QSemaphore gate;
+        for (int i = 0; i < threads; ++i)
+            pool->start([&gate] { gate.acquire(); });
+        std::thread opener([&gate, threads] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            gate.release(threads);
+        });
+        m_dio->resetForSession();
+        QCOMPARE(m_sim->dioDirection(), uint8_t(0x0F));   // queued behind the held threads
+        m_dio->settle(QDeadlineTimer(5000));
+        QCOMPARE(m_sim->dioDirection(), uint8_t(0x00));   // no QTRY: settle returned after the release
+        opener.join();
+        pool->waitForDone();
+    }
 
-    // Single pressed while running ends the continuous loop.
+    // Audit dio #2: Single pressed while running ends the continuous loop.
     void singleWhileRunning()
     {
         m_dio->run();
@@ -282,7 +305,7 @@ private slots:
         QCOMPARE(m_sim->dioDirection(), uint8_t(0x0F));   // outputs keep driving
     }
 
-    // Numeric Value is `0` before any sample and never zero padded.
+    // Audit dio #6/#7: Numeric Value is `0` before any sample and never zero padded.
     void numericValueText()
     {
         QCOMPARE(m_dio->numericValueText(false), u"0"_s);
@@ -297,7 +320,7 @@ private slots:
         QCOMPARE(m_dio->numericValueText(true), u"101"_s);
     }
 
-    // A typed Pattern Number above the maximum is rejected, not clamped.
+    // Audit dio #3: a typed Pattern Number above the maximum is rejected, not clamped.
     void patternEntryRejectsTooLarge()
     {
         QCOMPARE(m_dio->parseEntry(u"F"_s, DioController::Hex), 15);
@@ -309,7 +332,7 @@ private slots:
         QCOMPARE(m_dio->parseEntry({}, DioController::Decimal), -1);
     }
 
-    // A device reset / unplugging ends the "still driven" state.
+    // Audit dio #8: a device reset / unplugging ends the "still driven" state.
     void disconnectClearsDrivenLines()
     {
         m_dio->run();
@@ -322,7 +345,31 @@ private slots:
         QTRY_VERIFY(mybench::DeviceHub::instance()->isConnected());
     }
 
-    // The timeline cursors show the line values in a chosen radix.
+    // The device drops off USB while a ramp is writing: the controller reports the loss, Stop and
+    // destruction stay quiet, and nothing escapes as an exception (it used to abort the process).
+    void disconnectDuringRamp()
+    {
+        m_dio->setPattern(DioController::Ramp);
+        m_dio->setStepInterval(5);
+        m_dio->run();
+        QTRY_VERIFY(m_dio->hasWritten());
+        QTest::qWait(60);
+        m_sim->setConnected(false);
+        QTRY_VERIFY(m_dio->isIdle());
+        m_dio->stop();
+        m_dio.reset();   // the destructor runs the worker shutdown and the line release
+        // The simulator keeps throwing like the real device; code that touches the device
+        // directly after an unplug (tests, teardown) has to expect that.
+        auto device = mybench::DeviceHub::instance()->device();
+        if (device)
+            QVERIFY_THROWS_EXCEPTION(mydaq::DeviceError, device->dioSetDirection(0xff, false));
+        m_sim->setConnected(true);
+        QTRY_VERIFY(mybench::DeviceHub::instance()->isConnected());
+        m_dio = std::make_unique<DioController>();
+        m_dio->initialize();
+    }
+
+    // Audit dio #4: the timeline cursors show the line values in a chosen radix.
     void cursorValues()
     {
         m_dio->setStepInterval(20);

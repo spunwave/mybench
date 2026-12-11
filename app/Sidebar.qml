@@ -4,7 +4,7 @@ import QtQuick.Controls
 import MyBench.Framework
 import MyBench.Controls
 
-// The source list on the left: Overview, then the instruments by group (Measure,
+// The source list on the left (docs/UI.md §7): Overview, then the instruments by group (Measure,
 // Generate, Digital, Apps) with their views as child rows. A click shows the entry in the focused
 // pane, ⌘/Ctrl-click shows it beside. Keys: ↑/↓ move, Return shows, Space runs or stops.
 // `compact`: the icon-only rail (icons and dots, details in tooltips).
@@ -208,6 +208,10 @@ Rectangle {
                     shownBeside: entry.modelData.paneId.length > 0 && entry.modelData.paneId === sidebar.besidePane
                     current: list.currentIndex === entry.index
                     listFocused: list.activeFocus
+                    available: entry.modelData.instrumentId.length === 0
+                               || (ConnectedDevices.revision >= 0 && ConnectedDevices.instrumentAvailable(entry.modelData.instrumentId))
+                    unavailableReason: entry.modelData.instrumentId.length > 0 && ConnectedDevices.revision >= 0
+                                       ? ConnectedDevices.unavailableReason(entry.modelData.instrumentId) : ""
                     contextMenu: entry.modelData.kind === "overview" ? null : rowMenu
                     onClicked: modifiers => {
                         list.currentIndex = entry.index

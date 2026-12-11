@@ -1,4 +1,4 @@
-; myDAQ step of the mybench installer (packaging/CMakeLists.txt).
+; myDAQ step of the mybench installer (packaging/CMakeLists.txt; docs/INSTALL.md "Windows").
 ; Registers and starts the service "mybench-usb" (mybench-usb-setup.exe service, LocalSystem). It
 ; lends mybench the plugged-in myDAQ while mybench runs, through Windows' own WinUSB (winusb.inf,
 ; signed by Microsoft; no certificate, no third-party driver, no reboot), and gives it back to NI's

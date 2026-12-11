@@ -1,15 +1,15 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// On/off switch: a 28×16 track with a round thumb, drawn by MYBENCH under every controls style
-// (native styles draw blocky switches). Accent track and light thumb when on, a neutral outlined
-// track and a grey thumb when off; never a channel color.
+// On/off switch (docs/UI.md §13.1): a 28×16 track with a round thumb, drawn by MYBENCH under every
+// controls style (native styles draw blocky switches). Accent track and light thumb when on, a
+// neutral outlined track and a grey thumb when off; never a channel color. Label on the right.
 //     ToggleSwitch { text: qsTr("Null offset"); checked: ctl.relative; onToggled: ctl.relative = checked }
 T.Switch {
     id: control
 
     property color accentColor: Theme.accent   // the track when on: the accent, or the signal colour of its card
-    property bool labelFirst: false            // legacy, ignored (the label is always on the right)
+    property bool labelFirst: false            // v1, ignored (the label is always on the right)
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)

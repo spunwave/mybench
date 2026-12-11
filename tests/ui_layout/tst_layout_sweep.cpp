@@ -1,4 +1,4 @@
-// Layout lint. Creates the real panel of every
+// Layout lint (docs/LAYOUT.md section 3, tests/ui_layout/README.md). Creates the real panel of every
 // instrument against the simulator, in panes of many sizes, and walks the visual item tree
 // generically (no per-instrument names) for overlaps, truncation, clipping, sideways scrolling,
 // text that does not fit its control, a too small display and knob-less fields.
@@ -617,10 +617,21 @@ class TestLayoutSweep : public QObject
     std::atomic<bool> m_done{false};
     std::mutex m_stepMutex;
     Context m_step;
+    // Joined in the destructor: a detached watchdog outlived the test object and read freed memory (ASan).
+    std::thread m_watchdog;
 
+public:
+    ~TestLayoutSweep() override
+    {
+        m_done = true;
+        if (m_watchdog.joinable())
+            m_watchdog.join();
+    }
+
+private:
     void startWatchdog()
     {
-        std::thread([this] {
+        m_watchdog = std::thread([this] {
             qint64 seen = -1;
             auto since = std::chrono::steady_clock::now();
             while (!m_done) {
@@ -642,7 +653,7 @@ class TestLayoutSweep : public QObject
                     _exit(1);
                 }
             }
-        }).detach();
+        });
     }
     void markStep(const Context& context)
     {
@@ -722,6 +733,7 @@ class TestLayoutSweep : public QObject
         }
     }
 
+    // One sweep of a pane: every width of `widths` at every height of `heights`.
     // One sweep of a pane: every width of `widths` at every height of `heights`. Layouts depend on
     // how a pane got its size (a pane opened narrow and then widened is not the pane opened wide), so a
     // fresh panel is swept growing (from the narrowest width) and another one shrinking (from the widest).

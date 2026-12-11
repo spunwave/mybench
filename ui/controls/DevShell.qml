@@ -5,9 +5,11 @@ import QtQuick.Layouts
 import QtCore
 import MyBench.Framework
 
-// The window of the dev executables (mybench-<id>): the app's frame reduced to one instrument — a
-// toolbar (instrument, running count, device button, inspector toggle), the pane, the InspectorDock
-// and a status line — so dev screenshots match the app.
+// The window of the dev executables (mybench-<id>): the app's frame reduced to one instrument —
+// a toolbar (instrument, running count, device button, inspector toggle), the pane, the
+// InspectorDock and a status line — so dev screenshots match the app (docs/UI.md §7).
+// `--tile` shows the Overview tile instead, `--show-help` opens Help in the dock, `--theme
+// light|dark` picks the theme. Space runs/stops, Shift+Space is Single, F1 Help, Ctrl+I the dock.
 ApplicationWindow {
     id: window
 
@@ -114,7 +116,7 @@ ApplicationWindow {
                 objectName: "inspectorToggle"
                 visible: !window.tileMode
                 // Checked while the dock is on screen; disabled for a panel without inspector
-                // (nothing to show) unless its help is open.
+                // (nothing to show) unless its help is open. Not auto-toggling: `checked` stays bound.
                 enabled: window.dockAvailable
                 icon.source: Theme.icon("sidebar-right")
                 checked: dock.visible
@@ -155,6 +157,7 @@ ApplicationWindow {
                 anchors.fill: parent
             }
 
+            // --tile: the Overview tile at its two sizes.
             Rectangle {
                 anchors.fill: parent
                 visible: window.controller !== null && window.tileMode

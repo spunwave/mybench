@@ -2,15 +2,16 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
-// The compact table under a display: one row per quantity, one column per channel (swatch + name),
-// values right-aligned with tabular figures. Up to `maxVisibleRows` rows, then it scrolls.
+// The compact table under a display (docs/UI.md §7 "Measurement strip"): one row per quantity,
+// one column per channel (swatch + name), values right-aligned with tabular figures. Up to
+// `maxVisibleRows` rows, then it scrolls. Used by MeasurementTable and StatisticsTable.
 //     DataTable { cornerTitle: qsTr("Measurement"); columns: [{ title: "CH0", color: Theme.signalCh0 }]
 //                 rows: [{ id: "rms", title: "RMS", values: ["0.707 V"] }] }
 Item {
     id: root
 
     property string cornerTitle
-    property var columns: []
+    property var columns: []            // [{ title, color }]
     property var rows: []               // [{ id, title, values: [string], toolTip }]
     property int maxVisibleRows: 5
     property string emptyText
@@ -47,6 +48,7 @@ Item {
     implicitHeight: headerHeight + Theme.borderWidth
                     + Math.max(1, Math.min(rows.length, maxVisibleRows)) * rowHeight + Theme.spacingXs
 
+    // Header.
     Item {
         id: header
         width: parent.width

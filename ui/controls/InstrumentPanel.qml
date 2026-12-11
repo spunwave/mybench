@@ -6,11 +6,12 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import MyBench.Framework
 
-// The pane of an instrument: PaneHeader, the framework banners (paused, reconnected, input warning,
-// error, pre-run conflict) and the panel's own, the display edge to edge, and an optional measurement
-// strip. The panel places the controls (a column right of the display, or a dock under it); an
-// instrument only declares them. The inspector is one Inspector item (`inspectorContent`) that the
-// shell's InspectorDock claims while the pane is focused.
+// The pane of an instrument (docs/UI.md §7 "Panes", §13.5): PaneHeader, the framework banners
+// (paused, reconnected, input warning, error, pre-run conflict hint) and the panel's own banners,
+// the display edge to edge, and an optional measurement strip. The inspector is one Inspector item
+// (`inspectorContent`) that the shell's InspectorDock claims while this pane is focused. Without
+// any dock (tests, old shells) the panel docks it on its own right side, or as an overlay sheet
+// when narrower than `narrowWidth`.
 //     InstrumentPanel {
 //         controller: root.controller
 //         headerControls: [ Button { text: qsTr("Autoscale"); onClicked: root.controller.autoscale() } ]
@@ -20,9 +21,16 @@ import MyBench.Framework
 //         tools: ToolPalette { ... }                                // pinned at the foot of the column
 //         toolPanels: [ ToolPanel { visible: root.tool === "measure"; ... } ]
 //     }
+// LAYOUT (LAYOUT.md section 1): the panel places the controls, an instrument only declares them.
+// The column (Theme.instrumentColumnWidth, 256 in a pane under 1000 px) sits at the right of the
+// display while the display would stay landscape there (aspect rule), else a dock of fixed height
+// sits under the display and the measurement cards (`docked`). Cards scroll vertically, the palette
+// is pinned, and no setting ever resizes the display. An open `toolPanels` entry floats over the
+// display's right side (column) or over the dock's left part (dock).
 Item {
     id: root
 
+    // --- Contract (docs/UI.md §13.5) ----------------------------------------------------------
     property InstrumentController controller: null
     // A secondary view of the instrument ("gen/editor"); "" = the instrument's main pane.
     property string viewId: ""
@@ -73,6 +81,7 @@ Item {
     readonly property bool inspectorClaimed: inspectorItem.parent !== localSlot
     signal ready()
 
+    // --- v1 names (aliases, removed in the cleanup) --------------------------------------------
     property alias runBar: header
     property alias runBarControls: header.extraControls
     property alias runBarActions: header.actions
@@ -111,11 +120,13 @@ Item {
     // when the margin is Theme.paneAspectHysteresis wide.
     property bool dockedState: false
     readonly property bool docked: hasControls && dockedState
-    // The height budget of a docked pane, in this order: the header (its actual rows); the display,
-    // at least dockDisplayMinHeight and displayMinShare of what the header leaves; the dock, as
-    // tall as its cards need (every control visible, no scrolling) up to what the display and one
-    // row of the strip leave; the strip, ONE row of its current form (more only while the display
-    // keeps its share).
+    // The height budget of a docked pane, in this order: the header (its actual rows); the display, at
+    // least dockDisplayMinHeight and displayMinShare of what the header leaves; the dock, as tall as
+    // its cards need (every control visible, no scrolling) up to what the display and one row of the
+    // strip leave; the strip, ONE row of its current form (more only while the display keeps its
+    // share). The display takes whatever remains. The dock follows its cards upward only: a setting
+    // that shortens a card leaves the dock (and the display) as they are; it fits the cards again
+    // when the pane changes size or form (`dockNeed`).
     readonly property real stage: Math.max(0, height - header.height)
     readonly property real displayFloor: Math.max(Theme.dockDisplayMinHeight, Theme.displayMinShare * stage)
     // The display stays the larger part: the dock takes at most half of what the strip leaves.
@@ -123,8 +134,10 @@ Item {
     readonly property real stripReserve: strip.visible ? Theme.measurementRowHeight + 1 : 0
     readonly property real dockCap: Math.max(Theme.dockMinHeight,
                                              Math.min(Theme.dockMaxHeight, stage - displayFloor - stripReserve, (stage - stripReserve) / 2))
-    // What the cards need now (the tallest of the dock's columns), and the most they needed since
-    // the pane got its size.
+    // What the cards need now (the tallest of the dock's columns), and the most they needed since the
+    // pane got its size.
+    // Folded cards: the dock takes its whole cap, so opening another card or a setting that changes
+    // the folding never moves the display.
     readonly property real dockContent: instrumentColumn.contentTall <= 0 ? 0
         : Math.max(instrumentColumn.contentTall + Theme.cardMargin + 1, instrumentColumn.anyFolded ? dockCap : 0)
     property real dockNeed: 0
@@ -151,13 +164,16 @@ Item {
     // The column's size in the current form: what the controls take away from the display.
     readonly property real controlsWidth: hasControls && !docked ? columnWidth : 0
     readonly property real controlsHeight: hasControls && docked ? dockHeight : 0
-    // The tallest the measurement strip may be (its `maximumHeight`).
+    // The tallest the measurement strip may be (its `maximumHeight`). Docked: what the display floor and
+    // the dock leave, never under one row of the wide form (the strip then picks the arrangement
+    // showing most cards). Beside the column: two rows of the tall form or 30 % of what the header
+    // leaves, whichever is less, never under one row of the wide form.
     readonly property real stripBudget: Math.max(Theme.measurementRowHeight,
         docked ? stage - dockHeight - displayFloor
                : Math.min(2 * Theme.measurementCardTallHeight, Theme.stripColumnShare * stage))
-    // Docked only: what the strip may take for a second row (never more than two rows) when that
-    // makes every card visible; the display then keeps 200 px and 45 % of what the header leaves,
-    // the usual budget above keeps half.
+    // Docked only: what the strip may take for a second row (never more than two rows) when that makes
+    // every card visible; the display then keeps 200 px and 45 % of what the header leaves, the usual
+    // budget above keeps half. Beyond that the strip pages with its arrows (the graph keeps its room).
     readonly property real stripExtendedBudget: docked ? Math.max(0, stage - dockHeight - Math.max(Theme.dockDisplayMinHeight, 0.45 * stage)) : 0
     function updateDock() {
         if (dockedState && aspectMargin >= Theme.paneAspectHysteresis)
@@ -321,9 +337,12 @@ Item {
     }
     onNarrowChanged: inspectorOverlayOpen = false
 
+    // --- Pre-run conflict hint (docs/UI.md §10) --------------------------------------------------
+    // "AI in use by Oscilloscope": resources this instrument needs that
+    // another one holds now.
     readonly property var conflict: {
         const c = controller
-        if (!c || c.running || c.paused || !DeviceHub.connected)
+        if (!c || c.running || c.paused || !c.deviceConnected)
             return null
         const flags = [ResourceArbiter.AnalogInput, ResourceArbiter.AnalogOutput, ResourceArbiter.Multimeter,
                        ResourceArbiter.DigitalLines, ResourceArbiter.Counter, ResourceArbiter.FrequencyOutput]
@@ -464,14 +483,15 @@ Item {
                 height: body.height - root.controlsHeight
                 spacing: 0
 
+                // Framework banners, then the panel's own.
                 ColumnLayout {
                     id: bannerColumn
                     readonly property bool any: pausedBanner.visible || reconnectedBanner.visible || inputBanner.visible
                                                 || errorBanner.visible || conflictBanner.visible
                                                 || instrumentBanners.visibleChildren.length > 0
-                    // Never hidden itself: a hidden column makes every banner's `visible` read
-                    // false, so `any` could never turn true again (an unplug showed no reason).
-                    // With no banner it is empty and drops its margins.
+                    // Never hidden itself: a hidden column makes every banner's `visible` read false, so
+                    // `any` could never turn true again (an unplug showed no reason). With no banner the
+                    // column is empty (hidden children take no room) and drops its margins.
                     Layout.fillWidth: true
                     Layout.fillHeight: false          // a nested layout fills by default: its content height only
                     Layout.margins: any ? Theme.spacingS : 0
@@ -483,6 +503,7 @@ Item {
                         Layout.fillWidth: true
                         visible: root.controller !== null && root.controller.paused
                         tone: "warning"
+                        // "Oscilloscope paused — AI in use by Bode Analyzer": the banner keeps the reason only.
                         text: root.controller ? root.controller.pauseReason.replace(/^.*? paused — /, "") : ""
                         Button {
                             flat: true
@@ -495,9 +516,9 @@ Item {
                         objectName: "reconnectedBanner"
                         Layout.fillWidth: true
                         visible: root.controller !== null && root.controller.interruptedByDisconnect
-                                 && !root.controller.running && DeviceHub.connected
+                                 && !root.controller.running && root.controller.deviceConnected
                         tone: "success"
-                        text: qsTr("Device reconnected")
+                        text: root.controller && root.controller.usesLmbDevice ? qsTr("%1 reconnected").arg(root.controller.deviceName) : qsTr("Device reconnected")
                         Button {
                             flat: true
                             text: qsTr("Resume")
@@ -561,6 +582,9 @@ Item {
                     summary: root.displayTitle
                 }
 
+                // Measurement strip: MeasurementTable / StatisticsTable, one under the other. Below
+                // Theme.shortHeight it collapses to the first table's `summaryText`. A flat band: a
+                // hairline on top, no padding or spacing of its own.
                 Rectangle {
                     id: strip
                     objectName: "stripHost"
@@ -572,6 +596,8 @@ Item {
                     visible: hasContent && root.measurementsVisible
                     color: Theme.window
                     Layout.fillWidth: true
+                    // One row at least, so an empty strip (every card removed or its channel off) does not
+                    // hand its height to the display.
                     Layout.preferredHeight: 1 + (collapsedToSummary ? Theme.controlHeight
                                                                     : Math.max(Theme.measurementRowHeight, stripColumn.implicitHeight))
 
@@ -589,6 +615,8 @@ Item {
                         onChildrenChanged: {
                             for (const child of children) {
                                 child.width = Qt.binding(() => stripColumn.width)
+                                // A strip that takes a height budget (MeasurementStrip) is told it: the
+                                // display keeps at least 200 px in the dock layout.
                                 if (child.maximumHeight !== undefined)
                                     child.maximumHeight = Qt.binding(() => root.stripBudget)
                                 if (child.extendedHeight !== undefined)
@@ -612,17 +640,21 @@ Item {
                 }
             }
 
+            // The instrument's controls: the cards scroll, the palette is pinned. One form, two
+            // places: a column at the right of the display, or the dock under it (aspect rule).
             InstrumentColumn {
                 id: instrumentColumn
                 objectName: "instrumentColumn"
                 visible: root.hasControls
                 managed: true
+                // The dock's cards fold to fit what the display and one row of the strip leave.
                 bandFoldHeight: root.dockFitsCards ? Math.max(0, root.dockCap - Theme.cardMargin - 1) : 0
                 compact: root.compactColumn
                 orientation: root.docked ? Qt.Horizontal : Qt.Vertical
                 bandHeight: root.dockHeight
                 minimumBandColumnWidth: Theme.dockCardMinWidth
                 maximumBandColumnWidth: 100000
+                // Placed and sized explicitly (no anchors that switch with the form).
                 x: root.docked ? 0 : body.stageWidth - width
                 y: root.docked ? body.height - height : 0
                 width: root.docked ? body.stageWidth : root.columnWidth
@@ -653,7 +685,7 @@ Item {
                 width: Math.max(0, Math.min(Theme.toolPanelWidth, displayArea.width - 2 * margin))
                 height: Math.max(0, displayArea.height - 2 * margin)
                 // Every tool panel declared inside takes the area's width and sits at its top.
-                // The panels arrive while the panel is created, before `wired` exists: wired again once complete.
+                // (The panels arrive while the panel is created, before `wired` exists: wired again once complete.)
                 property var wired: []
                 onChildrenChanged: wire()
                 Component.onCompleted: wire()
@@ -672,6 +704,7 @@ Item {
                 }
             }
 
+            // Click-away scrim of the overlay inspector.
             MouseArea {
                 anchors.fill: parent
                 visible: root.overlayShown
@@ -682,6 +715,7 @@ Item {
                 }
             }
 
+            // Local inspector host: docked on the right, or an overlay sheet.
             Item {
                 id: localHost
                 readonly property bool overlay: root.narrow
@@ -722,6 +756,7 @@ Item {
                     }
                 }
 
+                // Resize handle of the docked inspector (width saved in the view state).
                 MouseArea {
                     visible: !localHost.overlay
                     x: -3

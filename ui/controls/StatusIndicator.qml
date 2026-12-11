@@ -1,13 +1,14 @@
 import QtQuick
 
-// State as a small dot and short text: running/positive green, waiting/paused/caution amber,
-// error/negative red, neutral grey, stopped an empty ring. Steady: no glow, no pulse.
+// State as a small dot and short text (docs/UI.md §1 "Calm color", §13.8): running/positive green,
+// waiting/paused/caution amber, error/negative red, neutral grey, stopped an empty ring. Steady:
+// no glow, no pulse.
 //     StatusIndicator { status: "running"; text: qsTr("Running · 200 kS/s") }
 //     StatusIndicator { status: controller.hasError ? "error" : "stopped"; dotOnly: true }
 Item {
     id: root
 
-    property string status: "neutral"
+    property string status: "neutral"   // running waiting paused error stopped positive caution negative neutral
     property string text
     property bool dotOnly: false
     property int fontSize: Theme.fontSizeSmall

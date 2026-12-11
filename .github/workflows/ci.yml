@@ -1,24 +1,21 @@
-# Build and test mybench on macOS, Linux and Windows.
-# Tests never touch hardware: MYBENCH_NO_USB=1. The private driver submodule is fetched with the
-# read-only deploy key (.github/actions/mybench-ni); without it (forks) the build is simulator-only.
+# Build and test mybench on macOS, Linux and Windows. Tests never touch hardware: MYBENCH_NO_USB=1
+# (simulators only). The myDAQ plugin is not part of this repository, so these builds have no myDAQ;
+# the tests that need it are disabled.
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]   # path filters do not apply to tag pushes
     paths-ignore:
       - "README.md"
       - "LICENSE"
-      - "LICENSE-EXCEPTION.md"
       - "docs/images/**"
-      - ".github/release/**"
   pull_request:
     paths-ignore:
       - "README.md"
       - "LICENSE"
-      - "LICENSE-EXCEPTION.md"
       - "docs/images/**"
-      - ".github/release/**"
   workflow_dispatch:
 
 concurrency:
@@ -39,27 +36,17 @@ jobs:
       matrix:
         include:
           - name: macOS (Qt 6.11)
-            os: macos-latest
+            os: macos-15-intel   # arm64 runners were not acquired for hours (GitHub capacity, Dec 2026)
             qt: "6.11.3"
             qt-arch: clang_64
           - name: Linux (Qt 6.11)
             os: ubuntu-24.04
             qt: "6.11.3"
             qt-arch: linux_gcc_64
-          - name: Windows (Qt 6.10, MSVC)
-            os: windows-latest
-            # aqtinstall 3.3 cannot read the per-architecture repository layout Qt uses for
-            # Windows since 6.11; 6.10 is the newest it installs there.
-            qt: "6.10.3"
-            qt-arch: win64_msvc2022_64
-    steps:
+    steps: &build-steps   # also the Windows job's steps (YAML anchor)
       - uses: actions/checkout@v4
-      - name: mybench-ni (closed driver, private submodule)
-        uses: ./.github/actions/mybench-ni
         with:
-          deploy-key: ${{ secrets.LIBMYDAQ_DEPLOY_KEY }}
-          required: false
-
+          submodules: true
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
@@ -68,15 +55,22 @@ jobs:
           modules: qtshadertools qtmultimedia
           cache: true
 
+      - name: Xcode (Intel macOS runners)
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: |
+          # The Intel image defaults to Xcode 16, whose libc++ has no std::stop_token: take the newest.
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -v -i beta | sort -V | tail -n 1)"
+          xcodebuild -version
+
       - name: Dependencies (macOS)
         if: runner.os == 'macOS'
-        run: brew install ninja pkgconf libusb spirv-tools
+        run: brew install ninja pkgconf spirv-tools
 
       - name: Dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config libusb-1.0-0-dev \
+          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config \
             libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1-dev \
             libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
             libxcb-randr0 libxcb-render-util0 libxcb-image0 libpulse0 libvulkan-dev xvfb \
@@ -87,14 +81,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          vcpkg install libusb:x64-windows
-          $vcpkg = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows"
           # Qt messages to stderr even without a console (the runner shows no test output otherwise)
           "QT_FORCE_STDERR_LOGGING=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "QT_ASSUME_STDERR_HAS_CONSOLE=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "LIBUSB_PREFIX=$vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          # libusb-1.0.dll for the test executables
-          "$vcpkg/bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
           if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { choco install ninja -y --no-progress }
 
       - name: MSVC environment
@@ -105,11 +94,10 @@ jobs:
         shell: bash
         run: |
           prefix="$QT_ROOT_DIR"
-          [ -n "${LIBUSB_PREFIX:-}" ] && prefix="$prefix;$LIBUSB_PREFIX"
           # Windows: every tst_* test also writes build/test-logs/<name>.txt (the runner shows no test output).
           logs=""
           [ "$RUNNER_OS" = Windows ] && logs="-DMYBENCH_TEST_LOG_DIR=${GITHUB_WORKSPACE//\\//}/build/test-logs"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$prefix" $logs $MYBENCH_USB_ARGS
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$prefix" $logs
 
       - name: Build
         run: cmake --build build --parallel
@@ -183,21 +171,20 @@ jobs:
           udevadm verify stage/usr/lib/udev/rules.d/60-mybench-mydaq.rules
           find stage -type f | sort
 
-      - uses: actions/upload-artifact@v4
-        if: always() && runner.os == 'Windows'
-        with:
-          name: test-logs-${{ runner.os }}
-          path: |
-            build/Testing
-            build/test-logs
-          if-no-files-found: ignore
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screenshot-${{ runner.os }}
-          path: home-*.png
-          if-no-files-found: ignore
+  windows:
+    name: Windows (Qt 6.10, MSVC)   # literal: a skipped job has no matrix to name it
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows (Qt 6.10, MSVC)
+            os: windows-latest
+            # aqtinstall 3.3 cannot read the per-architecture repository layout Qt uses for
+            # Windows since 6.11; 6.10 is the newest it installs there.
+            qt: "6.10.3"
+            qt-arch: win64_msvc2022_64
+    steps: *build-steps
 
   # The declared minimum Qt (qt_standard_project_setup(REQUIRES 6.9)).
   minimum-qt:
@@ -205,11 +192,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: mybench-ni (closed driver, private submodule)
-        uses: ./.github/actions/mybench-ni
         with:
-          deploy-key: ${{ secrets.LIBMYDAQ_DEPLOY_KEY }}
-          required: false
+          submodules: true
       - uses: jurplel/install-qt-action@v4
         with:
           version: "6.9.3"
@@ -218,41 +202,8 @@ jobs:
           cache: true
       - run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config libusb-1.0-0-dev \
+          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config \
             libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libfontconfig1-dev libxcb-cursor0 xvfb
-      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" $MYBENCH_USB_ARGS
-      - run: cmake --build build --parallel
-      - run: xvfb-run -a ctest --test-dir build --label-exclude hw --parallel 4 --timeout 300
-
-  # What anyone outside spunwave gets: a recursive clone, which skips the private mybench-ni
-  # submodule (update = none in .gitmodules), and the default configure: simulated myDAQ only.
-  public-sources:
-    name: Linux (public sources only)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          persist-credentials: false
-      - name: Only public submodules were checked out
-        run: |
-          git submodule status
-          test -f libmybench/CMakeLists.txt
-          test -z "$(ls -A mybench-ni)"
-      - uses: jurplel/install-qt-action@v4
-        with:
-          version: "6.11.3"
-          arch: linux_gcc_64
-          modules: qtshadertools qtmultimedia
-          cache: true
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config libusb-1.0-0-dev \
-            libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libfontconfig1-dev libxcb-cursor0 xvfb
-      - name: Configure with the defaults
-        run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" 2>&1 | tee configure.log
-          # CMake wraps warnings: join the lines before looking for the message.
-          tr -s ' \n' ' ' < configure.log | grep -q "building with the simulated myDAQ only"
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
       - run: cmake --build build --parallel
       - run: xvfb-run -a ctest --test-dir build --label-exclude hw --parallel 4 --timeout 300

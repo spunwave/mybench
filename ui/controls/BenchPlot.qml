@@ -4,19 +4,27 @@ import QtQuick.Dialogs
 import MyBench.Framework
 import MyBench.Plot
 
-// MyBench.Plot's Plot in the theme: every color role (display surface, grid, frame, axis text,
-// titles, series colors, in-plot panels) and the font (caption) come from Theme, so plots follow
-// light/dark and "Always Use Dark Displays".
+// MyBench.Plot's Plot in the theme (docs/UI.md §2 "Display tokens", §6 "Plots"): every color role
+// (display surface, grid, frame, axis text, titles, series colors, in-plot panels) and the font
+// (caption) come from Theme, so plots follow light/dark and "Always Use Dark Displays". Use it
+// instead of Plot in panels and tiles; every Plot property, element and method is available.
 //     BenchPlot { anchors.fill: parent; PlotTrace { buffer: controller.ch0; color: Theme.signalCh0 } }
 //     BenchPlot { bare: true; ... }     // tiles: transparent, no frame/labels/interaction
-// Export routes to ShellActions with `instrumentId` (default: the enclosing InstrumentPanel's), else
-// to the plot's own PNG/CSV export; `traceStyles` feeds the Trace Style dialog.
+//
+// Interactive plots get a PlotToolbar at the top right of the plot area while the pointer is over
+// the plot (`tools`; `toolbarItems` adds items at its left, e.g. a time-window selector) and a
+// context menu on right click (`contextMenu`). Export routes to ShellActions with `instrumentId`
+// (default: the enclosing InstrumentPanel's), else to the plot's own PNG/CSV export. "Trace
+// Style…" opens a TraceStyleDialog for `traceStyles` (default: the panel's), "Show Cursors" appears
+// with `cursorsAvailable`, "Copy Data" with `copyDataAvailable`, "Time Window ▸" with `timeWindows`,
+// "Clear" with `clearAvailable`.
 Plot {
     id: plot
 
     // Minimal look for tiles and previews: transparent, no frame, no labels, no interaction.
     property bool bare: false
-    // An empty plot shows its grid and axes only: no sentence is drawn over the display.
+    // An empty plot shows its grid and axes only: no sentence is ever drawn over the display. An
+    // instrument that still sets `placeholderText` is cleared here, once (LAYOUT.md "Text").
     onPlaceholderTextChanged: if (placeholderText.length > 0) placeholderText = ""
     property bool tools: !bare
     // Toolbar shown without hover (screenshots, documentation; `--show-plot-tools`).
@@ -202,6 +210,7 @@ Plot {
         }
     }
 
+    // Fallback export (no instrument): the plot's own PNG / CSV of the visible range.
     Loader {
         id: fileLoader
         property bool csv: false

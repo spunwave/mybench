@@ -21,6 +21,7 @@ T.SplitView {
             anchors.fill: parent
             color: handleItem.active ? Theme.controlBorder : Theme.separator
         }
+        // Grab area wider than the line.
         containmentMask: QtObject {
             function contains(point: point): bool {
                 return control.orientation === Qt.Horizontal ? point.x >= -3 && point.x <= 4 && point.y >= 0 && point.y <= handleItem.height

@@ -2,9 +2,10 @@ import QtQuick
 import MyBench.Controls
 import MyBench.Plot
 
-// Overview tile content: the reading under its function name, the range, and a bare trend while
-// it measures. The reading turns green while continuity is closed. Updates while the DMM runs even
-// when the panel is hidden.
+// Overview tile of the Multimeter (content only; the shell draws title, state and Run/Stop): the
+// reading under its function name, the range, and a bare trend while it measures. Neutral text; the
+// reading turns green while continuity is closed. Updates while the DMM runs even when the panel is
+// hidden.
 Item {
     id: root
 

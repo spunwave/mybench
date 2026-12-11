@@ -13,6 +13,7 @@
 // saveExtraSettings()/restoreExtraSettings().
 //
 // Threading: every method runs on the UI thread, except the worker loop and WorkerContext.
+// See instruments/README.md for a complete example.
 #pragma once
 
 #include <mybench/dataexport.h>
@@ -22,6 +23,7 @@
 #include <mydaq/device.h>
 
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QList>
@@ -37,12 +39,17 @@
 #include <memory>
 #include <stdexcept>
 
+namespace bench::lmb {
+class Device;
+}
+
 namespace mybench {
 
 // Refusal because of the user's input (not a device problem): throw it from createWorker() (or
 // from the worker loop) with a sentence for the user, e.g.
 //     throw mybench::InvalidInput(tr("The stop frequency must be above the start frequency."));
-// The run is refused with a warning (toast + inputWarning), not an error: hasError stays false.
+// The run is refused with a warning (toast + inputWarning, amber in the run bar), not an error:
+// no "The device rejected the settings" wording, hasError stays false.
 class InvalidInput : public std::runtime_error
 {
 public:
@@ -111,10 +118,26 @@ class InstrumentController : public QObject, public QQmlParserStatus
     Q_PROPERTY(QString summary READ summary NOTIFY summaryChanged)
     // The instrument's key value for sidebar rows, tooltips and Overview tiles ("1.234 V",
     // "1.00 kHz · 2.0 Vpp", "In 0x5A · Out 0x0F"); "" when there is nothing meaningful to show.
-    // Set with setKeyValue(); keyValueChanged is coalesced to at most 4 Hz.
+    // Set with setKeyValue(); keyValueChanged is coalesced to at most 4 Hz (docs/UI.md §13.7).
     Q_PROPERTY(QString keyValue READ keyValue NOTIFY keyValueChanged)
     // The last run was stopped because the device was unplugged (reconnect banner + Resume).
     Q_PROPERTY(bool interruptedByDisconnect READ interruptedByDisconnect NOTIFY stateChanged)
+
+    // The device the instrument runs on. A myDAQ instrument: the app's myDAQ (DeviceHub). An
+    // instrument on libmybench devices: its binding, `boundDeviceId` ("" = automatic: the device
+    // chosen in the Device menu, else the first that has the facets) resolved to `deviceId`.
+    // `deviceCandidates`: [{ deviceId, name, simulated }] the instrument could be bound to (the
+    // picker in the pane header shows when there are two or more); empty for the myDAQ instruments.
+    Q_PROPERTY(bool usesLmbDevice READ usesLmbDevice NOTIFY deviceBindingChanged)
+    Q_PROPERTY(QString deviceId READ deviceId NOTIFY deviceBindingChanged)
+    Q_PROPERTY(QString boundDeviceId READ boundDeviceId WRITE setBoundDeviceId NOTIFY deviceBindingChanged)
+    Q_PROPERTY(QString deviceName READ deviceName NOTIFY deviceBindingChanged)
+    Q_PROPERTY(bool deviceConnected READ deviceConnected NOTIFY deviceBindingChanged)
+    Q_PROPERTY(QVariantList deviceCandidates READ deviceCandidates NOTIFY deviceBindingChanged)
+    // What the device is doing for this instrument while it runs ("streaming 100 kS/s"); "" idle.
+    Q_PROPERTY(QString deviceStatus READ deviceStatus NOTIFY deviceStatusChanged)
+    // Readouts of the bound device for its Overview card: [{ label, value }] ("Supply" "Source 3.3 V").
+    Q_PROPERTY(QVariantList deviceSummary READ deviceSummary NOTIFY deviceSummaryChanged)
 
     // Errors. errorText is the current (last) error until clearError() or the next run;
     // errorHistory keeps the last 50: [{ time: Date, message: string }], newest first.
@@ -169,6 +192,8 @@ public:
     bool timedOut() const { return m_timedOut; }
     double sampleRate() const { return m_sampleRate; }
     double throughput() const { return m_throughput; }
+    // Samples the current (or last) run has moved so far; exact, unlike the throughput rate.
+    qint64 samplesMoved() const;
     int acquisitionCount() const { return m_acquisitionCount; }
     bool hasData() const { return m_hasData; }
     QString summary() const { return m_summary; }
@@ -186,6 +211,7 @@ public:
     quint64 runGeneration() const;
 
     ResourceArbiter::Resources resources() const { return m_resources; }
+    QStringList deviceResources() const { return m_deviceResources; }
     int resourcesInt() const { return int(m_resources); }
     int dioLines() const { return m_dioLines; }
     QString resourceSummary() const;
@@ -204,7 +230,7 @@ public:
     // worker lambda captured `this`; the registry calls it before deleting controllers.
     void shutdown();
 
-    // User-facing message for a device error.
+    // User-facing message for a device error (the table of docs/instruments/app.md).
     QString describeError(const mydaq::DeviceError& error) const;
 
     // Global switch (before controllers are created): restore the settings saved in QSettings
@@ -212,9 +238,25 @@ public:
     static void setRestoreSavedSettings(bool restore);
     static bool restoreSavedSettings();
 
+    QStringList requiredFacets() const;   // libmybench facet names (empty for the myDAQ instruments)
+
     // Called by DeviceHub when the selected device disappears: stops a running instrument with
     // the error "The device was disconnected." and sets interruptedByDisconnect.
     void deviceDisconnected();
+    bool usesLmbDevice() const { return m_usesLmb; }
+
+    // --- device binding (instruments on libmybench devices) ---
+    QString deviceId() const;
+    QString boundDeviceId() const { return m_boundId; }
+    // Binds to a device ("" = automatic). While running, the run stops (the device changes under it).
+    void setBoundDeviceId(const QString& deviceId);
+    QString deviceName() const;
+    bool deviceConnected() const;
+    QVariantList deviceCandidates() const;
+    QString deviceStatus() const { return m_deviceStatus; }
+    QVariantList deviceSummary() const { return m_deviceSummary; }
+    // The bound device, open and present (nullptr otherwise). Thread-safe.
+    std::shared_ptr<bench::lmb::Device> lmbDevice() const;
 
     // QQmlParserStatus
     void classBegin() override {}
@@ -234,6 +276,10 @@ public slots:
     // SessionManager, before a new session or a loaded one is applied: emits sessionReset(), then
     // returnToSafeState().
     void resetForSession();
+    // After every instrument's resetForSession(): wait (bounded by the deadline) for safe-state
+    // work an instrument queued off the UI thread to land, so the next session starts with the
+    // outputs really released (DIO lines back to inputs before the counter claims one). Default: nothing.
+    virtual void settle(QDeadlineTimer deadline) { Q_UNUSED(deadline) }
     // Applies settings given by name ({ "span": 20000, "window": "Hann" }) as if the user had
     // set them: another panel opens this one preconfigured (InstrumentRegistry::openInstrument).
     // Default: writes the matching settings properties (enums by key name); unknown keys are
@@ -256,6 +302,9 @@ public slots:
     QVariantMap exportMetadata() const;
 
 signals:
+    void deviceBindingChanged();
+    void deviceStatusChanged();
+    void deviceSummaryChanged();
     void stateChanged();
     void runModeChanged();
     void canRunChanged();
@@ -313,6 +362,19 @@ protected:
     // as the DIO line selection changes them).
     void setRequiredResources(ResourceArbiter::Resources resources, quint8 dioLines = 0);
     void setSupportsSingle(bool supported) { m_supportsSingle = supported; }   // constructor only
+    // The instrument runs on a libmybench device (LmbHub), not on the myDAQ of DeviceHub: canRun
+    // and Run then follow LmbHub, a myDAQ unplug does not stop it, and WorkerContext::device() is
+    // not available (use LmbHub::device()). Constructor only.
+    void setUsesLmbDevice(bool uses);
+    // The facets the device must have; default: the descriptor's requiredFacets (libmybench names).
+    void setRequiredFacets(const QStringList& facets);
+    // The parts of the bound device this instrument holds while it runs ("supply", "stream"), claimed
+    // in the ResourceArbiter under (deviceId, name) so another instrument bound to the same device
+    // is paused and one bound to another device is not. Constructor only.
+    void setRequiredDeviceResources(const QStringList& names) { m_deviceResources = names; }
+    // What the device is doing for the instrument ("streaming 100 kS/s"), shown in the status bar.
+    void setDeviceStatus(const QString& text);
+    void setDeviceSummary(const QVariantList& rows);
     // Greys out Single (run bar, Shift+Space, palette) while false; runOnce() is then ignored.
     void setSingleEnabled(bool enabled);
     // Declares that outputs are still driven while idle (see holdsOutputs / applySafeState()).
@@ -349,6 +411,8 @@ protected:
     // Emits settingsChanged and schedules the auto-save. Called automatically when a persistent
     // property changes; call it yourself after changing extra settings.
     void markSettingsChanged();
+    void refreshBinding();
+    void restoreBinding(const QJsonObject& settings, bool fromSession);
 
 private slots:
     void onPersistentPropertyChanged();
@@ -380,6 +444,7 @@ private:
     bool m_pausePending = false;
     bool m_restartPending = false;
     bool m_supportsSingle = true;
+    bool m_usesLmb = false;
     bool m_singleEnabled = true;
     bool m_holdsOutputs = false;
     bool m_safeStatePending = false;
@@ -404,10 +469,17 @@ private:
     QVariantList m_errorHistory;
     ResourceArbiter::Resources m_resources;
     quint8 m_dioLines = 0;
+    QStringList m_deviceResources;
+    QStringList m_lmbFacets;
+    QString m_boundId;       // the user's (or session's) choice, "" = automatic
+    QString m_deviceId;      // what it resolves to
+    QString m_deviceStatus;
+    QVariantList m_deviceSummary;
     QJsonObject m_defaults;
     QTimer m_saveTimer;
     QTimer m_throughputTimer;
     QElapsedTimer m_throughputClock;
+    bool m_throughputWarm = false;   // the first window after a start holds the device's backlog: not a rate
     std::unique_ptr<Private> d;
 };
 

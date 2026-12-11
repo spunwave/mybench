@@ -5,11 +5,12 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import MyBench.Framework
 
-// The toolbar's device button: a state dot and the device name ("Simulated myDAQ", "Disconnected");
-// its DeviceMenu lists the devices and the device commands. Switching while instruments run and
-// resetting ask first. Built on the template (own content and background), so platform styles
-// never have to accept customized parts.
+// The toolbar's device button (docs/UI.md §7): a state dot and the device name ("Simulated myDAQ",
+// "myDAQ 036CD1C6", "Disconnected — waiting for device"); its DeviceMenu lists the devices and
+// the device commands. Switching while instruments run and resetting ask first.
 //     DeviceButton { onDeviceInfoRequested: deviceInfo.show(); onSimulatorSettingsRequested: ... }
+// Built on the template (own content and background), so platform styles never have to accept
+// customized parts; it looks like a MyBench tool button everywhere.
 T.ToolButton {
     id: control
 
@@ -26,7 +27,17 @@ T.ToolButton {
     // Name only, no state word (narrow toolbars).
     property bool compact: false
     readonly property alias menu: deviceMenu
+    // The device of the focused instrument: the myDAQ for the myDAQ instruments and the Overview, a
+    // libmybench device (the PPK2) for an instrument that runs on one.
+    readonly property var focused: ConnectedDevices.focusedDevice
+    readonly property bool onLmb: focused.kind === "lmb"
+    readonly property int otherDevices: Math.max(0, ConnectedDevices.count - (focused.deviceId ? 1 : 0))
     readonly property string label: {
+        if (onLmb) {
+            if (!focused.deviceId)
+                return qsTr("No Device")
+            return focused.state === "disconnected" ? qsTr("%1 · disconnected").arg(focused.name) : focused.name
+        }
         switch (DeviceHub.connectionState) {
         case DeviceHub.NoDevice:
             return qsTr("No Device")
@@ -41,7 +52,9 @@ T.ToolButton {
     readonly property string deviceName: DeviceHub.simulated ? qsTr("Simulated myDAQ")
                                          : DeviceHub.serialNumber.length > 0 ? qsTr("myDAQ %1").arg(DeviceHub.serialNumber)
                                          : DeviceHub.name
-    readonly property color stateColor: DeviceHub.connectionState === DeviceHub.Connected ? Theme.positive
+    readonly property color stateColor: onLmb ? (focused.state === "connected" ? Theme.positive
+                                                 : focused.state === "disconnected" ? Theme.negative : Theme.textTertiary)
+                                        : DeviceHub.connectionState === DeviceHub.Connected ? Theme.positive
                                         : DeviceHub.connectionState === DeviceHub.Resetting ? Theme.caution
                                         : DeviceHub.connectionState === DeviceHub.Disconnected ? Theme.negative
                                         : Theme.textTertiary
@@ -69,7 +82,8 @@ T.ToolButton {
     Accessible.name: qsTr("Device: %1").arg(label)
     ToolTip.visible: hovered && !deviceMenu.visible
     ToolTip.delay: Theme.toolTipDelay
-    ToolTip.text: DeviceHub.currentId.length > 0 ? qsTr("%1 · %2").arg(DeviceHub.productType).arg(DeviceHub.backend)
+    ToolTip.text: ConnectedDevices.count > 1 ? ConnectedDevices.overviewText
+                : DeviceHub.currentId.length > 0 ? qsTr("%1 · %2").arg(DeviceHub.productType).arg(DeviceHub.backend)
                                                  : qsTr("No device")
 
     contentItem: RowLayout {
@@ -84,10 +98,20 @@ T.ToolButton {
             objectName: "deviceButtonLabel"
             Layout.fillWidth: true
             text: control.label
-            color: DeviceHub.connectionState === DeviceHub.Disconnected ? Theme.negative : Theme.text
+            color: (control.onLmb ? control.focused.state === "disconnected" : DeviceHub.connectionState === DeviceHub.Disconnected)
+                   ? Theme.negative : Theme.text
             font.pixelSize: Theme.fontSizeBody
             font.weight: Font.Medium
             elide: Text.ElideRight
+        }
+        // More devices are connected: how many, the menu names them.
+        Text {
+            objectName: "deviceButtonMore"
+            visible: control.otherDevices > 0 && !control.compact
+            text: qsTr("+%1").arg(control.otherDevices)
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontSizeCaption
+            font.features: Theme.tabularFigures
         }
         Icon {
             name: "chevron-down"

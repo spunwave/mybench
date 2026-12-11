@@ -421,7 +421,7 @@ QString formatFixed(double value, const QString& unit, int decimals)
     if (mantissa == 0.0)
         mantissa = 0.0;   // no "-0.00"
     const QString prefix = QString::fromUtf16(prefixes[size_t((exponent + 15) / 3)]);
-    // ASCII minus, so text and scripts match ELVISmx.
+    // ASCII minus, as ELVISmx prints it (exact text and scripts match).
     const QString text = QString::number(mantissa, 'f', decimals);
     return text + u' ' + prefix + unit;
 }
@@ -472,7 +472,8 @@ AutoscaleChannel autoscaleChannel(const AutoscaleProbe& probe, bool audio)
     const double amplitude = (probe.maximum - probe.minimum) / 2.0 * 2.2;
     result.signalRange = ranges[size_t(thresholdIndex(ranges, amplitude))];
     result.midLevel = (probe.maximum + probe.minimum) / 2.0;
-    // Volts/Div nearest to 3/10 of A (matches ELVISmx: a ±10 V ramp gives 5 V/div).
+    // Volts/Div nearest to 3/10 of A (observed in ELVISmx: a ±10 V ramp gives 5 V/div, a ±7.5 V
+    // one 5 V/div).
     const std::vector<double>& scales = voltsPerDivValues(audio);
     result.voltsPerDiv = scales[size_t(thresholdIndex(scales, amplitude * 3.0 / 10.0))];
     result.tonePresent = std::isfinite(probe.toneFrequency) && probe.toneFrequency > 0
@@ -738,7 +739,7 @@ CycleResult Acquirer::acquire(mydaq::Device& device, const Snapshot& snapshot, c
                 m_searchFactor *= 2;
             result.timedOut = true;
             if (snapshot.noTrigger != NoTrigger::Auto)
-                return result;   // nothing to display (the caller clears or keeps)
+                return result;   // ELVISmx: nothing to display (the caller clears or keeps)
         }
     }
     record.sampleRate = m_task->sampleRate();
@@ -827,7 +828,7 @@ int RecordAverager::apply(Record& record)
 std::optional<AutoscaleResult> runAutoscale(mydaq::Device& device, const Snapshot& snapshot,
                                             const Acquirer::StopFn& stop)
 {
-    // One task with every enabled source.
+    // One task with every enabled source (equivalent to ELVISmx's per-channel probes, faster).
     Snapshot probe = snapshot;
     for (auto& c : probe.channel)
         c.range = InputRange::Range10V;   // ±10 V (audio: 2 V, forced by inputRangeFor)

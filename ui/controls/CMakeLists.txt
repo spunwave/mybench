@@ -1,7 +1,11 @@
-# MyBench.Controls: the QML design system (Theme, form and instrument controls, tables, plots and the
-# shell building blocks shared by the app and the dev executables). Every *.qml here joins the module.
+# MyBench.Controls — the QML design system (docs/UI.md v2): Theme, Section, FormRow, Inspector,
+# SiField, StepSelector, SegmentedControl, Readout, StatusIndicator, ChannelBadge, tables, TrendView,
+# Banner/Toast, BenchPlot (themed MyBench.Plot), and the shell building blocks shared by the app and
+# the dev executables (InstrumentPanel, PaneHeader, InspectorDock, PanelRegistry, HelpView, DevShell…).
+# Every *.qml of this directory is part of the module (glob).
 #
-# MyBench.Style (style/) is the Qt Quick Controls style that gives the standard controls the same look;
+# MyBench.Style (style/) is the Qt Quick Controls style that gives the standard controls
+# (Button, ComboBox, CheckBox, Slider, SpinBox, TabBar, ToolTip, Menu, ...) the same look; the
 # executables select it with QQuickStyle (mybench::runShell does).
 #
 # `mybench_ui` (INTERFACE) links every UI QML plugin; executables and instrument modules link it.
@@ -11,7 +15,8 @@ find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick QuickControls2)
 qt_add_library(mybench_controls STATIC)
 
 file(GLOB MYBENCH_CONTROLS_QML CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*.qml)
-# QML files starting with "pragma Singleton" become singletons, so adding a file needs no CMake change.
+# QML files starting with "pragma Singleton" become singletons (Theme, ShellActions, PanelRegistry…):
+# adding a file needs no CMake change.
 foreach(file IN LISTS MYBENCH_CONTROLS_QML)
     file(STRINGS ${file} singleton REGEX "^pragma[ \t]+Singleton")
     if(singleton)
@@ -19,6 +24,7 @@ foreach(file IN LISTS MYBENCH_CONTROLS_QML)
     endif()
 endforeach()
 
+# Our icons (assets/icons/*.svg) as qrc:/qt/qml/MyBench/Controls/icons/<name>.svg (Theme.icon(name)).
 file(GLOB MYBENCH_ICONS CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/assets/icons/*.svg)
 foreach(icon IN LISTS MYBENCH_ICONS)
     get_filename_component(icon_name ${icon} NAME)

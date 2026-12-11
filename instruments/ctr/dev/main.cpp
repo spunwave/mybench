@@ -1,4 +1,5 @@
 // mybench-ctr: the Counter/Timer panel alone in a minimal shell (device selector, toasts, help).
+// Options: see instruments/README.md ("Dev executable").
 #include "ctrcontroller.h"
 
 #include <mybench/devicehub.h>

@@ -5,8 +5,11 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Overview tile (content only): one block per channel (waveform pictogram, frequency or level,
-// amplitude) and mini previews of the outputs. A channel that does not output is dimmed.
+// Overview tile of the Waveform Generator (content only; the shell draws title, state and Run/Stop):
+// one block per channel (its swatch is the legend): the waveform pictogram, the frequency (update
+// rate, DC level) large and the amplitude small; bare mini previews of the outputs on the display
+// surface. Neutral text; the channel colors only draw the traces and swatches. A channel that does
+// not output is dimmed.
 Item {
     id: root
 

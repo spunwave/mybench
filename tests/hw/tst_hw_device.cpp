@@ -231,9 +231,13 @@ private slots:
     void cleanupTestCase()
     {
         if (m_dev) {
-            m_dev->aoWriteStatic(AoChannel::AO0, 0.0);
-            m_dev->aoWriteStatic(AoChannel::AO1, 0.0);
-            m_dev->dioSetDirection(0xff, false);
+            try {
+                m_dev->aoWriteStatic(AoChannel::AO0, 0.0);
+                m_dev->aoWriteStatic(AoChannel::AO1, 0.0);
+                m_dev->dioSetDirection(0xff, false);
+            } catch (const mydaq::DeviceError&) {
+                // unplugged during the run: nothing left to reset, and an exception here aborts
+            }
         }
     }
 };

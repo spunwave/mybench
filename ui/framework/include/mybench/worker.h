@@ -1,4 +1,4 @@
-// Worker-thread helpers for InstrumentController.
+// Worker-thread helpers for InstrumentController (see instruments/README.md).
 //
 // An instrument's acquisition/generation loop runs in a dedicated thread. The controller builds
 // the loop on the UI thread (InstrumentController::createWorker(), capturing a snapshot of the

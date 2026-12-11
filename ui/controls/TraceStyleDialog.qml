@@ -5,9 +5,16 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import MyBench.Plot
 
-// "Trace style" dialog (the ELVISmx Graph Properties > Plots page) for a list of traces: line and
-// point/fill colors, line width (None = points only) and style, point style, interpolation, fill.
-// Changes apply live; Cancel (or Esc) restores the values from when it opened. `openFor(index)` shows an entry.
+// "Trace style" dialog (app.md 8.5, the ELVISmx Graph Properties > Plots page) for a list of
+// traces: line and point/fill colors, line width (None = points only) and style, point style,
+// interpolation, fill. Changes apply live; Cancel (or Esc) restores the values from when the
+// dialog opened; Reset to Default restores the style's defaults.
+//     TraceStyleDialog {
+//         id: styles
+//         entries: [{ name: "CH 0", style: ch0Style, color: Theme.ch0 },   // color: the "Auto" swatch
+//                   { name: "CH 1", style: ch1Style, color: Theme.ch1 }]
+//     }
+//     styles.openFor(0)
 Dialog {
     id: dialog
 
@@ -63,6 +70,7 @@ Dialog {
         contentItem: Item {}
     }
 
+    // A row of color swatches: Auto, the palette, and a custom color.
     component ColorRow: Flow {
         id: colorRow
         property color value
@@ -137,6 +145,7 @@ Dialog {
             }
         }
 
+        // Live preview of the style on a short sampled wave.
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 64
@@ -144,6 +153,7 @@ Dialog {
             color: Theme.display
             border.width: Theme.borderWidth
             border.color: Theme.plotFrame
+            // A plain Plot (BenchPlot uses this dialog), themed like a bare BenchPlot.
             Plot {
                 anchors.fill: parent
                 anchors.margins: Theme.spacingS

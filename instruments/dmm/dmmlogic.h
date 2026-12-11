@@ -1,5 +1,8 @@
 // Pure Multimeter logic (no Qt objects, no device): range tables, ELVISmx autoranging, 3½-digit
-// display formats, overload limits, statistics and the log file format.
+// display formats, overload limits, statistics and the log file format. Kept separate from the
+// controller so it can be unit-tested (instruments/dmm/tests/).
+//
+// Source: docs/instruments/dmm.md (functional spec; ELVISmx behaviour is authoritative).
 #pragma once
 
 #include <mydaq/device.h>
@@ -7,24 +10,25 @@
 #include <QString>
 
 #include <cmath>
+#include <deque>
 #include <cstdint>
 #include <limits>
 #include <vector>
 
 namespace mybench::instruments::dmm {
 
-// Continuity: |R| below this closes the circuit (tone, indicator).
+// Continuity: |R| below this closes the circuit (tone, indicator, algorithms doc 5).
 inline constexpr double kContinuityThreshold = 15.0;
-// Minimum period between two displayed readings in Run Continuously.
+// Minimum period between two displayed readings in Run Continuously (spec 4.1).
 inline constexpr int kMinimumReadingPeriodMs = 200;
-// At most this many readings to settle the autoranger before a reading is displayed.
+// At most this many readings to settle the autoranger before a reading is displayed (spec 4.2).
 inline constexpr int kMaximumAutoRangeReadings = 6;
 
 // The myDAQ range table (largest first, as Device::dmmRanges() lists it), used when no device
 // is available to ask.
 std::vector<double> defaultRanges(mydaq::DmmFunction function);
 
-// How a reading on a range is printed: value / divisor with `decimals`
+// How a reading on a range is printed (algorithms doc 4): value / divisor with `decimals`
 // decimals, followed by `unit` (prefix + base unit, e.g. "mV", "kΩ").
 struct DisplayFormat {
     double divisor = 1.0;
@@ -40,7 +44,7 @@ DisplayFormat displayFormat(mydaq::DmmFunction function, double rangeMax);
 // ELVISmx-style range label without a space: "60V", "200mV", "1A", "20mA", "20MΩ", "200Ω".
 QString rangeLabel(mydaq::DmmFunction function, double rangeMax);
 
-// "Upper range" of the range: a reading whose magnitude is above it is an
+// "Upper range" of the range (algorithms doc 2): a reading whose magnitude is above it is an
 // overload. 2000-count ranges: 1.999, 19.99, 199.9 ...; 60 V: 59.99; 1 A: 0.999; Continuity:
 // 199.99 Ω; Diode: 1.999 V.
 double overloadLimit(mydaq::DmmFunction function, double rangeMax);
@@ -52,7 +56,7 @@ bool isOverload(mydaq::DmmFunction function, double rangeMax, const mydaq::DmmRe
 // smaller range's upper limit (hysteresis, MYBENCH addition to the ELVISmx rule).
 inline constexpr double kAutoRangeDownFraction = 0.9;
 
-// ELVISmx software autoranging: the range for the next reading, as an index
+// ELVISmx software autoranging (algorithms doc 3): the range for the next reading, as an index
 // into `ranges` (largest first), from the magnitude of the last reading taken on
 // ranges[currentIndex]. The smallest range whose upper limit is above the value, with hysteresis on
 // the way down (kAutoRangeDownFraction);
@@ -93,12 +97,48 @@ QString formatNumber(double value, const DisplayFormat& format);
 // Rounds a base-unit value to the resolution of the format.
 double roundToResolution(double value, const DisplayFormat& format);
 
-// Overload text: "+Over" for either sign (as observed in ELVISmx); with `signedOverload`
+// Overload text (spec 4.3): "+Over" for either sign (as observed in ELVISmx); with `signedOverload`
 // (MYBENCH option) a negative DC reading shows "-Over".
 QString overloadText(mydaq::DmmFunction function, double value, bool signedOverload = false);
 
 // Functions whose value may be negative (bipolar % FS bar, "-Over").
 bool isBipolar(mydaq::DmmFunction function);
+
+// Touch-hold (auto-hold, as a handheld meter's): the reading locks once it is stable.
+//  - Stable: the last kTouchHoldReadings readings, all on the same range, lie within
+//    max(kTouchHoldCounts counts of that range, kTouchHoldRangeFraction of its full scale).
+//  - Probes lifted: an overload (open circuit), or, for every function but Resistance and Continuity,
+//    a reading below kTouchHoldZeroCounts counts (about 0). Nothing locks on a lifted reading.
+//    Resistance only counts an overload: shorted leads are a real value (the Relative workflow).
+//  - Re-arm: after the lock, kTouchHoldLiftedReadings lifted readings in a row release it and the
+//    detector looks for a new stable value. Continuity has no touch-hold (its tone is the feature).
+inline constexpr int kTouchHoldReadings = 4;
+inline constexpr double kTouchHoldCounts = 2.0;
+inline constexpr double kTouchHoldRangeFraction = 0.001;
+inline constexpr double kTouchHoldZeroCounts = 5.0;
+inline constexpr int kTouchHoldLiftedReadings = 2;
+
+bool touchHoldApplies(mydaq::DmmFunction function);
+// True when the probes look lifted: see above.
+bool probesLifted(mydaq::DmmFunction function, double rangeMax, double raw, bool overload);
+// Half-window (tolerance) of "stable" on the range, in base units.
+double touchHoldTolerance(mydaq::DmmFunction function, double rangeMax);
+
+class TouchHold
+{
+public:
+    enum class Event { None, Locked, Released };
+    // One reading (raw, base units) on `rangeMax`. Returns whether it locked or released the hold.
+    Event add(mydaq::DmmFunction function, double rangeMax, double raw, bool overload);
+    bool held() const { return m_held; }
+    void reset() { *this = TouchHold(); }
+
+private:
+    std::deque<double> m_window;
+    double m_rangeMax = 0;
+    int m_lifted = 0;
+    bool m_held = false;
+};
 
 // Running statistics of the displayed readings (Welford): overloads are counted separately.
 class Statistics
@@ -126,7 +166,7 @@ private:
     double m_m2 = 0;
 };
 
-// One row of the reading log.
+// One row of the reading log (spec "Logging").
 struct LogRow {
     QString time;          // ISO 8601 with milliseconds and offset
     double elapsed = 0;    // s since the first row of the log

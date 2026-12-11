@@ -5,7 +5,7 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.App
 
-// The sidebar: Overview, then the instruments by group with their views as child
+// The sidebar (docs/UI.md §7): Overview, then the instruments by group with their views as child
 // rows; a row has the state dot and the key value; click shows, ⌘/Ctrl-click shows beside; the
 // context menu; keys ↑/↓, Return, Space (the sidebar's Space is not also the window's Run/Stop).
 Item {

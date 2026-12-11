@@ -1,7 +1,11 @@
-// Settings groups of the oscilloscope, exposed to QML as sub-objects of ScopeController:
-// ScopeChannel (inspector section + measurement results), ScopeMath and ScopeCursor.
-// Trace and cursor looks are shared mybench::plot::TraceStyle objects.
-// Every writable, notifying property is a setting, persisted by the controller.
+// Settings groups of the Oscilloscope, exposed to QML as sub-objects of ScopeController:
+//   ScopeChannel     the Channel 0 / Channel 1 inspector sections + the channel's measurement results
+//   ScopeMath        the math trace (MYBENCH extension)
+//   ScopeCursor      C1 / C2 (linked trace, position, cursor style)
+// Trace and cursor looks (ELVISmx Graph Properties > Plots / Cursors) are shared
+// mybench::plot::TraceStyle objects, edited in the shared TraceStyleDialog.
+// Every writable, notifying property is a setting: the controller persists these objects with
+// saveExtraSettings()/restoreExtraSettings() and watches their notify signals.
 #pragma once
 
 #include "scopecore.h"
@@ -24,8 +28,8 @@ class ScopeChannel : public QObject
     QML_UNCREATABLE("Owned by ScopeController")
     Q_PROPERTY(int index READ index CONSTANT)
     Q_PROPERTY(QString name READ name CONSTANT)                      // "CH 0"
-    // Settings (the UI uses ScopeController.setChannelSource/setChannelEnabled, which keep AI and
-    // audio sources from being mixed).
+    // Settings (use ScopeController.setChannelSource/setChannelEnabled from the UI: they check
+    // that AI and audio sources are not mixed).
     Q_PROPERTY(Source source READ source WRITE setSource NOTIFY sourceChanged)
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
     Q_PROPERTY(double voltsPerDiv READ voltsPerDiv WRITE setVoltsPerDiv NOTIFY voltsPerDivChanged)
@@ -56,7 +60,7 @@ public:
     Q_ENUM(Source)
     enum InputRange { Auto, Range10V, Range2V };
     Q_ENUM(InputRange)
-    // Measurement flags (the ELVISmx three plus extras), chosen in the measurement strip.
+    // Measurement flags (the ELVISmx three + MYBENCH extras), chosen in the measurement strip.
     enum Measurement {
         Rms = 1 << 0, Frequency = 1 << 1, PeakToPeak = 1 << 2,
         Mean = 1 << 3, Minimum = 1 << 4, Maximum = 1 << 5, Amplitude = 1 << 6,
@@ -103,7 +107,7 @@ public:
 
     bool hasResults() const { return m_hasResults; }
     double rms() const { return m_results.rms; }
-    // Freq readout: the ELVISmx FFT tone, or the counter-style edge frequency (option).
+    // Freq readout: the ELVISmx FFT tone, or the counter-style edge frequency (MYBENCH option).
     double frequency() const { return m_frequencyByEdges ? m_results.counterFrequency : m_results.frequency; }
     void setFrequencyByEdges(bool on);
     double peakToPeak() const { return m_results.peakToPeak; }
@@ -174,8 +178,9 @@ class ScopeMath : public QObject
     Q_PROPERTY(double peakLevel READ peakLevel NOTIFY resultsChanged)           // FFT: dBV
 
 public:
-    // Same order as scope::MathFunction. FftA / FftB only exist to migrate legacy sessions to the
-    // FFT section (ScopeController::fftSource); setOperation() refuses them.
+    // Same order as scope::MathFunction. FftA / FftB only exist so that sessions of older versions
+    // (math = FFT of CH n) can be migrated to the FFT section (ScopeController::fftSource):
+    // setOperation() refuses them.
     enum Operation { Sum, Difference, Product, InvertA, InvertB, FftA, FftB };
     Q_ENUM(Operation)
 
@@ -282,7 +287,8 @@ private:
     plot::TraceStyle m_style;
 };
 
-// The style JSON of TraceStyle::toJson(); also reads the legacy format (enum key names such as "Dash").
+// The style JSON of TraceStyle::toJson(); also reads the format of older versions (ScopeTraceStyle,
+// enum key names such as "Dash", "NoPoints").
 QVariantMap traceStyleJson(const QJsonObject& json);
 // A TraceStyle with these values as its defaults (reset() returns to them).
 void initTraceStyle(plot::TraceStyle& style, plot::TraceStyle::LineStyle lineStyle, double width);

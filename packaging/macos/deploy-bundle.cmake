@@ -8,7 +8,7 @@
 #      (macdeployqt copies whole directory trees), our own MyBench.* modules (linked statically;
 #      the copied qmldir files would only shadow them), the Qt Quick Controls styles the app never
 #      selects (it picks one at run time with QQuickStyle: macOS natively, Fusion offscreen,
-#      MyBench.Style on Basic by preference), unused plugin types, then
+#      MyBench.Style on Basic by preference; see docs/UI.md), unused plugin types, then
 #      every framework or dylib no longer reachable from what is left.
 #   3. Check: no Mach-O file in the bundle may reference a library outside the bundle other than
 #      the system's (/System, /usr/lib), and every @rpath/@loader_path/@executable_path
@@ -17,7 +17,7 @@
 # Inputs: MYBENCH_BUNDLE, MYBENCH_MACDEPLOYQT, MYBENCH_QMLIMPORTSCANNER, MYBENCH_QT_QML_DIR,
 #         MYBENCH_QML_SOURCE_DIRS (list), MYBENCH_QML_IMPORT_DIRS (list),
 #         MYBENCH_QT_PLUGINS_DIR, MYBENCH_EXTRA_PLUGINS (list, relative to the plugins dir),
-#         MYBENCH_BUNDLED_LIBS (list: our own dylibs already in Contents/Frameworks, e.g. the driver library),
+#         MYBENCH_BUNDLED_LIBS (list: our own dylibs already in Contents/Frameworks, e.g. libmybench),
 #         MYBENCH_BUNDLED_PLUGINS (list, relative to Contents: libmybench plugins in PlugIns/libmybench).
 
 if(NOT IS_DIRECTORY "${MYBENCH_BUNDLE}")
@@ -40,7 +40,7 @@ foreach(p IN LISTS MYBENCH_EXTRA_PLUGINS)
     endif()
 endforeach()
 # Our own dylibs, installed into Contents/Frameworks before this script: macdeployqt deploys
-# their dependencies too (libusb for the driver library) and points them into the bundle.
+# their dependencies too (libusb for libmybench) and points them into the bundle.
 foreach(l IN LISTS MYBENCH_BUNDLED_LIBS)
     if(NOT EXISTS "${_contents}/Frameworks/${l}")
         message(FATAL_ERROR "deploy-bundle: ${l} missing from ${_contents}/Frameworks")
@@ -53,6 +53,13 @@ foreach(p IN LISTS MYBENCH_BUNDLED_PLUGINS)
         message(FATAL_ERROR "deploy-bundle: ${p} missing from ${_contents}")
     endif()
     list(APPEND _args "-executable=${_contents}/${p}")
+endforeach()
+# The helper programs next to the main executable (mybench-mcp, mybench-scopehal-bridge) link Qt too.
+foreach(h IN LISTS MYBENCH_HELPER_PROGRAMS)
+    if(NOT EXISTS "${_contents}/MacOS/${h}")
+        message(FATAL_ERROR "deploy-bundle: ${h} missing from ${_contents}/MacOS")
+    endif()
+    list(APPEND _args "-executable=${_contents}/MacOS/${h}")
 endforeach()
 foreach(d IN LISTS MYBENCH_QML_SOURCE_DIRS)
     list(APPEND _args "-qmldir=${d}")
@@ -190,8 +197,8 @@ _prune_dir("${_qml}" "")
 # Qt plugin types: keep only those the app uses (macdeployqt adds the plugins of every framework
 # it copied, e.g. Qt 3D's renderers/sceneparsers because QtQuick/Scene3D lives under QtQuick/).
 # imageformats: PNG and JPEG are built into QtGui; keep SVG (icons) and WebP (the macOS style's
-# animated BusyIndicator images).
-set(_plugin_types platforms iconengines imageformats multimedia quick)
+# animated BusyIndicator images). libmybench: the device plugins (MYBENCH_BUNDLED_PLUGINS).
+set(_plugin_types platforms iconengines imageformats multimedia quick libmybench)
 file(GLOB _plugin_dirs LIST_DIRECTORIES true "${_contents}/PlugIns/*")
 foreach(d IN LISTS _plugin_dirs)
     get_filename_component(_name "${d}" NAME)

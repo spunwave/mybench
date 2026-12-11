@@ -280,7 +280,7 @@ private slots:
         offscreen.setRootItem(nullptr);
     }
 
-    // Each setting has exactly one control in the panel, and the
+    // docs/UI.md §1 "Everything once": each setting has exactly one control in the panel, and the
     // panel has no knob. Every setting control carries an objectName; the list below is the
     // one-to-one map of controls and settings (a second control for a setting fails here).
     void everySettingOnce()
@@ -400,7 +400,7 @@ private slots:
         QCOMPARE(scope.horizontalPosition(), 20.0);
     }
 
-    // Immediate shows no Edge field (hidden, not disabled):
+    // docs/UI.md §1 "Show what matters now": Immediate shows no Edge field (hidden, not disabled):
     // mode, source, slope, level (Trigger card) and the trigger position (bar); audio inputs hide
     // the input range; roll only from 50 ms/div.
     void immediateHidesEdgeFields()
@@ -554,7 +554,7 @@ private slots:
         QVERIFY2(mode->mapToScene(QPointF(mode->width(), 0)).x() <= cardRight + 0.5, "trigger mode outside the card");
     }
 
-    // The seven target windows (aspect rule, display size, a knob in
+    // LAYOUT.md sections 2 and 3: the seven target windows (aspect rule, display size, a knob in
     // every row, no clipped value, no sideways scroll), with CH 1, Math and the cursors on; and
     // switching any card or setting never resizes the display or the column, in both layouts.
     void targetWindows_data()
@@ -609,7 +609,7 @@ private slots:
         scope.initialize();
         scope.setCursorsOn(true);
         scope.setLevelCursorsOn(true);
-        scope.setChannelEnabled(1, true);   // C2 follows CH 1
+        scope.setChannelEnabled(1, true);   // C2 follows CH 1 (ELVISmx default)
         Panel panel;
         if (!createPanel(scope, panel))
             QSKIP("no graphics device");
@@ -641,7 +641,7 @@ private slots:
         QCOMPARE(names, (QStringList{u"1/Δt"_s, u"ΔV"_s, u"C1"_s, u"C2"_s}));
         QVERIFY(card->property("items").toList().first().toMap().value(u"text"_s).toString().endsWith(u"Hz"_s));
         QVERIFY(panel.shown(u"levelCursorCard"_s));
-        // Δt is in the card: the plot's own Δ chip between C1 and C2 is off.
+        // Δt is in the card: the plot's own Δ chip between C1 and C2 is off (follow-up, ui/plot switch).
         QVERIFY(!panel.find(u"ytPlot"_s)->property("cursorDeltaVisible").toBool());
         // The Trace Styles dialog offers the cursors in their own colors.
         bool found1 = false, found2 = false;
@@ -877,7 +877,7 @@ private slots:
         }
     }
 
-    // The form choice with a one-row budget: the scope's three default
+    // The form choice with a one-row budget (LAYOUT.md "Measurement cards"): the scope's three default
     // cards are compact at 484 px, tall at 612, wide at 1020, always three columns and all visible;
     // eight cards at 612 px show what the best form shows, then scroll.
     void measurementStripForms()
@@ -935,7 +935,7 @@ private slots:
         }
     }
 
-    // Six scope cards at the pane widths: what the strip chooses.
+    // Six scope cards at the pane widths of the layout contract: what the strip chooses.
     void measurementStripAtTargetWidths()
     {
         ScopeController scope;
@@ -1056,7 +1056,7 @@ private slots:
         QCOMPARE(menu->property("count").toInt(), int(ScopeChannel::kMeasurementCount + 3 + 2));   // + separator + Measure…
     }
 
-    // A legacy session with "FFT of CH 1" as math opens with the FFT view of CH 1,
+    // A session of an older version with "FFT of CH 1" as math opens with the FFT view of CH 1,
     // shown by the FFT section, and the math trace off.
     void migratedFftInPanel()
     {

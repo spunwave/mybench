@@ -5,7 +5,7 @@ import QtQuick.Dialogs
 import MyBench.Framework
 import MyBench.Controls
 
-// The menu bar: the global menu on macOS, in the window elsewhere (hidden with
+// The menu bar (docs/UI.md §9): the global menu on macOS, in the window elsewhere (hidden with
 // Ctrl+M). Every entry is an AppActions Action; the lists (recent files, instruments, the
 // focused instrument's commands, devices, tools, resources) are filled live. Native menus
 // ignore `visible`: entries that come and go are inserted and removed, platform-specific ones
@@ -133,6 +133,20 @@ MenuBar {
                 text: qsTr("Clear Recent Sessions")
                 enabled: SessionManager.recentSessions.length > 0
                 onTriggered: SessionManager.clearRecentSessions()
+            }
+        }
+        Menu {
+            id: presetMenu
+            title: qsTr("Lab Presets")
+            enabled: SessionManager.labPresets.length > 0
+            MenuList {
+                menu: presetMenu
+                model: SessionManager.labPresets
+                delegate: MenuItem {
+                    required property var modelData
+                    text: modelData.title
+                    onTriggered: bar.actions.dialogs.openPreset(modelData.id)
+                }
             }
         }
         MenuSeparator {}

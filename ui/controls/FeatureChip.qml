@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 
 // A short fact in a rounded outline: an icon with meaning and one to three words.
-//     FeatureChip { iconName: "check"; text: qsTr("No NI software"); tone: Theme.positive }
+//     FeatureChip { iconName: "device"; text: qsTr("macOS · Windows · Linux") }
 Rectangle {
     id: root
 

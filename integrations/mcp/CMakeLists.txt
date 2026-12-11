@@ -1,4 +1,4 @@
-# MCP (Model Context Protocol) remote control of MYBENCH:
+# MCP (Model Context Protocol) remote control of MYBENCH (docs/mcp.md):
 #   mybench_mcp_server  the in-app control server (local socket, off unless --mcp), linked into `mybench`
 #   mybench-mcp         the MCP stdio server an MCP client starts; forwards to the running app
 # The tool definitions (tools.json) are compiled into both.

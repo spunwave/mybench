@@ -1,9 +1,14 @@
-// The Counter/Timer: the myDAQ counter ctr0 and the FREQOUT generator, two independent functions
-// in one run: ctr0 (`counterFunction`) measures (frequency, period, pulse width, semi-period,
-// two-edge separation, edge counting, encoders; on demand or buffered), generates a pulse train or
-// is off; FREQOUT (`freqOutEnabled`) outputs a square wave of 20 MHz, 10 MHz or 100 kHz divided by
-// 1..16. Their signals use DIO lines (default terminals of mydaq/device.h), which the controller
-// declares to the ResourceArbiter; it also publishes a pin map with the lines other instruments hold.
+// CtrController: the Counter/Timer (docs/instruments/ctr.md, help docs/help/ctr.md). No ELVISmx
+// equivalent: it exposes the myDAQ counter ctr0 and the FREQOUT generator.
+//
+// Two independent functions share one run:
+//   - ctr0 (`counterFunction`): Measure (frequency, period, pulse width, semi-period, two-edge
+//     separation, edge counting, linear/angular encoders; on demand or buffered), Pulse Train
+//     (continuous or finite, live frequency/duty) or Off;
+//   - FREQOUT (`freqOutEnabled`): square wave of 20 MHz, 10 MHz or 100 kHz divided by 1..16.
+// Their signals use DIO lines (default terminals of mydaq/device.h); the controller declares
+// exactly those lines (plus Counter / FrequencyOutput) to the ResourceArbiter, and publishes a
+// pin map with the lines other instruments hold.
 #pragma once
 
 #include "countermath.h"

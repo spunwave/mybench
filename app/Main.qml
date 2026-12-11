@@ -7,8 +7,8 @@ import QtCore
 import MyBench.Framework
 import MyBench.Controls
 
-// The MYBENCH window: menu bar, toolbar, sidebar, Overview or one/two panes,
-// inspector dock, status bar. The layout adapts to the window width: the sidebar is
+// The MYBENCH window (docs/UI.md §7–§11): menu bar, toolbar, sidebar, Overview or one/two panes,
+// inspector dock, status bar. The layout adapts to the window width (§8): the sidebar is
 // expanded, compact or a drawer; the inspector is docked or an overlay sheet; a split compacts the
 // sidebar or is suspended when the window is too narrow.
 ApplicationWindow {
@@ -113,11 +113,17 @@ ApplicationWindow {
         onSidebarCollapsedChanged: layout.sidebarOverride = ""
         onInspectorVisibleChanged: layout.inspectorOverride = ""
     }
-    // Panels not on screen are the ones that pause for another.
+    // Panels not on screen are the ones that pause for another (docs/UI.md §10).
     Binding {
         target: ResourceArbiter
         property: "visibleInstruments"
         value: workspaceView.visiblePanes.map(id => workspace.instrumentOf(id))
+    }
+    // The device chip and the status bar follow the instrument in the focused pane.
+    Binding {
+        target: ConnectedDevices
+        property: "focusedInstrument"
+        value: workspace.overview ? "" : workspace.instrumentOf(workspace.focused)
     }
     Settings {
         id: windowGeometry
@@ -212,6 +218,7 @@ ApplicationWindow {
         if (windowGeometry.maximized && !AppInfo.screenshot)
             window.showMaximized()
         savedLayout = JSON.stringify(workspace.toMap())
+        // The unified title bar is the default (ThemeSync still reads the old opt-in flag).
         Theme.unifiedTitleBar = unifiedTitleBar
         Qt.callLater(updateWindowChrome)
     }

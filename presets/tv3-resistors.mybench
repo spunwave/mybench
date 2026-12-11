@@ -1,0 +1,30 @@
+{
+  "format": "mybench-session",
+  "version": 1,
+  "preset": {
+    "id": "tv3-resistors",
+    "course": "5EPC0 Circuits, HomeLab TV3",
+    "title": "TV3: resistor values",
+    "description": "Multimeter on the resistance function, auto range: read the real value of each resistor."
+  },
+  "layout": {
+    "version": 2,
+    "selected": "dmm",
+    "beside": "",
+    "ratio": 0.5,
+    "focused": "dmm",
+    "dockPage": "inspector",
+    "helpTopic": "app"
+  },
+  "viewVersion": 2,
+  "instruments": {
+    "dmm": {
+      "settingsVersion": 1,
+      "running": false,
+      "settings": {
+        "selectedFunction": "Resistance",
+        "autoRange": true
+      }
+    }
+  }
+}

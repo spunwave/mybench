@@ -5,8 +5,8 @@ import QtQuick.Layouts
 import MyBench.Framework
 import MyBench.Controls
 
-// The living specification of the MYBENCH design system: one page per component family, in the
-// current theme. A positional argument picks the page (screenshots):
+// The living specification of the MYBENCH design system (docs/UI.md v2): one page per component
+// family, in the current theme. A positional argument picks the page (screenshots):
 //     mybench-controls-gallery forms --theme dark --screenshot forms-dark.png
 ApplicationWindow {
     id: window
@@ -42,6 +42,7 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
+        // Page list.
         Rectangle {
             Layout.fillHeight: true
             Layout.preferredWidth: Theme.sidebarWidth

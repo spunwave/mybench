@@ -4,8 +4,9 @@ import QtQuick.Layouts
 import MyBench.Controls
 import MyBench.Plot
 
-// Overview tile content: the band gains as mini bars around 0 dB (Bypass dims them) and the bare
-// response curve.
+// Overview tile of the Audio Equalizer (content only; the shell draws title, state and Run/Stop): the
+// band gains as mini bars around 0 dB (Bypass dims them) and the bare response curve on the display
+// surface.
 Item {
     id: root
 

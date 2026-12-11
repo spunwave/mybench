@@ -5,9 +5,12 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import MyBench.Framework
 
-// A confirmation whose accept button carries the verb ("Quit", "Reset Settings"). The platform's
-// MessageDialog is used only when `acceptText` is a standard button label, else a styled dialog;
-// screenshot and test runs always use the styled one.
+// A confirmation (docs/UI.md §10). Its accept button always carries the verb ("Quit", "Switch",
+// "Reset Settings"): the platform's MessageDialog is used only when `acceptText` is exactly a
+// standard button label (Save, Discard, Open, Close, Reset, Apply, Retry, Yes), otherwise a small
+// styled dialog in the window (Esc = Cancel, Return = the verb, a destructive verb in `negative`
+// text). Screenshot and test runs (AppInfo.offscreen, §13.9) always use the styled dialog, so it
+// can be grabbed and driven.
 //     ConfirmDialog { id: confirm; title: qsTr("Reset device?"); text: ...; acceptText: qsTr("Reset")
 //                     destructive: true; onAccepted: DeviceHub.reset() }
 //     confirm.open()
@@ -116,7 +119,8 @@ Item {
             onAccepted: root.answer(true)
             onOpened: acceptButton.forceActiveFocus()
 
-            // Our own title row: some platform styles (KDE's) add a red × close button to a Dialog header.
+            // Our own title row: some platform styles (KDE's) add a red × close button to a
+            // Dialog header; a confirmation closes with Cancel or Esc only.
             header: Text {
                 objectName: "confirmTitle"
                 text: dialog.title
@@ -146,6 +150,7 @@ Item {
                     Layout.bottomMargin: Theme.spacingL
                     text: qsTr("Cancel")
                     onClicked: dialog.reject()
+                    // Return is always the default button (the verb).
                     Keys.onReturnPressed: dialog.accept()
                     Keys.onEnterPressed: dialog.accept()
                 }
@@ -155,6 +160,7 @@ Item {
                     Layout.bottomMargin: Theme.spacingL
                     Layout.rightMargin: Theme.spacingL
                     text: root.acceptText
+                    // A destructive verb is not the accent primary: a plain button (native styles).
                     highlighted: !root.destructive
                     onClicked: dialog.accept()
                     Keys.onReturnPressed: dialog.accept()

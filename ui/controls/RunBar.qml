@@ -4,9 +4,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import MyBench.Framework
 
-// Run bar of an instrument panel (legacy; the pane header replaces it): Run/Stop toggle, Single
-// (Run Once), status (running, waiting, paused, error), optional timeout LED, and panel actions on
-// the right.
+// Run bar of an instrument panel (v1; the pane header replaces it): Run/Stop toggle, Single (Run Once), status (running, waiting,
+// paused, error), optional timeout LED, and panel actions on the right.
+//     RunBar {
+//         controller: root.controller
+//         showTimeout: true
+//         extraControls: ActionButton { text: qsTr("Autoscale"); compact: true }
+//         IconButton { iconName: "export"; toolTip: qsTr("Export data") }   // right side
+//     }
 Rectangle {
     id: root
 
@@ -54,7 +59,7 @@ Rectangle {
                 return c.errorText
             if (c.inputWarning.length > 0)
                 return c.inputWarning
-            if (!DeviceHub.connected)
+            if (!c.deviceConnected)
                 return qsTr("No device")
             return c.statusText.length > 0 ? c.statusText : c.hasData ? qsTr("Stopped") : qsTr("Ready")
         }
@@ -91,6 +96,7 @@ Rectangle {
         anchors.rightMargin: Theme.spacingM
         spacing: Theme.spacingS + 2
 
+        // Run / Stop / Resume.
         RunButton {
             id: runButton
             running: root.running

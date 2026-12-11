@@ -1,8 +1,13 @@
-// The Bode Analyzer: one sweep is a sine on the stimulus output stepping logarithmically from Start
-// to Stop; the first input measures the stimulus, the second the circuit's response (BodeSweeper,
-// worker thread). Each point keeps its complex response, so polarity, gain mapping and phase
-// unwrapping are display transforms. The audio path is AC coupled and ±2 V: sweeps start at 20 Hz
-// and the amplitude stays under 1.8 V.
+// BodeController: the Bode Analyzer (docs/instruments/bode.md, ELVISmx behaviour matched).
+//
+// Run = one sweep: a sine on the stimulus output (AO 0 by default, or AO 1, or Audio Out, both channels)
+// steps logarithmically from Start to Stop; the first input (AI 0 or Audio In L) measures the
+// stimulus, the second (AI 1 or Audio In R) the circuit's response (BodeSweeper, worker thread).
+// The audio path is AC coupled and ±2 V: sweeps start at 20 Hz and the amplitude stays under 1.8 V. Each measured point keeps
+// its complex response, so polarity, gain mapping (dB / ratio) and phase unwrapping are display
+// transforms applied at any time. Enhancements: reference curves (overlay/compare), -3 dB,
+// unity-gain and gain/phase-margin markers, averages per point, re-measure at the cursor, a fast
+// sweep mode without the ELVISmx range pre-measurement, and a linear frequency axis option.
 #pragma once
 
 #include <mybench/instrumentcontroller.h>
@@ -123,10 +128,11 @@ class BodeController : public InstrumentController
 
 public:
     // Stimulus output: AO 0, AO 1 or Audio Out (left and right carry the same sine, ±2 V).
-    enum Stimulus { StimulusAO0, StimulusAO1, StimulusAudio };
+    // Fixed int type (also InputPair): a restored or QML value out of range is clamped, not undefined.
+    enum Stimulus : int { StimulusAO0, StimulusAO1, StimulusAudio };
     Q_ENUM(Stimulus)
     // Input pair: AI 0 + AI 1, or Audio In L + R (AC, ±2 V).
-    enum InputPair { InputsAnalog, InputsAudio };
+    enum InputPair : int { InputsAnalog, InputsAudio };
     Q_ENUM(InputPair)
     enum Polarity { Normal, Inverted };
     Q_ENUM(Polarity)

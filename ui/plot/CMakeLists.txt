@@ -1,4 +1,4 @@
-# MyBench.Plot: GPU scene-graph plotting (static QML module).
+# MyBench.Plot: GPU scene-graph plotting (static QML module). See README.md.
 #
 # Consumers link `mybench_plot` (C++ API: TraceBuffer, LogicBuffer, WaterfallBuffer, ...) and
 # `mybench_plotplugin` (registers the QML module; its static initializer is linked automatically).

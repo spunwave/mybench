@@ -139,6 +139,10 @@ Plot::~Plot()
 
 void Plot::requestUpdate()
 {
+    if (d->autoScaling) {   // the polish in progress builds with the new range
+        update();
+        return;
+    }
     polish();
     update();
 }

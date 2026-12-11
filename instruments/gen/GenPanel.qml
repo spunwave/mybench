@@ -6,10 +6,15 @@ import QtQuick.Layouts
 import MyBench.Framework
 import MyBench.Controls
 
-// The waveform generator pane: instrument bar in the pane header (Run, Single, output connector),
-// one display with both outputs (GenDisplay), and on the right a card per channel and the tool
-// palette (Sweep, Presets) whose tools open a floating panel. The editor view (EditorView) follows
-// the same pattern.
+// Waveform Generator panel (docs/instruments/gen.md): the ELVISmx Function Generator, Arbitrary
+// Waveform Generator, Waveform Editor and DC Level in one pane.
+// Generator view: instrument bar in the pane header (Run, Single while an Arbitrary
+// channel can play once, the output connector); ONE display with both outputs (GenDisplay, with its
+// legend; Time | Frequency is the header's display mode); on the right the InstrumentColumn: one card per
+// channel (output switch, waveform pictures, knob fields; Arbitrary: file, library, Open in
+// Editor, timing) and the tool palette (Sweep, Presets) whose tools open a floating panel over the
+// display. Waveform export lives in the ⋯ menu. The Waveform Editor view (EditorView) follows the
+// same pattern.
 Item {
     id: root
 

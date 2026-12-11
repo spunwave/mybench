@@ -29,7 +29,7 @@
   </provides>
   <url type="homepage">@MYBENCH_HOMEPAGE@</url>
   <url type="bugtracker">@MYBENCH_HOMEPAGE@/issues</url>
-  <developer id="org.mybench">
+  <developer id="com.spunwave">
     <name>@MYBENCH_VENDOR@</name>
   </developer>
   <categories>

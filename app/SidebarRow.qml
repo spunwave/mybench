@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import MyBench.Framework
 import MyBench.Controls
 
-// One entry of the sidebar: a 20 px accent icon, the name and a trailing state dot
+// One entry of the sidebar (docs/UI.md §7): a 20 px accent icon, the name and a trailing state dot
 // (running = positive, starting or paused = caution, error = negative, stopped = none). Only while
 // the instrument runs a second caption line carries its key value (at most 18 characters, in the
 // positive colour). On hover or keyboard focus a small Run/Stop button replaces the dot. The tooltip
@@ -33,6 +33,9 @@ Item {
     // Icons in the text colour; the accent marks the selected row only.
     readonly property color iconColor: activeSelection ? Theme.selectionText : selected ? Theme.accent : Theme.textSecondary
     property Menu contextMenu: null
+    // The instrument's device is not connected: the row is dimmed and says what it needs (never hidden).
+    property bool available: true
+    property string unavailableReason
 
     readonly property string keyValue: controller && !child ? controller.keyValue : ""
     readonly property bool running: controller !== null && controller.running
@@ -68,9 +71,11 @@ Item {
     // its foot (valueGap below the value restores them).
     readonly property int valueGap: Theme.spacingXs + 2
 
+    opacity: available ? 1 : 0.45
+
     Accessible.role: Accessible.ListItem
     Accessible.name: fullTitle.length > 0 ? fullTitle : title
-    Accessible.description: [statusText, keyValue].filter(s => s.length > 0).join(", ")
+    Accessible.description: [available ? "" : unavailableReason, statusText, keyValue].filter(s => s.length > 0).join(", ")
     Accessible.selected: selected
 
     HoverHandler { id: hover }
@@ -81,7 +86,7 @@ Item {
     }
     ContextMenu.menu: row.contextMenu
 
-    // Drag the row onto the workspace: left/right half = split, center = replace.
+    // Drag the row onto the workspace: left/right half = split, center = replace (docs/UI.md §8).
     DragHandler {
         id: dragHandler
         objectName: "rowDragHandler"
@@ -102,7 +107,9 @@ Item {
     }
 
     // To the right of the sidebar, never over the rows above or below.
-    readonly property string tipText: compact
+    readonly property string tipText: !available && unavailableReason.length > 0
+        ? [fullTitle.length > 0 ? fullTitle : title, unavailableReason].join(" — ")
+        : compact
         ? [fullTitle.length > 0 ? fullTitle : title, statusText, keyValue].filter(t => t.length > 0).join(" — ")
         : (fullTitle.length > 0 ? fullTitle : title)
     ToolTip {

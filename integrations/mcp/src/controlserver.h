@@ -1,6 +1,6 @@
 // ControlServer: the app side of the MCP bridge. Listens on a local socket (current user only)
 // and serves the line protocol of mcpcommon.h with a RemoteControl. Off unless started with
-// --mcp[=observe|control] or the setting remote/mcp.
+// --mcp[=observe|control] or the setting remote/mcp (docs/mcp.md).
 #pragma once
 
 #include "remotecontrol.h"
@@ -48,9 +48,30 @@ private:
     QString m_error;
 };
 
-// Called by the app shell once the instruments exist: starts the server when --mcp or the
-// setting remote/mcp asks for it, and shows a toast when a client connects. Returns the server
-// (owned by the application) or nullptr.
-ControlServer* startFromSettings();
+// The app's remote control, driven by the Preferences switch (mybench::RemoteSettings): while the
+// mode is "off" nothing listens; "observe" and "control" start a ControlServer on the local socket,
+// and a change of mode restarts or stops it at once (clients are disconnected). RemoteSettings.status
+// tells what happened (listening, or why not).
+class RemoteHost : public QObject
+{
+    Q_OBJECT
+
+public:
+    // `socketName`: "" = the per-user default.
+    explicit RemoteHost(const QString& socketName = {}, QObject* parent = nullptr);
+    ~RemoteHost() override;
+    ControlServer* server() const { return m_server; }   // null while off or when it could not listen
+
+private:
+    void apply();
+
+    QString m_socketName;
+    ControlServer* m_server = nullptr;
+};
+
+// Called by the app shell once the instruments exist: marks the remote control available, takes
+// --mcp[=observe|control|off] (this run only, the setting stays) or else the setting remote/mcp
+// (default off), and starts the host. Returns it (owned by the application).
+RemoteHost* startFromSettings();
 
 }  // namespace mybench::mcp

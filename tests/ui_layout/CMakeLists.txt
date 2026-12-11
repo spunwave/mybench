@@ -1,4 +1,4 @@
-# Layout lint: every built instrument's real panel in panes of
+# Layout lint (docs: tests/ui_layout/README.md): every built instrument's real panel in panes of
 # 440..1320 x 560/700/824 px, stopped and running, against the simulator. One ctest case per
 # instrument (they run in parallel), all labelled "layout": `ctest -L layout` or `ctest -R layout_sweep`.
 if(NOT MYBENCH_BUILT_INSTRUMENTS)

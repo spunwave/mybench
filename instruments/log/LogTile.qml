@@ -3,8 +3,9 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Overview tile content: the sampling rate, the logged channels, the latest value (the recording
-// time while a file is written) and the last minute of the chart.
+// Overview tile of the Data Logger (content only; the shell draws title, state and Run/Stop): the
+// sampling rate, the logged channels, the latest value (the recording time while a file is written)
+// and the last minute of the chart. Neutral text.
 Item {
     id: root
 

@@ -106,7 +106,11 @@ DioController::~DioController()
 {
     shutdown();   // the worker lambda captures `this`
     // Let queued line releases land now, not after a new controller has started driving.
-    const QDeadlineTimer deadline(2000);
+    settle(QDeadlineTimer(2000));
+}
+
+void DioController::settle(QDeadlineTimer deadline)
+{
     while (m_pendingReleases->load() > 0 && !deadline.hasExpired())
         QThread::msleep(1);
 }
@@ -617,7 +621,7 @@ InstrumentController::WorkerFunction DioController::createWorker()
             for (int line = 0; line < dio::kLines; ++line) {
                 const bool wrong = (outputs & (1 << line)) && ((levels ^ written) & (1 << line));
                 mismatches[size_t(line)] = wrong ? mismatches[size_t(line)] + 1 : 0;
-                if (mismatches[size_t(line)] >= 2)   // two consecutive samples
+                if (mismatches[size_t(line)] >= 2)   // two consecutive samples (spec 2.4)
                     errors |= 1 << line;
             }
             ctx.publish([this, levels, errors, t] {

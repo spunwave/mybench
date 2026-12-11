@@ -5,7 +5,7 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.App
 
-// Drag and drop to split: a sidebar row or Overview tile dropped on the left or
+// Drag and drop to split (docs/UI.md §8): a sidebar row or Overview tile dropped on the left or
 // right third of the workspace splits with it there, on the middle it replaces the focused pane;
 // a pane header dropped on the other half swaps, on the sidebar it closes that pane. Nothing stops.
 Item {

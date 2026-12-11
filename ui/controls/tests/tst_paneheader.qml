@@ -4,9 +4,12 @@ import QtTest
 import MyBench.Framework
 import MyBench.Controls
 
-// PaneHeader and the InstrumentPanel frame: Run/Stop, Single, Release Outputs, the action icons,
-// the header height rule and a sweep over every pane width (nothing overlaps, is clipped or hidden),
-// and the legacy option names panels still use.
+// PaneHeader and the InstrumentPanel v2 frame (docs/UI.md §7, §13.5, audit U8): one Run/Stop
+// toggle (accent Run, neutral Stop), Single, Release Outputs only while outputs are held and the
+// instrument is stopped, the action icons (Export, Reset, Help, options), the same height for
+// every instrument (Theme.paneHeaderHeight per row, as many rows as the bar needs), the sweep over every pane width
+// (nothing overlaps, nothing is clipped or hidden, every primary parameter keeps its knob), and
+// the v1 option names panels still use.
 Item {
     id: root
     width: 1200
@@ -41,6 +44,8 @@ Item {
         }
     }
 
+    // Layouts: the panel's own run controls in the header (headerContent), its settings after
+    // them, no header Run.
     Component {
         id: contentPanel
         InstrumentPanel {
@@ -55,6 +60,7 @@ Item {
             displayTools: [ Rectangle { objectName: "modeTool"; property int headerGroup: 3; implicitWidth: 120; implicitHeight: 28 } ]
         }
     }
+    // A panel with nothing of its own, and one with a lot: same header height.
     Component {
         id: barePanel
         InstrumentPanel {
@@ -112,7 +118,7 @@ Item {
             const header = createTemporaryObject(headerComponent, root)
             const single = findChild(header, "singleButton")
             const release = findChild(header, "releaseButton")
-            verify(single.visible)
+            verify(single.visible)                       // supportsSingle
             verify(single.enabled)
             verify(!release.visible)                     // no outputs held
             header.showRelease = true
@@ -138,7 +144,7 @@ Item {
 
         function test_menusAndActionIcons() {
             const header = createTemporaryObject(headerComponent, root)
-            compare(header.menu.popupType, Popup.Item)
+            compare(header.menu.popupType, Popup.Item)   // offscreen rule (docs/UI.md §13.9)
             const exportMenu = findChild(header, "exportMenu")
             compare(root.menuTexts(exportMenu), ["Export Data…", "Export Image…", "Print…"])
             // The options menu holds only what has no icon of its own; without entries no button.
@@ -150,6 +156,7 @@ Item {
             compare(root.menuTexts(header.menu), ["Trace Style…"])
             header.hasTraceStyles = false
             tryCompare(options, "visible", false)
+            // Every icon button has a tooltip, Help among them.
             for (const name of ["exportButton", "resetButton", "helpButton"]) {
                 const button = findChild(header, name)
                 verify(button.visible, name)
@@ -182,6 +189,7 @@ Item {
             mouseClick(close)
             compare(spy.count, 1)
             compare(header.controller.running, true)
+            // InstrumentPanel passes both through and forwards the signal.
             const panel = createTemporaryObject(compatPanel, root)
             verify(!panel.paneHeader.closable)
             panel.closable = true
@@ -218,6 +226,7 @@ Item {
             const help = findChild(panelHeader, "helpButton")
             verify(big && setting && mode)
             compare(big.parent.objectName, "paneHeaderBar")
+            // One row: run controls, settings, display mode, then the action icons; centred.
             tryCompare(panelHeader, "height", Theme.paneHeaderHeight)
             const bigPos = big.mapToItem(panelHeader, 0, 0)
             const settingPos = setting.mapToItem(panelHeader, 0, 0)
@@ -226,6 +235,8 @@ Item {
             verify(modePos.x > settingPos.x + setting.width)
             verify(modePos.x + mode.width <= help.mapToItem(panelHeader, 0, 0).x)
             fuzzyCompare(bigPos.y + big.height / 2, Theme.paneHeaderHeight / 2, 1.5)
+            // A narrow pane: the WHOLE bar goes below the title row and wraps; the action icons
+            // stay in the first row.
             panel.width = 560
             waitForRendering(panel)
             tryVerify(() => panelHeader.twoRows)
@@ -347,6 +358,7 @@ Item {
                 verify(allowed || t.contentWidth <= t.width + 0.5 || t.width === 0 || t.implicitWidth <= t.width + 0.5,
                        label + ": text \"" + t.text + "\" is wider than its box")
             }
+            // Every primary parameter shows its knob.
             for (const it of header.barItems) {
                 if (!it.visible || !(it instanceof HeaderField))
                     continue
@@ -399,6 +411,7 @@ Item {
                 verify(sawWrapped, spec[0] + " wraps at 440")
                 header.destroy()
             }
+            // A short bar shares row 1 once the pane is wide enough.
             const scope = makeHeader(barSpecs()[0])
             scope.width = 1320
             scope.layoutBar()
@@ -475,6 +488,8 @@ Item {
             }
         }
 
+        // A header that wraps settles: measuring with and without labels must not queue another pass
+        // (Jupiter's Scope + Bode "hang": ~9000 passes a second, the main thread busy).
         function test_wrappedHeaderSettles() {
             for (const spec of barSpecs()) {
                 const header = makeHeader(spec)
@@ -585,6 +600,7 @@ Item {
             compare(String(title.color), String(Theme.textSecondary))
             header.focused = true
             compare(String(title.color), String(Theme.text))
+            // Only a hairline at the bottom: no 2 px accent bar.
             for (const child of header.children) {
                 if (child instanceof Rectangle && child.anchors.bottom === header.bottom)
                     compare(child.height, 1)
@@ -619,6 +635,7 @@ Item {
             tryVerify(() => (styled = findChild(dialog, "confirmDialog")) !== null && dialog.opened)
             const accept = findChild(styled.footer, "confirmAcceptButton")
             compare(accept.text, "Quit")
+            // Our own title row in every style (KDE's Dialog header carries a red ×).
             compare(styled.header.objectName, "confirmTitle")
             verify(!accept.highlighted)                     // destructive: not the accent primary
             const spy = createTemporaryObject(spyComponent, root, { target: dialog, signalName: "accepted" })
@@ -628,7 +645,7 @@ Item {
             tryCompare(styled, "visible", false)
         }
 
-        // The 9 legacy panels build unchanged through the aliases.
+        // The 9 v1 panels build unchanged through the aliases.
         function test_v1Aliases() {
             const panel = createTemporaryObject(compatPanel, root)
             const header = panel.runBar
@@ -657,12 +674,14 @@ Item {
 
         // The title is never elided in a wide pane, and all action icons stay in a narrow one.
         function test_narrowHeader() {
+            // Wide enough for the long title on every platform's font (Segoe UI is wider).
             const panel = createTemporaryObject(contentPanel, root, { width: 1200 })
             const header = panel.paneHeader
             header.title = "A Rather Long Instrument Title"
             const reset = findChild(header, "resetButton")
             const title = findChild(header, "paneTitle")
-            // Wide: room for the whole title whatever the font metrics (text can measure twice as wide offscreen on CI).
+            // Wide: room for the whole title whatever the font metrics (text measures about twice
+            // as wide offscreen on the Windows CI runner).
             panel.width = Math.max(1200, Math.ceil(title.implicitWidth / 0.3) + 20)
             waitForRendering(panel)
             verify(reset.visible)
@@ -732,6 +751,7 @@ Item {
         DeviceButton {}
     }
 
+    // DeviceMenu / DeviceButton (docs/UI.md §7 device button, §9 Device menu).
     TestCase {
         name: "DeviceButton"
         when: windowShown

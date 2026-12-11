@@ -1,7 +1,13 @@
-// The Audio Equalizer: a continuous AI task and a streaming AO task at the same rate; the worker
-// filters each channel through three 4th-order Bessel bands (Bass < 320 Hz, Midtone 320-2560 Hz,
-// Treble 2560-20 840 Hz, ±12 dB each), scales by Volume and writes the block to the output.
-// Gains, volume and bypass change live (ramped over a block).
+// AeqController: the Audio Equalizer (docs/instruments/aeq.md, help docs/help/aeq.md), MYBENCH's
+// version of the ELVISmx "Audio Equalizer" featured application.
+//
+// A continuous AI task (AudioInput L/R, or AI 0/AI 1) and a streaming AO task (AudioOutput L/R,
+// or AO 0/AO 1) run at the same rate; the worker reads short blocks, filters each channel
+// through three 4th-order Bessel bands (Bass < 320 Hz, Midtone 320-2560 Hz, Treble 2560-20 840 Hz,
+// ±12 dB each), scales by Volume and writes the block to the output, which was primed with
+// `latency` seconds of silence. Gains, volume and bypass change live (ramped over a block).
+// Displays: level meters, input/output spectrum in 1/24-octave bands (or waveforms) and the
+// equalizer's frequency response.
 #pragma once
 
 #include "equalizer.h"

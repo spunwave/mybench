@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Deprecated container of side-by-side Fields: it now stacks its Fields vertically like the other
-// rows of the form.
+// v1 container of side-by-side Fields (alias, docs/UI.md §13.3): it now stacks its Fields vertically
+// like the other rows of the form.
 //     FieldRow { Field { label: "Probe" ... } Field { label: "Coupling" ... } }
 ColumnLayout {
     Layout.fillWidth: true

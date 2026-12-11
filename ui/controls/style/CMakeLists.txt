@@ -1,5 +1,8 @@
-# MyBench.Style: the Qt Quick Controls style of MyBench. Unimplemented controls fall back to the Basic
-# style. Selected at runtime by QQuickStyle::setStyle("MyBench.Style") (mybench::runShell).
+# MyBench.Style — the Qt Quick Controls style of MYBENCH (Button, ComboBox, CheckBox, RadioButton,
+# Switch, Slider, SpinBox, TextField, TextArea, TabBar/TabButton, ToolTip, Menu/MenuItem, Popup,
+# Dialog, ScrollBar, SplitView, ...), built on QtQuick.Templates with the MyBench.Controls Theme.
+# Unimplemented controls fall back to the Basic style. Selected at runtime by
+# QQuickStyle::setStyle("MyBench.Style") (mybench::runShell).
 
 qt_add_library(mybench_style STATIC)
 

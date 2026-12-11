@@ -1,10 +1,11 @@
-# MyBench.Instruments.Gen — the waveform generator.
+# MyBench.Instruments.Gen — Waveform Generator (spec: docs/instruments/gen.md, help: docs/help/gen.md).
 #
 # Self-contained: every *.cpp/*.h and *.qml of this directory (and assets/*) is picked up
 # automatically, so adding files needs no CMake change; QML files starting with
 # "pragma Singleton" become singletons. Targets:
 #   mybench_instrument_gen (+ mybench_instrument_genplugin)  the QML module, linked by the app
 #   mybench-gen                                             dev executable: this panel alone
+# See instruments/README.md.
 
 set(instrument_id gen)
 set(instrument_name Gen)

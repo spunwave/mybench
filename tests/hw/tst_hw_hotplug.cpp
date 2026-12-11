@@ -1,11 +1,14 @@
-// Hot-plug on the real myDAQ without touching the cable: the device is handed to a virtual
-// machine and back (qemu monitor device_add / device_del). Runs only with MYDAQ_HW_HOTPLUG=vm
-// and MYDAQ_VM set to a control script called as `<script> mon <monitor command>`.
-// Expects: DeviceHub reports Disconnected, a running Scope stops cleanly, the device is listed
-// again after it returns and the Scope runs again.
+// Hot-plug on the real myDAQ, without touching the cable: while this test holds the device
+// natively, it hands the myDAQ to the NI VM (qemu monitor device_add: macOS sees it leave the bus)
+// and takes it back (device_del: it comes back). Runs only with MYDAQ_HW_HOTPLUG=vm (needs the
+// VM running and tools/devlock.sh's mydaq-vm script; MYDAQ_VM overrides its path).
+// Facts: DeviceHub reports Disconnected within a few seconds, a running Scope stops with
+// "disconnected" (no crash, no hang), the device is listed again after it returns, and the
+// Scope runs again.
 #include "hwfixture.h"
 #include "scopecontroller.h"
 
+#include <QDir>
 #include <QProcess>
 
 using namespace Qt::StringLiterals;
@@ -16,7 +19,7 @@ namespace {
 
 bool vmMonitor(const QString& command)
 {
-    const QString vm = qEnvironmentVariable("MYDAQ_VM");
+    const QString vm = qEnvironmentVariable("MYDAQ_VM", QDir::homePath() + u"/projects/mydaq-mac/scripts/mydaq-vm"_s);
     QProcess p;
     p.start(vm, {u"mon"_s, command});
     return p.waitForFinished(20000) && p.exitCode() == 0;
@@ -33,8 +36,6 @@ private slots:
     {
         if (qEnvironmentVariable("MYDAQ_HW_HOTPLUG") != u"vm"_s)
             QSKIP("set MYDAQ_HW_HOTPLUG=vm to hand the device to the NI VM and back");
-        if (qEnvironmentVariableIsEmpty("MYDAQ_VM"))
-            QSKIP("set MYDAQ_VM to the VM control script");
         hw::initTestCase();
         QVERIFY(hw::selectDevice());
     }
@@ -61,7 +62,7 @@ private slots:
                                                 .arg(scope.errorText(), hub->name()));
 
         clock.restart();
-        QVERIFY(vmMonitor(u"device_del mydaq"_s));
+        QVERIFY(vmMonitor(u"device_del mydaq"_s));   // back to this Mac
         const bool back = hw::waitFor([&] { return hub->isConnected() && hub->currentId() == id; }, 20000);
         const qint64 backMs = clock.elapsed();
         hw::report(u"replug (from the VM)"_s, u"Connected again after %1 ms (%2)"_s.arg(backMs).arg(back));
@@ -70,7 +71,7 @@ private slots:
         QVERIFY(scope.interruptedByDisconnect());
         QVERIFY(back);
 
-        // The device needs a few seconds to settle after it returns: Run until records come.
+        // The device settles after the VM had it (-201381 for a few seconds): Run until records come.
         QElapsedTimer settle;
         settle.start();
         int records = 0;

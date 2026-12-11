@@ -4,11 +4,13 @@ import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
 
-// Floating panel opened from a ToolPalette (Measure, Cursors, Math...): title and × in the header,
-// the items declared inside in a column (12 px gaps) that scrolls when taller than the panel. Esc
-// or × emit closeRequested(); the owner hides it.
+// Floating panel opened from a ToolPalette (Measure, Cursors, Math...): title and × in the
+// header, the items declared inside in a column (12 px gaps) that scrolls when taller than the
+// panel. Esc or × emit closeRequested(); the owner hides it. Place it over the display (it is a
+// plain Item: anchor or position it, set `height` or let it size to its content).
 //     ToolPanel { title: qsTr("Measurements"); visible: pane.tool === "measure"
 //                 onCloseRequested: pane.tool = ""; ... }
+// It takes the keyboard focus when it becomes visible (Esc closes it).
 FocusScope {
     id: panel
 
@@ -25,7 +27,7 @@ FocusScope {
     Accessible.role: Accessible.Dialog
     Accessible.name: title
 
-    // Takes keyboard focus when shown (not when created visible), so Esc closes it.
+    // Takes keyboard focus when it is shown (not when created visible), so Esc closes it.
     onVisibleChanged: {
         if (visible)
             forceActiveFocus()
@@ -36,6 +38,7 @@ FocusScope {
         event.accepted = true
     }
 
+    // One small shadow (Theme shadow tokens).
     Rectangle {
         id: shadowSource
         anchors.fill: frame

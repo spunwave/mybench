@@ -3,9 +3,15 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import MyBench.Framework
 
-// A flat disclosure group of an Inspector: a header (chevron, optional channel swatch, Title Case
-// title, the summary while collapsed, trailing controls) over a column of FormRows. No background
-// or border of its own; sections are separated by a hairline.
+// A flat disclosure group of an Inspector (docs/UI.md §13.2): a header (chevron, optional channel
+// swatch, Title Case title, the summary while collapsed, trailing controls) over a column of
+// FormRows. No background or border of its own; sections are separated by a hairline.
+//     Section {
+//         sectionId: "channel0"; title: qsTr("Channel 0"); swatchColor: Theme.signalCh0
+//         summary: "AI 0 · 1 V/div"
+//         trailing: Switch { checked: ctl.ch0Enabled; onToggled: ctl.ch0Enabled = checked }
+//         FormRow { label: qsTr("Source"); ComboBox { Layout.fillWidth: true } }
+//     }
 Item {
     id: root
 
@@ -24,6 +30,7 @@ Item {
     property alias trailing: tools.data
     readonly property bool hasSwatch: swatchColor.a > 0
 
+    // --- v1 names (aliases; `iconName`, `contentSpacing` and `padding` are ignored) ------------
     property alias accentColor: root.swatchColor
     property alias headerTools: tools.data
     readonly property bool hasAccent: hasSwatch
@@ -62,6 +69,7 @@ Item {
         NumberAnimation { id: heightAnimation; duration: Theme.durationNormal; easing.type: Theme.easing }
     }
 
+    // Header: the whole row toggles; trailing controls sit on top and take their own clicks.
     T.AbstractButton {
         id: header
         width: root.width
@@ -151,6 +159,7 @@ Item {
         visible: !root.collapsed || heightAnimation.running
     }
 
+    // Hairline under the section.
     Rectangle {
         anchors.bottom: parent.bottom
         width: parent.width

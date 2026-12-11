@@ -52,6 +52,7 @@ GalleryPage {
             border.color: Theme.separator
             radius: Theme.radiusPopup
 
+            // Display (placeholder) with the open tool panel floating over it.
             Rectangle {
                 id: display
                 x: 1
@@ -116,6 +117,7 @@ GalleryPage {
                 }
             }
 
+            // Measurement cards.
             Rectangle {
                 id: measurements
                 x: 1
@@ -143,6 +145,7 @@ GalleryPage {
                 }
             }
 
+            // Controls on the right.
             Rectangle {
                 id: controls
                 x: parent.width - width - 1

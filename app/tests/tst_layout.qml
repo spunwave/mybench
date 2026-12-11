@@ -4,7 +4,7 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.App
 
-// Adaptive layout: window widths → sidebar and inspector forms; a split compacts
+// Adaptive layout (docs/UI.md §8): window widths → sidebar and inspector forms; a split compacts
 // the sidebar when a pane would be under 600 px, and is suspended under Theme.splitMinWidth; the
 // --sidebar/--inspector overrides; the user's toggles per layout class.
 TestCase {

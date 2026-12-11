@@ -98,7 +98,7 @@ Item {
         }
 
         // A command handled in QML (commandTriggered) for a panel that is not loaded yet runs once
-        // the panel registers, exactly once.
+        // the panel registers, exactly once (it was lost with Qt.callLater before).
         function test_commandForAnUnloadedPanelRunsOnce() {
             const bb = InstrumentRegistry.controller("bb")
             PanelRegistry.unregister("bb")

@@ -2,10 +2,15 @@ pragma Singleton
 import QtQuick
 import MyBench.Framework
 
-// Design tokens: every color, size and duration of the UI comes from here; never hard-code them.
-// Colors derive from the effective palette: the system palette when its lightness matches the chosen
-// mode, otherwise a built-in light or dark reference palette. Displays follow the theme;
-// `alwaysDarkDisplays` keeps them dark in light mode.
+// MYBENCH design tokens (docs/UI.md §2–§4, contract §13.1). Every color, size and duration used by
+// the UI comes from here; never hard-code them.
+//
+// Colors derive from the *effective palette*: the system palette when its lightness matches the
+// chosen mode, otherwise a built-in light or dark reference palette (offscreen, CI, KDE schemes
+// that report no color scheme, a forced mode opposite to the desktop). Displays (plots, readouts)
+// follow the theme; `alwaysDarkDisplays` keeps them dark in light mode.
+//
+// The block of aliases at the end keeps older names working.
 QtObject {
     id: theme
 
@@ -18,18 +23,19 @@ QtObject {
     property bool animations: true
     // macOS unified title bar (the toolbar then sits beside the traffic lights).
     property bool unifiedTitleBar: false
-    // Screenshot and test mode, and Wayland (where Qt places native menus and popup windows wrongly
-    // or not at all): ComboBox lists, menus and context menus stay in-window popups (Popup.Item);
-    // otherwise menus are native and lists are popup windows.
+    // Screenshot and test mode (docs/UI.md §13.9), and Wayland (where Qt places native menus and
+    // popup windows wrongly or not at all): ComboBox lists, menus and context menus stay in-window
+    // popups (Popup.Item); otherwise menus are native and lists are popup windows.
     property bool inlinePopups: AppInfo.offscreen || AppInfo.screenshot || Qt.platform.pluginName === "offscreen"
                                 || Qt.platform.pluginName === "wayland"
-    // Standard controls are drawn by a platform style (macOS, FluentWinUI3, Fusion, KDE) rather
-    // than MyBench.Style (Preferences > Appearance > Controls, --style).
+    // Standard controls are drawn by a platform style (macOS, FluentWinUI3, Fusion, KDE) rather than
+    // MyBench.Style (Preferences > Appearance > Controls, --style). Custom parts (knobs, cards,
+    // picture buttons) then take their colors from the system palette, like the native controls.
     readonly property bool nativeControls: AppInfo.nativeControls
 
     // The platform palette (QPalette through SystemPalette). Overridable, so tests and
-    // `--system-palette` can play any platform. `platformProvided` is false where Qt reports no color
-    // scheme (offscreen, CI): the reference palettes are used there.
+    // `--system-palette` can play any platform. `platformProvided` is false where Qt reports no
+    // color scheme (offscreen, CI, some KDE schemes): the reference palettes are used there.
     property color systemWindow: sysPalette.window
     property color systemBase: sysPalette.base
     property color systemText: sysPalette.windowText
@@ -184,7 +190,7 @@ QtObject {
     readonly property int fontSizeTitle: fontSizeBase + 4             // DemiBold: the pane title
     readonly property int fontSizeReadoutM: fontSizeBase + 9          // DemiBold, tabular: a measurement value
     readonly property int fontSizeReadoutL: 2 * fontSizeBase
-    readonly property int fontSizeReadoutXL: Math.round(4.5 * fontSizeBase)
+    readonly property int fontSizeReadoutXL: Math.round(4.5 * fontSizeBase)   // Light
     readonly property var tabularFigures: ({ "tnum": 1 })
     property FontMetrics bodyMetrics: FontMetrics {
         font.family: theme.fontFamily
@@ -239,19 +245,19 @@ QtObject {
     readonly property int splitMinWidth: 900
     readonly property int paneMinWidth: 450
     readonly property int shortHeight: 600
-    // Instrument panels: the column of cards and knobs right of the display, its width below
-    // `instrumentCompactWidth` (pane width), and the floating tool panels.
+    // Instrument panels (docs/UI.md §13.8b): the column of cards and knobs right of the
+    // display, its width below `instrumentCompactWidth` (pane width), and the floating tool panels.
     readonly property int instrumentColumnWidth: 280
     readonly property int instrumentColumnCompactWidth: 256
     readonly property int instrumentCompactWidth: 1000
-    // Pane layout contract: the controls sit at the right when the display keeps this width /
-    // height ratio there (40 px hysteresis), else in a dock of fixed height.
+    // Pane layout contract (LAYOUT.md "Fixed sizes"): the controls sit at the right when the display
+    // keeps this width / height ratio there (40 px hysteresis), else in a dock of fixed height.
     readonly property real paneAspect: 1.2
     readonly property int paneAspectHysteresis: 40
-    // The height budget of a docked pane (InstrumentPanel), in this order: the header; the display,
-    // at least dockDisplayMinHeight and displayMinShare of what the header leaves; the dock,
-    // clamp(dockHeightRatio x what the header leaves, dockMinHeight, dockMaxHeight); the strip, one
-    // row (more only while the display keeps its share).
+    // The height budget of a docked pane (InstrumentPanel), in this order: the header; the display, at
+    // least dockDisplayMinHeight and displayMinShare of what the header leaves; the dock,
+    // clamp(dockHeightRatio x what the header leaves, dockMinHeight, dockMaxHeight); the strip, one row
+    // (more only while the display keeps its share). The display takes the rest.
     readonly property real dockHeightRatio: 0.35
     readonly property int dockMinHeight: 212
     readonly property int toolLaneDisplayMin: 240       // the display beside an open tool panel, when the pane allows
@@ -260,20 +266,21 @@ QtObject {
     readonly property int dockMaxHeight: 320
     readonly property int dockDisplayMinHeight: 200
     readonly property real displayMinShare: 0.47
-    readonly property real stripColumnShare: 0.3
+    readonly property real stripColumnShare: 0.3      // the measurement strip's share of the pane under the header, column layout
     readonly property int dockCardMinWidth: 248
     readonly property int dockTwoColumnsAt: 520       // pane width from which the dock has 2 columns of cards
     readonly property int dockThreeColumnsAt: 776
     readonly property int dockToolStripWidth: 40
-    // A card: 36 px header band, 12 px padding, 8 px between rows and cards.
+    // A card (LAYOUT.md section 5): 36 px header band, 12 px padding, 8 px between rows and cards.
     readonly property int cardHeaderHeight: 36
     readonly property int cardPadding: 12
     readonly property int cardMargin: 8
     readonly property int cardRowSpacing: 8
     // The dense form of the cards in a dock (side by side, short panes): one label column per card
     // (`denseLabelWidth`), then the knob (knobSizeHeader) and the field on one control-height row.
+    // Cards narrower than denseCardMinWidth keep the label above the field (a field must show
+    // "1.111 MHz" whole beside a 68 px label and a 32 px knob).
     readonly property int denseLabelWidth: 68
-    // Cards narrower than this keep the label above the field (a field must show "1.111 MHz" whole).
     readonly property int denseCardMinWidth: 280
     readonly property int knobRowHeight: 52
     readonly property int toolCellHeight: 52
@@ -283,8 +290,9 @@ QtObject {
     readonly property int measurementRowHeight: measurementCardHeight
     readonly property int toolPanelWidth: 300
 
+    // Adaptive layout class of a window width (docs/UI.md §8).
     // Columns of a grid of `count` buttons at least `minWidth` wide: the fewest rows the width
-    // allows, shared evenly over them (7 in 4 + 3, not 3 + 3 + 1).
+    // allows, the buttons shared evenly over them (7 in 4 + 3, not 3 + 3 + 1; 5 in 3 + 2).
     function balancedColumns(count: int, width: real, minWidth: real, spacing: real): int {
         if (count <= 0)
             return 1
@@ -304,7 +312,6 @@ QtObject {
         }
         return value
     }
-    // Adaptive layout class of a window width.
     function layoutClass(width: real): string {
         if (width >= 1280)
             return "wide"
@@ -320,10 +327,10 @@ QtObject {
     // shadowBlur, shadowBlur 1.0, shadowVerticalOffset = shadowOffsetY, shadowColor).
     readonly property int shadowBlur: 16
     readonly property int shadowOffsetY: 4
-    readonly property int durationFast: animations ? 120 : 0
-    readonly property int durationNormal: animations ? 200 : 0
+    readonly property int durationFast: animations ? 120 : 0      // state changes
+    readonly property int durationNormal: animations ? 200 : 0    // layout
     readonly property int easing: Easing.OutCubic
-    readonly property int toolTipDelay: 600
+    readonly property int toolTipDelay: 600                        // every tooltip
 
     // --- Aliases (names older code still uses) --------------------------------------------------
     readonly property color surface: window
@@ -365,7 +372,7 @@ QtObject {
             return sequence
         const parts = sequence.split("+")
         let key = parts.pop()
-        if (key === "" && parts.length > 0 && parts[parts.length - 1] === "") {
+        if (key === "" && parts.length > 0 && parts[parts.length - 1] === "") {   // "Ctrl++"
             parts.pop()
             key = "+"
         }
@@ -424,12 +431,12 @@ QtObject {
     function mix(a: color, b: color, t: real): color {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t)
     }
+    // Readable color on top of `c` (white or near-black).
     // A signal's colour as a quiet fill: the header of the card, measurement card or selector segment
-    // that belongs to that signal (never a whole card).
+    // that belongs to that signal (never a whole card, never a bar down an edge).
     function tint(c: color): color {
         return alpha(c, dark ? 0.20 : 0.14)
     }
-    // Readable color on top of `c` (white or near-black).
     function onColor(c: color): color {
         return contrast("#FFFFFF", c) >= contrast("#0B0B0D", c) ? "#FFFFFF" : "#0B0B0D"
     }

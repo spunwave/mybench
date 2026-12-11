@@ -1,4 +1,4 @@
-// Waveform Editor documents: library, rendering rules and .mbw files.
+// Waveform Editor documents: library, rendering rules and .mbw files (docs/instruments/gen.md 4.3).
 #include "genwaveform.h"
 
 #include <QTest>
@@ -161,7 +161,7 @@ private slots:
 
     void libraryFidelity()
     {
-        // Defaults match ELVISmx.
+        // Defaults verified in the ELVISmx UI (gen.md 4.3.4; audit editor #4).
         auto def = [](LibraryFunction f, const char* key) { return Component::library(f).param(key, -999); };
         QCOMPARE(def(LibraryFunction::GaussianNoise, "level"), 1.0);
         for (LibraryFunction f : {LibraryFunction::LinearSweep, LibraryFunction::LogSweep, LibraryFunction::Multitone}) {
@@ -184,7 +184,7 @@ private slots:
 
         const double rate = 1000;
         auto one = [&](Component c) { return render(oneSegment(1.0, rate, {c})).samples; };
-        // Rising / Falling Exp: 0 -> A steep at the end / A -> 0 steep at the start.
+        // Rising / Falling Exp (audit editor #5): 0 -> A steep at the end / A -> 0 steep at the start.
         const double e5 = std::exp(5.0);
         auto rising = one(Component::library(LibraryFunction::RisingExponential));
         QVERIFY(std::abs(rising[0]) < 1e-12);
@@ -194,29 +194,29 @@ private slots:
         QVERIFY(std::abs(falling[0] - 1.0) < 1e-12);
         QVERIFY(std::abs(falling[500] - (std::exp(-2.5) - std::exp(-5.0)) / (1 - std::exp(-5.0))) < 1e-12);
         QVERIFY(falling[999] < 0.01);
-        // Circle: one arch per period from -A to +A.
+        // Circle (audit editor #6): one arch per period from -A to +A.
         auto circle = one(Component::library(LibraryFunction::Circle));
         QVERIFY(std::abs(circle[0] + 1.0) < 1e-12);
         QVERIFY(std::abs(circle[500] - 1.0) < 1e-12);
         QVERIFY(std::abs(circle[250] - (2 * std::sqrt(0.75) - 1)) < 1e-12);
         QVERIFY(std::abs(circle[750] - (2 * std::sqrt(0.75) - 1)) < 1e-12);
-        // Sin x/x: main lobe centred, zeros every 1/(2f).
+        // Sin x/x (audit editor #7): main lobe centred, zeros every 1/(2f).
         auto sinc = one(Component::library(LibraryFunction::Sinc));
         QVERIFY(std::abs(sinc[500] - 1.0) < 1e-12);
         QVERIFY(std::abs(sinc[0]) < 1e-12);
         QVERIFY(std::abs(sinc[250] - 2 / std::numbers::pi) < 1e-12);
-        // Seed 0: a new random sequence at every render.
+        // Seed 0: a new random sequence at every render (audit editor #10).
         Component noise = Component::library(LibraryFunction::UniformNoise);
         noise.seed = 0;
         QVERIFY(one(noise) != one(noise));
-        // .mbw written with the id `triangleNoise`.
+        // .mbw written with the spec's id `triangleNoise` (audit editor #23).
         QCOMPARE(functionFromId(u"triangleNoise"_s), std::optional<LibraryFunction>(LibraryFunction::TriangularNoise));
         QCOMPARE(functionFromId(u"triangularNoise"_s), std::optional<LibraryFunction>(LibraryFunction::TriangularNoise));
     }
 
     void pulsePercentagesSumTo100()
     {
-        // Delay + Rise + Hold + Fall <= 100: the edited value gives way.
+        // Delay + Rise + Hold + Fall <= 100 (audit editor #9): the edited value gives way.
         Component c = Component::library(LibraryFunction::Trapezoid);
         QCOMPARE(coercePercentParam(c, "hold", 90), 40.0);
         QCOMPARE(coercePercentParam(c, "hold", 30), 30.0);
@@ -394,7 +394,7 @@ private slots:
         QCOMPARE(error, QStringLiteral("not a mybench waveform"));
         QVERIFY(!parse("{\"format\":\"mybench-waveform\",\"version\":2}", &error));
         QVERIFY(error.contains(u"newer mybench"));
-        // Top-level parameters (hand-written style) are accepted.
+        // Top-level parameters (spec example style) are accepted.
         const auto spec = parse(R"({"format":"mybench-waveform","version":1,"sampleRate":1000,"segments":[{"duration":1,
             "components":[{"type":"library","op":"+","function":"sine","amplitude":2,"offset":0,"frequency":5,"phase":0,"params":{}}]}]})");
         QVERIFY(spec);

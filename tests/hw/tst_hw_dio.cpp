@@ -30,7 +30,7 @@ private slots:
         if (m_dio && !m_dio->isIdle())
             hw::stopAndWait(*m_dio);
         m_dio.reset();
-        mybench::DeviceHub::instance()->device()->dioSetDirection(0xff, false);
+        hw::releaseDioLines();
     }
 
     void allOutputsReadBack()

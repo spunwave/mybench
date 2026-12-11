@@ -38,7 +38,7 @@ class PlotAxis : public QObject
     Q_PROPERTY(bool minorGridVisible READ minorGridVisible WRITE setMinorGridVisible NOTIFY appearanceChanged FINAL)
     Q_PROPERTY(bool inverted READ inverted WRITE setInverted NOTIFY appearanceChanged FINAL)
     // Log axes: Auto labels 1-2-5 of each decade when there is room; Decades labels only the
-    // decades (10, 100, 1k...) with unlabeled minor lines at 2..9.
+    // decades (10, 100, 1k...) with unlabeled minor lines at 2..9 (ELVISmx Bode).
     Q_PROPERTY(LogLabels logLabels READ logLabels WRITE setLogLabels NOTIFY appearanceChanged FINAL)
     Q_PROPERTY(LabelFormat labelFormat READ labelFormat WRITE setLabelFormat NOTIFY appearanceChanged FINAL)
     Q_PROPERTY(int decimals READ decimals WRITE setDecimals NOTIFY appearanceChanged FINAL)

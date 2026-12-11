@@ -1,4 +1,5 @@
-// Tests of the framework hooks for instruments: panel close / session reset / safe state, stale worker results, restart clearing, Single
+// Tests of the framework hooks for instruments (instruments/README.md "Framework hooks"):
+// panel close / session reset / safe state, stale worker results, restart clearing, Single
 // enable, user-input validation, device capabilities, presets and open requests, palette
 // commands and instrument-specific export writers. Simulated myDAQ, no window.
 #include <mybench/framework.h>
@@ -222,7 +223,7 @@ private slots:
         OutputInstrument* c = out();
         c->runOnce();
         QTRY_COMPARE(c->state(), InstrumentController::Idle);
-        QVERIFY(c->holdsOutputs());   // a Single leaves the lines driven 
+        QVERIFY(c->holdsOutputs());   // a Single leaves the lines driven (like ELVISmx)
         const int before = c->safeStateCount;
         c->stop();
         QCOMPARE(c->safeStateCount, before + 1);
@@ -326,7 +327,7 @@ private slots:
         QCOMPARE(c->inputWarning(), u"Line 3 is used by the counter"_s);
     }
 
-    void deviceErrorDetailsInTheEventLog()   // code name + backend text
+    void deviceErrorDetailsInTheEventLog()   // audit row 26: code name + backend text
     {
         OutputInstrument* c = out();
         c->deviceFailure = true;
@@ -444,7 +445,7 @@ private slots:
         QVERIFY(InstrumentRegistry::instance()->unsavedDocuments().isEmpty());
     }
 
-    // --- View state in sessions (collapsed inspector sections) ----------------------------------
+    // --- View state in sessions (audit row 18: collapsed inspector sections) -------------------
 
     void viewStateRoundTrip()
     {
@@ -464,7 +465,7 @@ private slots:
         QVERIFY(sessions->viewValue(u"collapsed/out/Timebase"_s).toBool());
     }
 
-    // --- Key value, registry and view-state hooks ------------------------------------------------
+    // --- UI v2 hooks (docs/UI.md §13.7, audit U11) -----------------------------------------------
 
     // keyValueChanged is coalesced to <= 4 Hz: the first change at once, a burst gives one more
     // notification later, and the last value always arrives.
@@ -517,7 +518,7 @@ private slots:
         const InstrumentDescriptor* fake = registry->descriptor(u"fake"_s);
         QVERIFY(fake);
         QCOMPARE(fake->group, u"generate"_s);
-        QCOMPARE(fake->panelUrl(), QUrl(u"qrc:/qt/qml/Test/Fake/FakePanel.qml"_s));
+        QCOMPARE(fake->panelUrl(), QUrl(u"qrc:/qt/qml/Test/Fake/FakePanel.qml"_s));   // naming rule unchanged
         QCOMPARE(fake->viewUrl(u"fake/editor"_s), QUrl(u"qrc:/qt/qml/Test/Fake/FakeEditorPanel.qml"_s));
         QCOMPARE(fake->viewUrl(u"fake/nothing"_s), QUrl());
 
@@ -547,9 +548,9 @@ private slots:
         QVERIFY(registry->data(outRow, InstrumentRegistry::ViewsRole).toList().isEmpty());
     }
 
-    // Collapsed sections used to be keyed "collapsed/<instrument>/<translated title>"; they are now
-    // "section/<paneId>/<sectionId>". Old keys are pruned once, from a session saved before the
-    // change, never from a current one.
+    // Collapsed sections were keyed "collapsed/<instrument>/<translated title>" (v1); UI v2 keys
+    // them "section/<paneId>/<sectionId>". Old keys are pruned once: from a session saved before
+    // v2 on load, never from a v2 session.
     void legacySectionKeysPruned()
     {
         QVariantMap state{{u"collapsed/scope/Trigger"_s, true}, {u"section/scope/trigger"_s, true},
@@ -570,13 +571,13 @@ private slots:
         QJsonObject v2 = sessions->toJson();
         v2.insert(u"view"_s, QJsonObject{{u"collapsed/scope/Trigger"_s, true}});
         QVERIFY(sessions->fromJson(v2));
-        QVERIFY(sessions->viewValue(u"collapsed/scope/Trigger"_s).toBool());   // current session: kept
+        QVERIFY(sessions->viewValue(u"collapsed/scope/Trigger"_s).toBool());   // v2 session: kept
         sessions->newSession();
     }
 
-    // --- Print options -------------------------------------------------------------------------
+    // --- Print options (audit row 11) ---------------------------------------------------------
 
-    void lastFolderPerFileType()   // last directories per file type
+    void lastFolderPerFileType()   // audit row 16: last directories per file type
     {
         DataExport* exporter = DataExport::instance();
         QDir(m_settingsDir.path()).mkpath(u"csvdir"_s);

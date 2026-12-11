@@ -5,9 +5,9 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import MyBench.Controls
 
-// Edit > Settings… of the Waveform Editor: plot, selection, grid, cursor and plot-area colors
-// (transparent = follow the theme), Max Points, Animate Graphs, Show Cursors. Saved as user
-// preferences; OK applies, Cancel reverts.
+// Edit > Settings… of the Waveform Editor (ELVISmx "Waveform Editor Settings", gen.md 4.3.8):
+// plot, selection, grid, cursor and plot-area colors (transparent = follow the light/dark theme), Max
+// Points, Animate Graphs, Show Cursors. Saved as user preferences; OK applies, Cancel reverts.
 Dialog {
     id: root
 

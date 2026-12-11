@@ -2,15 +2,22 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
-// The measurement strip of a display: rows of measurements × channel columns. "+" lists the
-// `available` measurements (checked = shown; picking one adds or removes it); a row's context menu
-// copies or removes it.
+// The measurement strip of a display (docs/UI.md §7, §13.8): rows of measurements × channel columns.
+// "+" lists the `available` measurements (checked = shown; picking one adds or removes it); a row's
+// context menu copies or removes it. `collapsed` shows only `summaryText` on one line (short windows).
+//     MeasurementTable {
+//         columns: [{ title: "CH0", color: Theme.signalCh0 }, { title: "CH1", color: Theme.signalCh1 }]
+//         rows: [{ id: "rms", title: "RMS", values: ["0.707 V", "—"] }]
+//         available: [{ id: "rms", title: "RMS" }, { id: "freq", title: "Frequency" }]
+//         onAddRequested: id => ctl.addMeasurement(id)
+//         onRemoveRequested: id => ctl.removeMeasurement(id)
+//     }
 Item {
     id: root
 
-    property var columns: []
+    property var columns: []          // [{ title, color }]
     property var rows: []             // [{ id, title, values: [string] }]
-    property var available: []
+    property var available: []        // [{ id, title }]
     property string summaryText       // one-line summary when collapsed ("" = from the first rows)
     property bool collapsed: false
     property int maxVisibleRows: 5
@@ -87,6 +94,7 @@ Item {
 
     Menu {
         id: addMenu
+        // Instantiator + insertItem: the documented way to fill a (possibly native) menu.
         Instantiator {
             model: root.available
             delegate: MenuItem {

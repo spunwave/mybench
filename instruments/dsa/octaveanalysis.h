@@ -1,13 +1,14 @@
-// Third-octave analysis for the Spectrum Analyzer's "1/3 Octave" mode (the ELVISmx "Octave
-// Analyzer").
+// Third-octave analysis for the Spectrum Analyzer's "1/3 Octave" mode (the ELVISmx featured
+// application "Octave Analyzer", docs/instruments/dsa.md).
 //
 // Base-10 third-octave bands (IEC 61260): exact centres fm = 1000 · 10^(n/10) Hz, edges
-// fm · 10^(∓1/20), nominal labels 20 Hz … 20 kHz (31 bands). Each band is a 6th-order Butterworth
-// band-pass (3rd-order low-pass prototype transformed to a band-pass, bilinear transform with
-// prewarped edges, three biquads, normalized to 0 dB at the centre). The squared output of every
-// band goes through an exponential averager (sound level meter time weighting: Slow 1 s, Fast
-// 125 ms, Impulse 35 ms rise / 1.5 s decay, or a custom time constant). Frequency weightings A/B/C
-// (IEC 61672-1) are applied to the band powers at the band centres.
+// fm · 10^(∓1/20), nominal labels 20 Hz … 20 kHz (the 31 ISO bands of ELVISmx). Each band is a 6th-order Butterworth band-pass
+// (3rd-order low-pass prototype transformed to a band-pass, bilinear transform with prewarped
+// edges, three biquads with their zeros at z = ±1, normalized to 0 dB at the centre, double
+// precision). The squared output of every band goes through an exponential averager (sound level
+// meter time weighting: Slow 1 s, Fast 125 ms, Impulse 35 ms rise / 1.5 s decay, or a custom
+// time constant). Frequency weightings A/B/C (IEC 61672-1) are applied to the band powers at the
+// band centres, as the ELVISmx application does.
 #pragma once
 
 #include <QString>

@@ -1,5 +1,5 @@
-# One QML module per instrument. Build a subset with -DMYBENCH_INSTRUMENTS="scope;dmm";
-# the app registers whatever is built.
+# One QML module per instrument. Build a subset with -DMYBENCH_INSTRUMENTS="scope;dmm"
+# (useful while other instruments are mid-change); the app registers whatever is built.
 set(MYBENCH_INSTRUMENTS "all" CACHE STRING "Instruments to build (all, or a ;-list of ids)")
 
 file(GLOB _children LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)

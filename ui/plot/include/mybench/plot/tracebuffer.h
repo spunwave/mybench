@@ -14,15 +14,18 @@
 //   explicit: x[i], y[i]           setXY() replaces, append() records (trends, Bode, XY mode)
 // Explicit x should be non-decreasing; unsorted data (XY mode) is detected and drawn as a path.
 //
-// Recording: appendSamples()/append() add in amortized O(1), so a buffer can hold hours of
-// samples. With maximumCount > 0 the oldest samples are dropped (rolling window).
+// Recording: appendSamples()/append() add to the end in amortized O(1) without copying earlier
+// data, so a buffer can hold hours of samples (10^8+; 8 bytes per sample, +8 with explicit x).
+// With maximumCount > 0 the oldest samples are dropped (rolling window), else it grows.
 //
-// Storage is chunked (65536 samples) with a min/max pyramid per chunk (16x reduction per level),
-// so the min/max of any index range costs O(log n) and a plot renders any zoom level in
-// O(pixels).
+// Storage is chunked (65536 samples) with a min/max pyramid per chunk (levels of 16x
+// reduction, updated incrementally on append), so the min/max of any index range costs
+// O(log16 n) and a plot renders any zoom level in O(pixels), independent of the length.
 //
-// Every change increments version(); readers take an immutable snapshot() (appends never modify
-// samples a snapshot can see). changed() is emitted on the buffer's own thread, coalesced.
+// Every change increments version(); readers take an immutable snapshot() (lock held only to
+// copy the chunk list; appends never modify samples a snapshot can see). changed() is emitted on
+// the buffer's own thread, coalesced: many updates from a worker between two GUI event-loop
+// iterations produce one signal.
 #pragma once
 
 #include <QList>

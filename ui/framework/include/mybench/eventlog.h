@@ -1,8 +1,8 @@
 // EventLog: the application's event/error log (status bar warning/error counter, log popup).
 //
 // Everything the user was notified about, device events and instrument errors, newest first,
-// bounded (1000 entries). Also mirrored to the Qt message log. An entry may carry technical
-// `details` (error code name + backend text).
+// bounded (1000 entries). Also mirrored to the Qt message log (qInfo/qWarning). An entry may
+// carry technical `details` (app.md 9.3: error code name + backend text, errorDetails()).
 #pragma once
 
 #include <QAbstractListModel>
@@ -30,7 +30,7 @@ class EventLog : public QAbstractListModel
     Q_PROPERTY(int unreadErrorCount READ unreadErrorCount NOTIFY countChanged)  // since markRead()
     Q_PROPERTY(int warningCount READ warningCount NOTIFY countChanged)      // warnings in the log
     Q_PROPERTY(int unreadWarningCount READ unreadWarningCount NOTIFY countChanged)
-    // Unread warnings + errors (the status bar counter).
+    // Unread warnings + errors (the status bar counter, app.md 2.6).
     Q_PROPERTY(int unreadIssueCount READ unreadIssueCount NOTIFY countChanged)
 
 public:

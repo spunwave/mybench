@@ -5,9 +5,12 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// The oscilloscope display: the 10 × 10 division YT graph or the XY graph, the scale legend, and the
-// FFT spectrum below it. Markers on the graph edges are draggable (zero, trigger level, horizontal
-// position); the wheel steps Time/div, Shift + wheel the Scale of the nearest channel.
+// The Oscilloscope's display: the 10 × 10 division graph (YT) or the XY graph, the read-only scale
+// legend of the shown traces under it, and the spectrum view of the FFT section below when it is
+// on. Direct manipulation (scope.md design notes): drag a channel's zero marker (left edge) for its
+// position, the trigger level marker (right edge) and the horizontal position marker (top edge);
+// the wheel over the graph steps Time/div, Shift + wheel the Scale of the nearest channel. Plot
+// tools, cursors toggle and the context menu come from BenchPlot.
 Item {
     id: root
 

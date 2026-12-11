@@ -77,7 +77,7 @@ private:
     qint64 m_lastSync = 0;   // ms since epoch
 };
 
-// ELVISmx-compatible cell formats: the time of a sample as `M/d/yyyy  HH:mm:ss.ffffff`
+// ELVISmx-compatible cell formats (log.md 8.2): the time of a sample as `M/d/yyyy  HH:mm:ss.ffffff`
 // (two spaces; local time from the epoch microseconds) and a value as `d.dddddd E+n` with an
 // unpadded exponent (`5.174413E+0`, `-1.220740E-2`).
 QString elvismxTime(qint64 epochMicroseconds);
@@ -110,7 +110,7 @@ struct DmmFunctionInfo {
 };
 const std::vector<DmmFunctionInfo>& dmmFunctions();   // DC V, AC V, DC A, AC A, Resistance
 
-// Software autoranging as the DMM instrument: the first reading of a run is taken on
+// Software autoranging as the DMM instrument (dmm.md 4.2): the first reading of a run is taken on
 // the largest range (`ranges.size() - 1`), then every next range is chosen directly from
 // |value|: the smallest range whose 2000-count limit (0.9995 x its maximum) the value does not
 // reach. An overload that would keep the same range moves one range up.

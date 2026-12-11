@@ -1,11 +1,8 @@
 #include "mydaq/device_manager.h"
 
-#include "sim/sim_provider.h"
-#ifdef MYDAQ_HAVE_USB
-#include "usb/usb_provider.h"
-#endif
+#include "lmb/lmb_provider.h"
 #ifdef MYDAQ_WINDOWS_LEASE
-#include "usb/windows_lease.h"
+#include "lmb/windows_lease.h"
 #endif
 
 #include <QCoreApplication>
@@ -20,8 +17,9 @@ namespace mydaq {
 
 namespace {
 
-// Hot-plug polling, 2x/s. Cheap: the USB provider's scan() only returns the list its own
-// background thread keeps, and the simulator's scan is a flag check.
+// Hot-plug polling, 2x/s like ELVISmx (ui-inventory.md). Cheap: the libmybench provider's scan()
+// only returns the list its own background thread keeps (the mydaq family's enumeration, which
+// opens no device), and a simulator's state is a flag check.
 constexpr int kRescanIntervalMs = 500;
 
 // MYBENCH_FAKE_UNAVAILABLE=driver|permission|busy|error: pretends a myDAQ is attached but cannot
@@ -76,9 +74,8 @@ void DeviceManager::Private::ensureTimer(DeviceManager* manager)
 
 DeviceManager::DeviceManager() : d(std::make_unique<Private>())
 {
-#ifdef MYDAQ_HAVE_USB
-    d->providers.push_back(makeUsbProvider());
-#endif
+    // Every myDAQ, real or simulated, comes from the mybench-ni plugin through libmybench.
+    d->providers.push_back(makeLmbProvider());
 #ifdef MYDAQ_WINDOWS_LEASE
     // Windows: myDAQs on NI's driver or without one are borrowed through the mybench-usb service.
     if (qEnvironmentVariableIntValue("MYBENCH_NO_USB") == 0)
@@ -94,8 +91,6 @@ DeviceManager::DeviceManager() : d(std::make_unique<Private>())
                                                             : UnavailableKind::Other;
         d->providers.push_back(std::make_unique<FakeUnavailableProvider>(kind));
     }
-    if (qEnvironmentVariableIntValue("MYBENCH_NO_SIM") == 0)
-        d->providers.push_back(makeSimProvider());
 }
 
 DeviceManager& DeviceManager::instance()
@@ -180,7 +175,7 @@ UnavailableKind classifyOpenError(DeviceError::Code code, Os os)
     case DeviceError::ResourceBusy:
         return UnavailableKind::Busy;
     case DeviceError::AccessDenied:
-        // The driver already turns ACCESS on claim into BUSY; what is left is the open itself.
+        // libmybench already turns ACCESS on claim into BUSY; what is left is the open itself.
         if (os == Os::Linux)
             return UnavailableKind::Permission;
         return os == Os::Windows ? UnavailableKind::Driver : UnavailableKind::Busy;

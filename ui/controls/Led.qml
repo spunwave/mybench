@@ -1,6 +1,6 @@
 import QtQuick
 
-// Deprecated (use StatusIndicator): a flat state dot with an optional label; no glow.
+// v1 compatibility (use StatusIndicator): a flat state dot with an optional label; no glow.
 //     Led { on: controller.timedOut; color: Theme.caution; text: qsTr("Timeout") }
 Item {
     id: root
@@ -11,7 +11,7 @@ Item {
     property string text
     property color textColor: on ? Theme.text : Theme.textTertiary
     property int fontSize: Theme.fontSizeSmall
-    property bool glow: false
+    property bool glow: false           // v1, ignored
     property bool labelFirst: false
 
     implicitWidth: row.implicitWidth

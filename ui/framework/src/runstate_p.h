@@ -28,7 +28,8 @@ struct RunState {
     mydaq::DevicePtr device;
     std::stop_source stopSource;
     std::atomic<bool> continuous{true};
-    std::atomic<qint64> samples{0};
+    std::atomic<qint64> samples{0};        // since the last throughput tick
+    std::atomic<qint64> totalSamples{0};   // since the run started
     // Results of this run are stale (restart(), discardPendingResults(), shutdown): undelivered
     // post()/publish() callbacks are dropped.
     std::atomic<bool> discarded{false};

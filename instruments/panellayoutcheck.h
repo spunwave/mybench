@@ -1,6 +1,6 @@
-// Geometric checks of an instrument pane for the QML tests: the seven target windows, the
-// display's size, the aspect rule's choice (column or dock), knobs in every row, no clipped value,
-// no sideways scrolling, and a display that no card or setting can resize.
+// Geometric checks of an instrument pane for the QML tests (LAYOUT.md sections 2 and 3): the seven
+// target windows, the display's size, the aspect rule's choice (column or dock), knobs in every row,
+// no clipped value, no sideways scrolling, and a display that no card or setting can resize.
 //
 //     using namespace mybench::testing;
 //     for (const TargetPane& t : targetPanes()) {
@@ -33,10 +33,11 @@ struct TargetPane {
 
 inline QList<TargetPane> targetPanes()
 {
-    // Column 280 / 256 (pane under 1000 px). Docked height budget: the header's rows, the display
-    // (at least 200 px and 45 % of what the header leaves), the dock clamp(0.35 x (pane - header),
-    // 212, 320), the strip one row (two at most); the display takes the rest. Sizes are the
-    // smallest the layout must give, checked down to 90 %.
+    // Column 280 / 256 (pane under 1000 px). Docked height budget (LAYOUT.md "Fixed sizes"): the header's
+    // rows, then the display (at least 200 px and 45 % of what the header leaves), the dock
+    // clamp(0.35 x (pane - header), 212, 320), the strip one row (a second one, two at most, when that makes
+    // every card visible and the display keeps 200 px and 45 % of what the header leaves); the display takes the rest. Sizes are
+    // the smallest the layout must give (the table of LAYOUT.md section 2), checked down to 90 %.
     return {
         { QStringLiteral("single-1440"), QSize(1280, 824), false, QSizeF(1000, 700) },
         { QStringLiteral("single-1280"), QSize(1120, 724), false, QSizeF(840, 580) },
@@ -109,7 +110,7 @@ inline QString checkPane(QQuickItem* root, const TargetPane& t)
     detail::walk(root, [&](QQuickItem* item) {
         if (!error.isEmpty() || !item->isVisible())
             return;
-        if (detail::isA(item, "KnobField") && item->property("form").toBool()) {   // the rows of cards
+        if (detail::isA(item, "KnobField") && item->property("form").toBool()) {   // the rows of cards (the header's fields are the header agent's)
             auto* knob = item->property("knob").value<QQuickItem*>();
             if (!item->property("knobShown").toBool() || !knob || !knob->isVisible() || knob->width() < 20)
                 error = QStringLiteral("no knob in the row of \"%1\" (%2 px wide)")
@@ -130,7 +131,7 @@ inline QString checkPane(QQuickItem* root, const TargetPane& t)
                 });
             }
         }
-        // The measurement strip has its own check; leave its Flickable out here.
+        // The measurement strip is the strip agent's (its own check); leave its Flickable out here.
         bool inStrip = false;
         for (QQuickItem* p = item->parentItem(); p && !inStrip; p = p->parentItem())
             inStrip = detail::isA(p, "ScopeMeasurementCards") || detail::isA(p, "MeasurementStrip")

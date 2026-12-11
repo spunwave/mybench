@@ -2,9 +2,9 @@ import QtQuick
 import QtTest
 import MyBench.Controls
 
-// Theme: effective palette (system palette when it matches the mode, otherwise the reference
-// palettes), forced modes, displays following the theme, and readable contrast on the reference
-// palettes and on played platform palettes (Breeze, macOS), light and dark.
+// Theme v2 (docs/UI.md §2): effective palette (system palette when it matches the mode, otherwise
+// the reference palettes), forced modes, displays following the theme, and readable contrast on
+// the reference palettes and on played platform palettes (Breeze, macOS), light and dark.
 TestCase {
     id: test
     name: "ThemeContrast"
@@ -62,7 +62,7 @@ TestCase {
         return Math.hypot(la[0] - lb[0], la[1] - lb[1], la[2] - lb[2])
     }
 
-    // The contrast rules for the current effective palette.
+    // The contrast rules of docs/UI.md §2 for the current effective palette.
     function checkChrome(label: string) {
         for (const surface of [Theme.window, Theme.base]) {
             verify(ratio(Theme.text, surface) >= 7, label + ": text " + ratio(Theme.text, surface).toFixed(2))
@@ -77,7 +77,9 @@ TestCase {
         verify(ratio(Theme.separator, Theme.base) >= 1.2, label + ": separator on base")
         verify(ratio(Theme.controlBorder, Theme.base) >= 1.5, label + ": control border")
         verify(ratio(Theme.selectionText, Theme.selection) >= 4.5, label + ": selection text")
+        // The sidebar is a distinct but close shade of the window.
         verify(!Qt.colorEqual(Theme.sidebar, Theme.window), label + ": sidebar")
+        // Display text and axis labels on the display.
         verify(ratio(Theme.displayText, Theme.display) >= 7, label + ": display text")
         verify(ratio(Theme.displayTextSecondary, Theme.display) >= 4.5, label + ": display text secondary")
         verify(ratio(Theme.plotGridMajor, Theme.display) > ratio(Theme.plotGridMinor, Theme.display), label + ": grid")
@@ -91,6 +93,7 @@ TestCase {
                 verify(distance(signals[i], signals[j]) >= 25, label + ": signals " + i + "/" + j + " too close")
         }
         verify(ratio(Theme.signalCursor, Theme.display) >= 4.5, label + ": cursor")
+        // The two cursors of a pair are told apart by color, and from every trace.
         const cursors = [Theme.cursor1, Theme.cursor2]
         verify(distance(cursors[0], cursors[1]) >= 25, label + ": cursor1/cursor2 too close")
         for (let c = 0; c < cursors.length; ++c) {
@@ -109,6 +112,7 @@ TestCase {
         verify(!Theme.followSystem)
         checkChrome("reference " + data.tag)
         checkSignals("reference " + data.tag)
+        // Light displays are the base color; dark ones are darker than the base.
         if (data.dark)
             verify(Theme.luminance(Theme.display) < Theme.luminance(Theme.base))
         else
@@ -158,6 +162,7 @@ TestCase {
         verify(!Theme.dark)
         verify(Theme.luminance(Theme.window) > 0.6)
         checkChrome("breeze-dark forced light")
+        // The user's accent color is kept, made readable.
         verify(ratio(Theme.accent, Theme.window) >= 3)
     }
 
@@ -173,7 +178,7 @@ TestCase {
     }
 
     function test_systemModeFollowsPalette() {
-        play(test.palettes[3])
+        play(test.palettes[3])                   // macOS dark
         Theme.mode = "system"
         if (Application.styleHints.colorScheme === Qt.Unknown)
             verify(Theme.dark)                   // no reported scheme: the palette's lightness decides
@@ -189,7 +194,7 @@ TestCase {
         reference(true)
         verify(Theme.displayDark)
         compare(Theme.signalCh0, Qt.color("#4CC38A"))
-        compare(Theme.ch0, Theme.signalCh0)
+        compare(Theme.ch0, Theme.signalCh0)                   // alias
     }
 
     function test_signalColorNames() {
@@ -214,7 +219,7 @@ TestCase {
         reference(true)
         compare(Theme.positive, Qt.color("#3FB950"))
         compare(Theme.negative, Qt.color("#F85149"))
-        compare(Theme.danger, Theme.negative)
+        compare(Theme.danger, Theme.negative)                 // alias
         reference(false)
         compare(Theme.positive, Qt.color("#1A7F37"))
         compare(Theme.caution, Qt.color("#9A6700"))
@@ -229,7 +234,7 @@ TestCase {
         compare(Theme.fontSizeCaption, Math.max(10, Theme.fontSizeBase - 2))
         compare(Theme.fontSizeHeading, Theme.fontSizeBase + 1)
         compare(Theme.fontSizeReadoutL, 2 * Theme.fontSizeBase)
-        compare(Theme.fontSizeS, Theme.fontSizeCaption)
+        compare(Theme.fontSizeS, Theme.fontSizeCaption)       // alias
         compare(Theme.radiusM, Theme.radiusControl)
         compare(Theme.radiusL, Theme.radiusPopup)
     }

@@ -1274,8 +1274,8 @@ private slots:
         QCOMPARE(copy.toJson(), style->toJson());
     }
 
-    // QML subclasses of PlotTrace may declare their own `traceStyle` and `interpolation`
-    // properties: the PlotTrace properties must not clash with them.
+    // QML subclasses of PlotTrace (instruments/scope/ScopeTrace.qml) declare their own `traceStyle`
+    // and `interpolation` properties: the new PlotTrace properties must not clash with them.
     void traceSubclassPropertyNames()
     {
         QQmlEngine engine;
@@ -1391,7 +1391,7 @@ private slots:
         f.release();
     }
 
-    // Decade-only labels on log axes (minors 2..9 unlabeled).
+    // par1 bode #7: decade-only labels on log axes (minors 2..9 unlabeled).
     void logDecadeLabels()
     {
         PlotAxis axis;
@@ -1407,7 +1407,7 @@ private slots:
         QVERIFY(std::is_sorted(ticks.minor.begin(), ticks.minor.end()));
     }
 
-    // A cursor without its line (chip and drag stay) and a line width.
+    // par1 scope #4: a cursor without its line (chip and drag stay) and a line width.
     void cursorLineOptions()
     {
         PlotFixture f;
@@ -1443,7 +1443,7 @@ private slots:
     }
 
     // Two vertical cursors draw a Δ chip at the bottom between them; cursorDeltaVisible: false
-    // (an instrument that shows Δt elsewhere) leaves that area empty.
+    // (the Oscilloscope shows Δt in its cursor card) leaves that area empty.
     void cursorDeltaChipSwitch()
     {
         PlotFixture f;

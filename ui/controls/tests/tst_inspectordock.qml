@@ -4,9 +4,9 @@ import QtTest
 import MyBench.Framework
 import MyBench.Controls
 
-// InspectorDock: the dock claims the focused panel's one Inspector item and hands it back; focus A
-// → B → A restores A's parent and scroll position. Without any dock, a panel docks its inspector on
-// its own right side (fallback).
+// InspectorDock (docs/UI.md §13.4, audit U9): the dock claims the focused panel's one Inspector
+// item and hands it back; focus A → B → A restores A's parent and scroll position. Without any
+// dock, a panel docks its inspector on its own right side (fallback).
 Item {
     id: root
     width: 1400
@@ -73,6 +73,7 @@ Item {
             compare(dock.claimedPanel, a)
             compare(dock.instrumentTitle, a.paneTitle)
             wait(50)
+            // While a dock exists, no panel docks its inspector itself (an unfocused pane shows none).
             verify(!a.localInspector && !a.inspectorDocked)
             verify(!b.inspectorClaimed && !b.localInspector && !b.inspectorDocked)
 
@@ -81,7 +82,7 @@ Item {
             inspectorA.contentY = 400
             wait(50)
 
-            dock.panel = b
+            dock.panel = b                                      // focus B
             compare(inspectorA.parent.objectName, "localInspectorSlot")
             verify(!a.inspectorClaimed)
             verify(b.inspectorClaimed)
@@ -141,6 +142,7 @@ Item {
             dock.showHelp("app")
             compare(dock.page, "help")
             compare(dock.effectiveHelpTopic, "app")
+            // One title row: the topic switcher replaces the instrument name, no second row.
             const topics = findChild(dock, "dockHelpTopics")
             verify(topics.visible)
             verify(!findChild(dock, "dockHelpBack").visible)

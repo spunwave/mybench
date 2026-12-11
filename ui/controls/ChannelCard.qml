@@ -5,8 +5,10 @@ import QtQuick.Layouts
 
 // A flat section of an instrument's control column: a header row (8 px swatch in the channel
 // colour, name, optional secondary subtitle, the on/off switch at the right edge), then the items
-// declared inside as form rows on an 8 px padding (KnobFields, selectors, fields). Unchecked, the
-// body stays (dimmed, still usable); `collapseWhenOff: true` folds it. Controlled: bind `checked`, apply toggled().
+// declared inside as form rows on an 8 px padding (KnobFields, selectors, fields). A hairline closes
+// the section (at the bottom in a column, at the right in a band). Unchecked, the body stays
+// (dimmed, still usable) so a channel can be set up before it is switched on;
+// `collapseWhenOff: true` folds it to its header instead. Controlled: bind `checked`, apply toggled().
 //     ChannelCard { title: "CH 0"; subtitle: "AI 0"; color: Theme.signalCh0
 //                   checked: ch.enabled; onToggled: on => ch.enabled = on
 //                   KnobField { label: qsTr("Scale"); ... } }
@@ -21,7 +23,7 @@ Item {
     property bool checkable: true                // false: no switch (e.g. References)
     property bool collapseWhenOff: false         // true: unchecked = header only
     property var facts: []                       // short secondary line under the body ("±2 V · AC")
-    property bool compact: false
+    property bool compact: false                 // no longer used: a card's rows always show their knobs
     property alias headerExtras: headerExtrasRow.data   // small items left of the switch
     default property alias content: body.data
     // Where the closing hairline goes ("bottom" | "right" | "none"); a band puts it at the right.
@@ -45,14 +47,15 @@ Item {
     onImplicitHeightChanged: if (host) host.measure()
     onVisibleChanged: if (host) host.measure()
     readonly property real padding: carded ? Theme.cardPadding : Theme.spacingS
-    // In a dock (a band of the panel's InstrumentColumn): the dense form rows
-    // (Theme.denseLabelWidth).
+    // In a dock (a band of the panel's InstrumentColumn): the dense form rows (Theme.denseLabelWidth).
+    // From the width the band gives the card, never from the card's own implicit size.
     readonly property bool dense: carded && inBand && width >= Theme.denseCardMinWidth
     readonly property bool active: checked || !checkable      // on (full-strength body)
     readonly property bool expanded: active || !collapseWhenOff
     readonly property bool hasBody: body.children.length > 0 || facts.length > 0
     // Folded by the host when its cards do not fit (the dock's column, the side column): the header
     // only, with a chevron; a click on the header opens it (the host folds a neighbour instead).
+    // Never set by the instrument. The body keeps its layout (clipped), so `openHeight` stays known.
     property bool folded: false
     readonly property bool foldable: carded && expanded && hasBody
     readonly property real openHeight: carded ? column.implicitHeight + Theme.cardMargin + 2
@@ -67,6 +70,7 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: subtitle.length > 0 ? title + " " + subtitle : title
 
+    // The card's surface (carded form).
     Rectangle {
         id: surface
         visible: card.carded
@@ -96,6 +100,7 @@ Item {
         width: scroller.width
         spacing: 0
 
+        // Header row.
         Item {
             id: header
             objectName: "channelHeader"
@@ -109,6 +114,7 @@ Item {
                 visible: card.signalled && card.active
                 // Opaque (the tint over the card), so the patch below does not lay it twice.
                 color: Theme.composite(Theme.tint(card.color), Theme.base)
+                // Carded: the top corners follow the card's radius, the bottom ones stay square.
                 radius: card.carded ? Theme.radiusCard - 1 : 0
                 Rectangle {
                     visible: card.carded && !card.folded
@@ -118,6 +124,7 @@ Item {
                 }
             }
 
+            // Folded: the header opens the card. Open: it switches the channel.
             TapHandler {
                 enabled: card.checkable || (card.folded && card.foldable)
                 onTapped: {
@@ -201,6 +208,8 @@ Item {
             Layout.fillWidth: true
             Layout.leftMargin: card.padding
             Layout.rightMargin: card.padding
+            // Dense rows are knob-tall with the control centred in them: 2 px less padding keeps the
+            // same visual margin.
             Layout.topMargin: card.carded ? Theme.cardPadding - (card.dense ? 2 : 0) : 0
             Layout.bottomMargin: card.padding - (card.dense ? 2 : 0)
             spacing: card.dense ? Theme.cardRowSpacing - 4 : card.carded ? Theme.cardRowSpacing : Theme.spacingXs
@@ -231,6 +240,7 @@ Item {
     }
     }
 
+    // The card's border, over the header tint.
     Rectangle {
         visible: card.carded
         anchors.fill: surface

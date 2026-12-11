@@ -3,9 +3,10 @@ import QtQuick
 import QtQuick.Controls
 import MyBench.Framework
 
-// A measured value: a sentence-case label, the number with tabular figures and a fixed number of
-// significant digits, the unit, an optional caption and %FS bar. "OL" when over range, a "Hold"
-// note, dimmed while stale (after Stop).
+// A measured value (docs/UI.md §11 "Values", §13.8): a sentence-case label, the number with tabular
+// figures and a fixed number of significant digits, the unit, an optional caption and %FS bar.
+// "OL" when over range, a "Hold" note, dimmed while stale (after Stop). The tooltip shows the full
+// precision; the context menu copies the value.
 //     Readout { size: "xl"; label: qsTr("DC voltage"); value: ctl.reading; unit: "V"; digits: 5 }
 //     Readout { size: "m"; swatchColor: Theme.signalCh0; label: "RMS"; valueText: "0.707 V" }
 Item {
@@ -15,7 +16,7 @@ Item {
     property string unit
     property int digits: 4
     property string label
-    property string valueText
+    property string valueText          // overrides the formatted value ("12.3 mV": the last word is the unit)
     property string caption            // under the value, e.g. "Range 20 V · Auto"
     property bool overload: false
     property bool hold: false
@@ -127,6 +128,7 @@ Item {
             font.features: Theme.tabularFigures
         }
 
+        // Fraction of full scale: a thin bar with quarter ticks.
         Item {
             visible: root.showBar
             width: parent.width

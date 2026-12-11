@@ -6,7 +6,7 @@ import QtQuick.Templates as T
 import MyBench.Framework
 import MyBench.Controls
 
-// The toolbar: global items only, one baseline, 12 px between the groups. Sidebar toggle, the session title ("— Edited"
+// The toolbar (docs/UI.md §7): global items only, one baseline, 12 px between the groups. Sidebar toggle, the session title ("— Edited"
 // while modified), "N running · Stop All" while something runs, the device button and the command
 // palette field (the inspector toggle is in the View menu). With the unified title bar on macOS it is the title
 // bar: it starts after the window buttons (`leadingInset`), drags the window and zooms on a

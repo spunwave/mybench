@@ -2,41 +2,55 @@
 // developed and tested without a device. It implements the full Device contract (reservations,
 // errors, blocking behaviour) and models a small test fixture wired to the inputs.
 //
-// Wiring: AO 0 -> AI 0 directly and -> AI 1 through a first-order RC low-pass (1 kHz corner by
-// default); AudioOutput L/R -> AudioInput L/R, AC coupled (5 Hz high-pass); AO 1 not connected.
-// An undriven input shows its built-in test signal (setTestSignal()).
-// AI samples get 0.5 mV rms noise, are clipped at +-1.05 x range and quantized to 16 bits; AO
-// samples are quantized and held (zero-order hold).
+// The simulator itself lives in the mybench-ni plugin (lmb-mybench-ni, device "sim:mydaq" of the
+// "mydaq" family): there is no myDAQ, real or simulated, without it. This class is the app's side:
+// an LmbDevice whose simulation controls below are the simulator's named parameters (SimControl,
+// libmybench 0.3). A SimDevice made with the default constructor opens its own simulator in its
+// own libmybench context (a fresh one per object, as tests want); the DeviceManager's is "sim:0".
 //
-// Timing: AI/AO run on one monotonic clock at the coerced rate (100 MHz / integer divisor, at
-// most 200 kS/s per channel), so AO -> AI loopback is phase coherent; read() blocks until the
-// samples exist. AI1 is sampled channelSkew() = 2.5 us after AI0, like the real multiplexer.
-// Continuous AI overflows when more than max(samplesPerChannel, 1 s) is unread; a streaming AO
-// task buffers 1 s and underflows when it runs dry.
+// Wiring
+//   AO 0            -> AI 0 directly, and -> AI 1 through a first-order RC low-pass (fc = 1 kHz by
+//                      default: a Bode sweep AO 0 -> AI 0 / AI 1 shows -3 dB / -45 deg at fc).
+//   AudioOutput L/R -> AudioInput L/R, AC coupled (first-order high-pass, 5 Hz).
+//   AO 1            -> not connected.
+// An input whose source is not driven (no timed AO task generating on it, static level 0 V) shows
+// its built-in test signal instead (setTestSignal(); defaults below).
+// Every AI sample gets Gaussian noise (0.5 mV rms), is clipped at +-1.05 x range and quantized to
+// 16 bits over that span. AO samples are quantized the same way over their range (static writes:
+// +-10 V) and held (zero-order hold); the RC paths are solved exactly for it.
 //
-// Digital lines: an input shows the external signal applied to it (setDigitalSource(); by default
-// bit n of an 8-bit counter at 2 Hz) or the simulated quadrature encoder on DIO0 (A), DIO2 (B),
-// DIO1 (Z). Outputs read back the written level; DIO3 shows the ctr0 pulse train and DIO4 the
-// FREQOUT square wave. A counter task or FREQOUT cannot use a line configured as a DIO output
-// (ResourceBusy). Buffered edge counting and buffered encoders are NotSupported (the myDAQ
-// counter has no sample clock).
+// Timing: an AI task acquires at its coerced rate from start() and read() blocks until the samples
+// exist (a finite task of N samples at rate r takes N / r seconds). AO consumes samples at its rate
+// on the same monotonic clock, so AO -> AI loopback is phase coherent. Rates are 100 MHz / integer
+// divisor, at most 200 kS/s per channel. AI0/AI1 are multiplexed like the real device: in a
+// 2-channel task the second channel is sampled channelSkew() = 2.5 us after the first (also in the
+// loopback model). Continuous AI overflows when more than max(samplesPerChannel, 1 s) of data is
+// unread; a streaming AO task buffers 1 s and underflows when it runs dry.
+//
+// Digital lines: an input line shows the external signal applied to it (setDigitalSource(); by
+// default bit n of an 8-bit counter incrementing at 2 Hz, i.e. a 1/2^n Hz square wave), or the
+// simulated quadrature encoder on DIO0 (A), DIO2 (B), DIO1 (Z) when enabled. Output lines read back
+// the written level; DIO3 shows the ctr0 pulse train while a counter output task exists and DIO4
+// the FREQOUT square wave while it runs. ctr0 measures these signals with exact edge times,
+// quantized to its timebase ticks. A counter task or FREQOUT cannot use a line configured as a DIO
+// output (ResourceBusy), and dioSetDirection() on a line they reserve throws ResourceBusy;
+// dioWrite() leaves reserved lines alone like any non-output line. Buffered edge counting and
+// buffered encoders are NotSupported (the myDAQ counter has no sample clock).
 //
 // The simulator registered by DeviceManager has id "sim:0"; reach its controls with
 //   std::dynamic_pointer_cast<mydaq::SimDevice>(mydaq::DeviceManager::instance().device("sim:0"))
-// All methods are thread-safe.
+// All methods are thread-safe. Controls throw DeviceError (NotSupported) when the plugin's
+// simulator lacks the parameter, InvalidConfig for a value out of its range.
 #pragma once
 
 #include "mydaq/device.h"
 #include "mydaq/dsp/waveform.h"
+#include "mydaq/lmb_device.h"
 
 #include <memory>
 #include <vector>
 
 namespace mydaq {
-
-namespace sim {
-struct Core;
-}
 
 // Signal shown on an undriven input.
 struct SimTestSignal {
@@ -74,38 +88,18 @@ struct SimEncoder {
     int pulsesPerRevolution = 1024;
 };
 
-class SimDevice final : public Device {
+class SimDevice final : public LmbDevice {
 public:
+    // A new simulator in a libmybench context of its own (plugins loaded as the app does). Throws
+    // DeviceError (NotConnected) when the mybench-ni plugin is not found.
     explicit SimDevice(const QString& id = QStringLiteral("sim:0"),
                        const QString& name = QStringLiteral("Simulated myDAQ"));
+    // The simulator of an open "sim:mydaq" device (the DeviceManager's).
+    SimDevice(std::shared_ptr<bench::lmb::Device> device, const QString& id, const QString& name);
     ~SimDevice() override;
 
-    // Device
-    DeviceInfo info() const override;
-    bool isConnected() const override;
-    double maxAiRate() const override;
-    double maxAoRate() const override;
-    double coerceAiRate(double requested) const override;
-    double coerceAoRate(double requested) const override;
-    std::unique_ptr<AiTask> createAiTask(const AiConfig& config) override;
-    std::unique_ptr<AoTask> createAoTask(const AoConfig& config) override;
-    double aiReadStatic(AiChannel channel, double range) override;
-    void aoWriteStatic(AoChannel channel, double volts) override;
-    std::vector<DmmRange> dmmRanges(DmmFunction function) const override;
-    DmmReading dmmRead(DmmFunction function, double rangeMax) override;
-    void dioSetDirection(uint8_t mask, bool output) override;
-    uint8_t dioDirection() const override;
-    void dioWrite(uint8_t value, uint8_t mask = 0xFF) override;
-    uint8_t dioRead() override;
-    std::unique_ptr<CounterInputTask> createCounterInputTask(const CounterInputConfig& config) override;
-    std::unique_ptr<CounterOutputTask> createCounterOutputTask(const PulseOutputConfig& config) override;
-    double coerceCounterFrequency(double requested) const override;
-    double coerceFrequencyOutput(double requested) const override;
-    double frequencyOutputStart(double frequency) override;
-    void frequencyOutputStop() override;
-    bool frequencyOutputRunning() const override;
-    void reset() override;
-    QStringList unsupportedFeatures() const override;
+    // True when a simulated myDAQ can be made here (the mybench-ni plugin is found).
+    static bool available();
 
     // --- Simulation controls -----------------------------------------------------------------
 
@@ -159,7 +153,8 @@ public:
     void advanceClock(double seconds);
 
 private:
-    std::shared_ptr<sim::Core> d;
+    double number(const QString& name) const;
+    void setNumber(const QString& name, double value);
 };
 
 }  // namespace mydaq

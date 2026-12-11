@@ -6,7 +6,7 @@ import QtQuick.Templates as T
 import MyBench.Framework
 import MyBench.Controls
 
-// Overview, the first sidebar entry: the device card (name, state, wiring, icon
+// Overview, the first sidebar entry (docs/UI.md §7.1): the device card (name, state, wiring, icon
 // buttons), the recent sessions card and every instrument as a tile (pinned ones first) that fills
 // the window: the rows share the height left, down to 170 px; below that the page scrolls vertically.
 // No sentence at rest: explanations are tooltips.
@@ -173,8 +173,6 @@ Rectangle {
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: Theme.spacingS
                                 FeatureChip {
-                                    iconName: "check"
-                                    tone: Theme.positive
                                     text: qsTr("No NI software needed")
                                     toolTip: qsTr("mybench has its own USB driver: no NI-DAQmx or ELVISmx install. On Windows it also works next to them")
                                 }
@@ -285,8 +283,6 @@ Rectangle {
                             spacing: Theme.spacingS
                             visible: headerSellingPoints.wanted && !headerSellingPoints.fits
                             FeatureChip {
-                                iconName: "check"
-                                tone: Theme.positive
                                 text: qsTr("No NI software needed")
                                 toolTip: qsTr("mybench has its own USB driver: no NI-DAQmx or ELVISmx install. On Windows it also works next to them")
                             }
@@ -439,6 +435,103 @@ Rectangle {
                 }
             }
 
+            // --- Other devices: one card per connected libmybench device ---------------------
+            Flow {
+                id: deviceCards
+                objectName: "overviewDeviceCards"
+                Layout.fillWidth: true
+                Layout.maximumHeight: implicitHeight
+                spacing: Theme.spacingM
+                visible: deviceRepeater.count > 0
+                Repeater {
+                    id: deviceRepeater
+                    model: ConnectedDevices
+                    delegate: Card {
+                        id: deviceCard
+                        required property string deviceId
+                        required property string kind
+                        required property string name
+                        required property string family
+                        required property string serialNumber
+                        required property bool simulated
+                        required property string state
+                        required property string stateText
+                        required property var summary
+                        required property var instruments
+                        visible: kind === "lmb"
+                        width: visible ? Math.max(260, Math.min(deviceCards.width, 420) ) : 0
+                        height: visible ? cardColumn.implicitHeight + 2 * Theme.spacingM : 0
+                        objectName: "overviewDeviceCard-" + deviceId
+
+                        ColumnLayout {
+                            id: cardColumn
+                            anchors.fill: parent
+                            anchors.margins: Theme.spacingM
+                            spacing: Theme.spacingS
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Theme.spacingS
+                                Icon {
+                                    name: deviceCard.simulated ? "cpu" : "usb"
+                                    size: Theme.iconSizeXL
+                                    color: Theme.textSecondary
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    spacing: 0
+                                    Heading {
+                                        objectName: "overviewDeviceCardName"
+                                        Layout.fillWidth: true
+                                        text: deviceCard.name
+                                        elide: Text.ElideRight
+                                    }
+                                    Row {
+                                        spacing: Theme.spacingXs + 2
+                                        Rectangle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: Theme.spacingS - 1
+                                            height: width
+                                            radius: width / 2
+                                            color: deviceCard.state === "connected" ? Theme.positive : Theme.negative
+                                        }
+                                        Secondary {
+                                            objectName: "overviewDeviceCardState"
+                                            text: deviceCard.stateText
+                                        }
+                                    }
+                                }
+                            }
+                            // What the instrument bound to this device reports: supply mode, voltage, DUT power.
+                            Repeater {
+                                model: deviceCard.summary
+                                delegate: RowLayout {
+                                    id: summaryRow
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    objectName: "overviewDeviceCardRow-" + modelData.label
+                                    Secondary {
+                                        Layout.fillWidth: true
+                                        text: summaryRow.modelData.label
+                                    }
+                                    Text {
+                                        text: summaryRow.modelData.value
+                                        color: Theme.text
+                                        font.pixelSize: Theme.fontSizeBody
+                                        font.features: Theme.tabularFigures
+                                    }
+                                }
+                            }
+                            Secondary {
+                                Layout.fillWidth: true
+                                visible: deviceCard.instruments.length > 0
+                                text: qsTr("Used by %1").arg(deviceCard.instruments.join(", "))
+                            }
+                        }
+                    }
+                }
+            }
+
             // --- Instruments -------------------------------------------------------------------
             GridLayout {
                 id: grid
@@ -487,6 +580,8 @@ Rectangle {
                         running: controller !== null && controller.running
                         canToggle: controller !== null && (controller.running || controller.canRun)
                         idle: controller !== null && !controller.running && !controller.hasData
+                        available: ConnectedDevices.revision < 0 || ConnectedDevices.instrumentAvailable(modelData)
+                        unavailableReason: ConnectedDevices.revision >= 0 ? ConnectedDevices.unavailableReason(modelData) : ""
                         pinned: Launcher.favorites.indexOf(modelData) >= 0
                         preview: (info.tileUrl ?? "").toString().length > 0 ? tilePreview : null
                         menu: tileMenu

@@ -48,7 +48,7 @@ namespace mybench {
 
 class InstrumentController;
 
-// A secondary view of an instrument, shown in a pane of its own e.g. the
+// A secondary view of an instrument, shown in a pane of its own (docs/UI.md §13.7), e.g. the
 // Waveform Editor of the generator: {"gen/editor", "Waveform Editor", "wave-arbitrary",
 // "GenEditorPanel"}. Its panel is <module>/<panelType>.qml and shares the instrument's controller.
 struct ViewDescriptor {
@@ -72,6 +72,10 @@ struct InstrumentDescriptor {
     QString helpId;        // docs/help/<helpId>.md; default: id
     int order = 100;       // position in the sidebar / on Overview (ascending)
     QString group;         // sidebar group: "measure" | "generate" | "digital" | "apps"; default "apps"
+    // Facets (libmybench names: "current-stream", "power-supply", ...) a device must have for this
+    // instrument. Empty: the myDAQ instruments, which use DeviceHub. Non-empty: the instrument runs
+    // on an LmbHub device. InstrumentRegistry::AvailableRole tells whether the device is connected.
+    QStringList requiredFacets;
     QList<ViewDescriptor> views;   // secondary views (panes of their own), e.g. "gen/editor"
     std::function<InstrumentController*()> createController;   // required
 
@@ -112,6 +116,9 @@ public:
         GroupRole,      // "measure" | "generate" | "digital" | "apps"
         ViewsRole,      // [{ id, title, icon, panelType, panelUrl }]
         KeyValueRole,   // InstrumentController::keyValue ("" until the controller exists)
+        RequiresRole,   // QStringList: facets a device needs (empty for the myDAQ instruments)
+        AvailableRole,  // its device is connected: the myDAQ (no requiredFacets) or a device with the facets
+        UnavailableReasonRole,   // what it needs ("Needs a myDAQ...") while not available, else ""
     };
     Q_ENUM(Role)
 

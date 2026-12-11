@@ -309,7 +309,7 @@ private slots:
 
     void unsupportedOptionsAreRefusedUpFront()
     {
-        // A limited backend: the panel greys these; Run says why.
+        // A limited backend (like the USB one today): the panel greys these; Run says why.
         resetSim();
         DeviceHub::instance()->setSimulatorUnsupportedFeatures(
             {u"counter.pulseWidth"_s, u"counter.fallingEdge"_s, u"pulse.idleHigh"_s});

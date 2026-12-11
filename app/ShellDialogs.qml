@@ -5,10 +5,10 @@ import QtQuick.Dialogs
 import MyBench.Framework
 import MyBench.Controls
 
-// The shell's dialogs and small windows: native file dialogs, confirmations whose
+// The shell's dialogs and small windows (docs/UI.md §10): native file dialogs, confirmations whose
 // accept button carries the verb (ConfirmDialog: native only for a standard label such as Save),
 // and the Preferences, About, Device Info and Simulator Settings windows (shown inside the main
-// window offscreen). Every entry point is a function:
+// window offscreen, §13.9). Every entry point is a function:
 //     dialogs.openSession()   dialogs.resetSettings("scope")   dialogs.showPreferences("tools")
 Item {
     id: dialogs
@@ -38,6 +38,9 @@ Item {
     }
     function openRecent(file: url) {
         guard.run(() => SessionManager.load(file))
+    }
+    function openPreset(id: string) {
+        guard.run(() => SessionManager.loadPreset(id))
     }
     function saveSession() {
         if (!SessionManager.saveCurrent())

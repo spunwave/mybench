@@ -3,9 +3,10 @@ import QtQuick
 import QtQuick.Controls
 import MyBench.Plot
 
-// The plot toolbar: it fades in at the top right of the plot area while the pointer is over the
-// plot. Pointer / Zoom (menu: box, X only, Y only, zoom in/out, undo, reset) / Pan tools, then
-// Autoscale X and Y (click = once; the lock keeps following the data).
+// The plot toolbar (docs/UI.md §6 "Plots"): it fades in at the top right of the plot area while the
+// pointer is over the plot. Pointer / Zoom (menu: box, X only, Y only, zoom in/out, undo, reset) /
+// Pan tools, then Autoscale X and Y (click = once; the lock keeps following the data). `extras`
+// are items shown at its left (TrendView's time-window selector).
 //     PlotToolbar { plot: thePlot; shown: hover.hovered }
 Rectangle {
     id: root

@@ -2,11 +2,15 @@ import QtQuick
 import QtQuick.Layouts
 import MyBench.Framework
 
-// A primary parameter in the pane header: a Knob (Theme.knobSizeHeader) directly at the left of its
-// − value + field, on one header row, no caption and no label above. An optional short inline label
-// ("Start") goes at the far left, only where the value does not identify itself. `toolTip` names the
-// parameter (also its accessible name). Stepped (`values`, `currentIndex`, indexActivated) or
-// continuous (`from`, `to`, `value`, valueModified), like KnobField; the field fits the widest value.
+// A primary parameter in the pane header: a Knob (Theme.knobSizeHeader) directly at the left of its − value + field,
+// on one header row, no caption and no label above. An optional short inline label ("Start") goes
+// at the far left, only where the value does not identify itself. `toolTip` names the parameter
+// (it is also the accessible name); the tooltip adds its range. The value field is as wide as the
+// widest value the parameter can show, so nothing is ever clipped: stepped lists are measured
+// entry by entry, continuous ranges at both ends and at 24 points between them.
+// `accentColor` is the knob's arc: the accent, or the colour of the signal the parameter drives.
+// Stepped (`values`, `currentIndex`, indexActivated) or continuous (`from`, `to`, `value`,
+// valueModified), like KnobField.
 //     HeaderField { values: ctl.timeDivValues; currentIndex: ctl.timeDivIndex
 //                   toolTip: qsTr("Timebase"); onIndexActivated: i => ctl.timeDivIndex = i }
 Row {

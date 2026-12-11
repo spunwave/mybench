@@ -1,5 +1,12 @@
-# MyBench.Instruments.Ctr: Counter/Timer. Sources and assets of this directory are picked up
-# automatically; QML files starting with "pragma Singleton" become singletons.
+# MyBench.Instruments.Ctr — Counter/Timer (spec: docs/instruments/ctr.md, help: docs/help/ctr.md;
+# planned instrument, no ELVISmx equivalent: myDAQ ctr0 + FREQOUT on the DIO lines).
+#
+# Self-contained: every *.cpp/*.h and *.qml of this directory (and assets/*) is picked up
+# automatically, so adding files needs no CMake change; QML files starting with
+# "pragma Singleton" become singletons. Targets:
+#   mybench_instrument_ctr (+ mybench_instrument_ctrplugin)  the QML module, linked by the app
+#   mybench-ctr                                             dev executable: this panel alone
+# See instruments/README.md.
 
 set(instrument_id ctr)
 set(instrument_name Ctr)

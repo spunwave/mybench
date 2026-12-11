@@ -6,7 +6,7 @@ import QtQuick.Templates as T
 import MyBench.Framework
 import MyBench.Controls
 
-// The command palette (⌘K): a centered popup with a search field over every
+// The command palette (⌘K, docs/UI.md §9): a centered popup with a search field over every
 // command. `commands()` returns [{ title, subtitle, icon, keys, keywords, argumentLabel, run }]
 // (AppActions.paletteCommands()). A command with `argumentLabel` ("Voltage (V)") asks for a value
 // first: the field switches to that prompt and Return calls run(text).

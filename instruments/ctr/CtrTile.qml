@@ -4,8 +4,9 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Overview tile content: the function and its last value (or the pulse train / FREQOUT
-// frequency), the DIO terminals and, while measuring, a bare mini trend.
+// Overview tile of the Counter/Timer (content only; the shell draws title, state and Run/Stop): the
+// function and its last value (or the pulse train / FREQOUT frequency), the DIO terminals and, while
+// measuring, a bare mini trend. Neutral text; the channel color only draws the trace.
 Item {
     id: root
 

@@ -96,5 +96,115 @@ Rectangle {
                 color: modelData.ok ? Theme.text : Theme.negative
             }
         }
+
+        // Calibration, read-only: what the device's stored calibration contains. mybench applies it to
+        // every reading and never writes it.
+        Label { text: qsTr("Calibration") }
+        Value {
+            objectName: "deviceInfoCalibrationStatus"
+            text: !DeviceCalibration.available ? qsTr("Not available")
+                  : (DeviceCalibration.simulated ? qsTr("Simulated block · ") : "") + DeviceCalibration.statusText
+            color: !DeviceCalibration.available ? Theme.textSecondary
+                   : DeviceCalibration.statusOk ? Theme.positive : Theme.negative
+        }
+        Label { visible: DeviceCalibration.available; text: qsTr("Calibrated") }
+        Value {
+            visible: DeviceCalibration.available
+            objectName: "deviceInfoCalibrationDates"
+            text: qsTr("AI and AO %1 · multimeter %2").arg(DeviceCalibration.aiAoDate || "—").arg(DeviceCalibration.dmmDate || "—")
+                  + (DeviceCalibration.userInfo.length > 0 ? " · " + DeviceCalibration.userInfo : "")
+            font.features: Theme.tabularFigures
+        }
+        Value {
+            Layout.columnSpan: 2
+            objectName: "deviceInfoCalibrationPolicy"
+            text: DeviceCalibration.policyText
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontSizeCaption
+        }
+        Flickable {
+            id: calibrationTable
+            objectName: "deviceInfoCalibrationTable"
+            visible: DeviceCalibration.available
+            Layout.columnSpan: 2
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(contentHeight, 170)
+            contentWidth: width
+            contentHeight: tableGrid.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
+
+            // One header per section, then name | gain | offset.
+            readonly property var lines: {
+                const out = [{ header: false, title: true, name: qsTr("Constant"), gain: qsTr("Gain"), offset: qsTr("Offset") }]
+                let section = ""
+                for (const row of DeviceCalibration.rows) {
+                    if (row.section !== section) {
+                        section = row.section
+                        out.push({ header: true, name: row.section, gain: row.formula, offset: "" })
+                    }
+                    out.push({ header: false, name: row.name, gain: row.gainText, offset: row.offsetText })
+                }
+                return out
+            }
+
+            GridLayout {
+                id: tableGrid
+                width: calibrationTable.width - Theme.spacingM
+                columns: 3
+                columnSpacing: Theme.spacingM
+                rowSpacing: 2
+                Repeater {
+                    model: calibrationTable.lines
+                    delegate: Item {
+                        id: cell
+                        required property var modelData
+                        required property int index
+                        Layout.columnSpan: 3
+                        Layout.fillWidth: true
+                        implicitHeight: lineRow.implicitHeight + (modelData.header ? Theme.spacingS : 0)
+                        Row {
+                            id: lineRow
+                            anchors.bottom: parent.bottom
+                            spacing: Theme.spacingM
+                            width: parent.width
+                            Text {
+                                width: cell.modelData.header ? parent.width : 110
+                                text: cell.modelData.header ? cell.modelData.name + "  ·  " + cell.modelData.gain : cell.modelData.name
+                                color: cell.modelData.header ? Theme.textSecondary : cell.modelData.title === true ? Theme.textTertiary : Theme.text
+                                font.pixelSize: cell.modelData.header ? Theme.fontSizeCaption : Theme.fontSizeBody
+                                font.bold: cell.modelData.header
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                visible: !cell.modelData.header
+                                width: (parent.width - 110 - 2 * Theme.spacingM) / 2
+                                text: cell.modelData.gain
+                                color: cell.modelData.title === true ? Theme.textTertiary : Theme.text
+                                font.pixelSize: Theme.fontSizeBody
+                                font.family: Theme.monoFamily
+                            }
+                            Text {
+                                visible: !cell.modelData.header
+                                width: (parent.width - 110 - 2 * Theme.spacingM) / 2
+                                text: cell.modelData.offset
+                                color: cell.modelData.title === true ? Theme.textTertiary : Theme.text
+                                font.pixelSize: Theme.fontSizeBody
+                                font.family: Theme.monoFamily
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Value {
+            Layout.columnSpan: 2
+            visible: DeviceCalibration.available
+            objectName: "deviceInfoCalibrationMissing"
+            text: qsTr("Not shown (the device API does not pass it on): %1.").arg(DeviceCalibration.missing.join("; "))
+            color: Theme.textTertiary
+            font.pixelSize: Theme.fontSizeCaption
+        }
     }
 }

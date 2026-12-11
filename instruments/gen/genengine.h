@@ -1,19 +1,27 @@
-// Generation engine of the waveform generator. UI-free and device-agnostic (mydaq::Device API
-// only), so it runs the same on the simulator, the USB backend and in unit tests. The worker
-// thread calls Engine::run(), which generates until every channel has stopped or finished, or the
-// host asks it to stop.
+// Generation engine of the Waveform Generator (docs/instruments/gen.md 3).
+//
+// UI-free and device-agnostic: it only uses the mydaq::Device API, so it runs the same on the
+// simulator, the USB backend and in the unit tests. The worker thread calls Engine::run(), which
+// generates until every channel has stopped or finished, or until the host asks it to stop.
 //
 // Strategies, chosen from the channel settings and the engine preference (chooseStrategy()):
-//   Static      every generating channel is a DC level: on-demand writes, no sample clock.
-//   Stream      a continuous stream at the device's maximum rate for both channels. Function
-//               channels are DDS phase accumulators (phase-continuous changes, sample-exact sweep
-//               steps), Arbitrary channels are resampled at their own Update Rate, DC levels are
-//               ramped. One channel starts or stops without disturbing the other.
-//   Regenerate  one buffer that the device loops, as ELVISmx does (planFgenBuffer()). Live changes
-//               stop, rewrite and restart the task, so they are not phase continuous.
-// Preferences: Auto (default) streams everything except DC-only outputs (Static) and falls back to
-// Regenerate when the backend cannot stream; Regenerate reproduces ELVISmx; Stream always streams.
-// A running Stream is never downgraded in Auto.
+//   Static      every generating channel is a DC level: on-demand writes (Device::aoWriteStatic),
+//               no sample clock (the ELVISmx "DC Level" application).
+//   Stream      the reference engine (gen.md 3.1-3.5): a continuous stream at the device's maximum
+//               rate for both channels of the pair. Function channels are DDS phase accumulators
+//               (glitch-free, phase-continuous changes, sample-exact sweep steps), Arbitrary
+//               channels are resampled by a position accumulator at their own Update Rate (Hold or
+//               Linear interpolation), DC levels are ramped. One channel starts or stops without
+//               disturbing the other.
+//   Regenerate  one buffer that the device loops, as ELVISmx does: a Function channel is one period
+//               of planFgenBuffer() (Fs = 10 000 f up to the maximum rate, else f round(Rmax / f));
+//               Arbitrary channels play gain x waveform at their Update Rate (Run Once = a finite
+//               task). Live changes stop, rewrite and restart the task (not phase continuous).
+//               Only the generating channels are in the task (ELVISmx: one AO channel).
+// Preferences: Auto (default) streams everything except DC-only outputs (Static), and falls back
+// to Regenerate when the backend cannot stream; Regenerate reproduces ELVISmx (looped buffer
+// whenever one buffer can represent the outputs, else the stream); Stream always streams. A running
+// Stream is never downgraded in Auto (so one channel can stop without disturbing the other).
 #pragma once
 
 #include <mydaq/device.h>
@@ -31,7 +39,7 @@ namespace mybench::instruments::gen {
 
 enum class ChannelMode { Off, Function, Arbitrary, Dc };
 
-// Arbitrary Update Rate limits: ELVISmx accepts 0.1 S/s; the top is the task rate.
+// Arbitrary Update Rate limits: ELVISmx accepts 0.1 S/s (gen.md 4.2.2); the top is the task rate.
 inline constexpr double kMinUpdateRate = 0.1;
 enum class Shape { Sine, Triangle, Square };   // ELVISmx button order
 enum class OutputPair { AnalogOutputs, AudioOutputs };
@@ -165,7 +173,7 @@ uint64_t phaseIncrement(double frequency, double rate);
 double ddsFrequency(uint64_t increment, double rate);
 
 // The engine's own wording of an error when the framework would replace it (a second underflow:
-// "... The generator was stopped."): returned as a Generic error, others unchanged.
+// "... The generator was stopped.", gen.md 7): returned as a Generic error, others unchanged.
 mydaq::DeviceError userFacingError(const mydaq::DeviceError& error);
 
 // --- Engine --------------------------------------------------------------------------------------

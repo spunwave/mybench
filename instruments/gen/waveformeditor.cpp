@@ -587,7 +587,7 @@ void WaveformEditor::setSampleRate(double rate)
 {
     if (!std::isfinite(rate))
         return;
-    // 1.0 ... 1 000 000.0 in the current Units, one decimal.
+    // 1.0 ... 1 000 000.0 in the current Units, one decimal (gen.md 4.3.7).
     const double scale = displayScale();
     const double r = std::round(std::clamp(rate / scale, kMinRate, kMaxRate) * 10.0) / 10.0 * scale;
     edit(tr("Change Sample Rate"), [&](Document& d) { d.sampleRate = r; });
@@ -898,7 +898,7 @@ void WaveformEditor::setLibraryFunction(int function)
     if (!c || c->type != ComponentType::Library || function < 0 || function >= kLibraryFunctionCount
         || int(c->function) == function)
         return;
-    m_lastFunction = LibraryFunction(function);   // New Component uses it
+    m_lastFunction = LibraryFunction(function);   // New Component uses it (gen.md 4.3.4)
     edit(tr("Change Function"), [&](Document& d) {
         d.segments[size_t(m_segment)].components[size_t(m_component)].setFunction(LibraryFunction(function));
     });

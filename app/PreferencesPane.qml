@@ -6,7 +6,7 @@ import QtQuick.Templates as T
 import MyBench.Framework
 import MyBench.Controls
 
-// The content of the Preferences window: General, Appearance, Instruments,
+// The content of the Preferences window (docs/UI.md §10): General, Appearance, Instruments,
 // Device and Tools, chosen in a list on the left. Reusable: the window shows it, and so does the
 // main window offscreen (`--preferences`, tests).
 //     PreferencesPane { preferences: appPreferences; page: "tools" }
@@ -181,6 +181,28 @@ Rectangle {
                     title: qsTr("Confirm quit while running")
                     checked: pane.preferences.behaviour.confirmQuit
                     onToggled: checked => pane.preferences.behaviour.confirmQuit = checked
+                }
+                SwitchRow {
+                    objectName: "remoteControlSwitch"
+                    visible: RemoteSettings.available
+                    title: qsTr("Remote control (MCP)")
+                    hint: qsTr("Lets an AI assistant or script on this computer read the instruments through mybench-mcp. Off: nothing listens")
+                    checked: RemoteSettings.enabled
+                    onToggled: checked => RemoteSettings.enabled = checked
+                }
+                SwitchRow {
+                    objectName: "remoteControlChangeSwitch"
+                    visible: RemoteSettings.available
+                    enabled: RemoteSettings.enabled
+                    title: qsTr("Remote control can change settings")
+                    hint: qsTr("Off: read only. On: it can also change settings and run instruments")
+                    checked: RemoteSettings.canControl
+                    onToggled: checked => RemoteSettings.canControl = checked
+                }
+                Hint {
+                    objectName: "remoteControlStatus"
+                    visible: RemoteSettings.available && RemoteSettings.status.length > 0
+                    text: RemoteSettings.status
                 }
                 RowLayout {
                     Layout.fillWidth: true

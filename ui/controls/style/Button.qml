@@ -3,9 +3,10 @@ import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import MyBench.Controls
 
-// Push button: flat fill from the palette's button color and a hairline border; `highlighted` = the
-// one primary action (accent fill); `flat` = no fill until hovered. Height Theme.controlHeight (set
-// implicitHeight to Theme.controlHeightL for the Run button and dialog buttons).
+// Push button (docs/UI.md §4): flat fill from the palette's button color and a hairline border;
+// `highlighted` = the one primary action (accent fill); `flat` = no fill until hovered.
+// Height Theme.controlHeight (set implicitHeight to Theme.controlHeightL for the Run button and
+// dialog buttons).
 T.Button {
     id: control
 
@@ -52,6 +53,7 @@ T.Button {
         border.color: Theme.controlBorder
         opacity: control.enabled ? 1 : 0.55
 
+        // Hover and press states: an overlay of the text color (none on the primary button).
         Rectangle {
             anchors.fill: parent
             radius: parent.radius

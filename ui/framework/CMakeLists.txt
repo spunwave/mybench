@@ -1,6 +1,10 @@
-# MyBench.Framework: C++ services shared by the shell and every instrument. Static library
-# `mybench_framework` (headers in include/mybench/) with the QML plugin `mybench_frameworkplugin`;
-# linking the plugin target registers the QML module automatically.
+# MyBench.Framework — C++ services shared by the shell and every instrument (docs/UI.md):
+# DeviceHub, InstrumentController (+ worker), ResourceArbiter, InstrumentRegistry, SessionManager,
+# DataExport, Units, Help, Notifications, EventLog, AppInfo, Launcher and the executable bootstrap
+# (shell.h).
+#
+# Static library `mybench_framework` (C++ API, headers in include/mybench/) with the QML plugin
+# `mybench_frameworkplugin`. Linking the plugin target registers the QML module automatically.
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
 
@@ -20,14 +24,18 @@ qt_add_qml_module(mybench_framework
     DEPENDENCIES QtQuick
     SOURCES
         include/mybench/appinfo.h           src/appinfo.cpp
+        include/mybench/connecteddevices.h  src/connecteddevices.cpp
         include/mybench/dataexport.h        src/dataexport.cpp
+        include/mybench/devicecalibration.h src/devicecalibration.cpp
         include/mybench/devicehub.h         src/devicehub.cpp
         include/mybench/eventlog.h          src/eventlog.cpp
         include/mybench/help.h              src/help.cpp
         include/mybench/instrumentcontroller.h src/instrumentcontroller.cpp
         include/mybench/instrumentregistry.h   src/instrumentregistry.cpp
         include/mybench/launcher.h          src/launcher.cpp
+        include/mybench/lmbhub.h            src/lmbhub.cpp
         include/mybench/notifications.h     src/notifications.cpp
+        include/mybench/remotesettings.h    src/remotesettings.cpp
         include/mybench/resourcearbiter.h   src/resourcearbiter.cpp
         include/mybench/sessionmanager.h    src/sessionmanager.cpp
         include/mybench/settingsjson.h      src/settingsjson.cpp
@@ -42,6 +50,16 @@ if(MYBENCH_HELP_PAGES)
         PREFIX /mybench/help
         BASE ${PROJECT_SOURCE_DIR}/docs/help
         FILES ${MYBENCH_HELP_PAGES}
+    )
+endif()
+
+# Lab presets (presets/*.mybench), embedded as :/mybench/presets/<id>.mybench; File > Lab Presets.
+file(GLOB MYBENCH_LAB_PRESETS CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/presets/*.mybench)
+if(MYBENCH_LAB_PRESETS)
+    qt_add_resources(mybench_framework "mybench_presets"
+        PREFIX /mybench/presets
+        BASE ${PROJECT_SOURCE_DIR}/presets
+        FILES ${MYBENCH_LAB_PRESETS}
     )
 endif()
 
@@ -68,7 +86,6 @@ target_compile_definitions(mybench_framework PRIVATE
     MYBENCH_APP_NAME="${MYBENCH_APP_NAME}"
     MYBENCH_VERSION="${PROJECT_VERSION}"
     MYBENCH_HOMEPAGE="${MYBENCH_HOMEPAGE}"
-    MYBENCH_WITH_USB=$<BOOL:${MYBENCH_WITH_USB}>
 )
 target_compile_features(mybench_framework PUBLIC cxx_std_20)
 if(MSVC)

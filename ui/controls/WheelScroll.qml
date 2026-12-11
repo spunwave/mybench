@@ -1,8 +1,14 @@
 import QtQuick
 
-// Native wheel and touchpad scrolling for a Flickable/ListView: pixel-exact for touchpads, a fixed
-// step (wheelScrollLines x 20 px) per mouse notch, Shift+wheel scrolls horizontally, no rubber banding.
+// Native wheel and touchpad scrolling for a Flickable/ListView (docs/UI.md scrolling):
 //     Flickable { id: flick; ...; WheelScroll { flickable: flick } }
+// - touchpad / high-resolution devices: `pixelDelta` moves the content pixel for pixel, with the
+//   platform's own momentum events, and no Qt Quick flick animation on top;
+// - notched mouse wheels: a fixed step (wheelScrollLines x 20 px, the Qt Widgets/Breeze step) per
+//   notch, applied immediately, with no kinetic deceleration of our own;
+// - Shift + wheel scrolls horizontally when the content is wider than the view;
+// - the content stops at its bounds (no rubber banding) and the event is consumed only when
+//   the content can move in that direction, so a nested view hands the rest to its parent.
 WheelHandler {
     id: handler
 

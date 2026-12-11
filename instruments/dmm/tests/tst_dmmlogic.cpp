@@ -1,5 +1,5 @@
 // Multimeter logic: ELVISmx range tables, autoranging, display formats, overload limits,
-// statistics and the log format.
+// statistics and the log format (docs/instruments/dmm.md).
 #include "dmmlogic.h"
 
 #include <QTest>
@@ -24,7 +24,7 @@ private slots:
         QCOMPARE(dmm::rangeLabel(DmmFunction::Resistance, 200), u"200Ω"_s);
     }
 
-    // The ELVISmx table: (function, range) -> printf format and unit.
+    // The ELVISmx table of algorithms doc 4: (function, range) -> printf format and unit.
     void displayFormats_data()
     {
         QTest::addColumn<int>("function");
@@ -90,7 +90,7 @@ private slots:
         QCOMPARE(dmm::overloadText(DmmFunction::Resistance, -1, true), u"+Over"_s);
     }
 
-    // Value -> range, no hysteresis, several ranges at once.
+    // Algorithms doc 3: value -> range, no hysteresis, several ranges at once.
     void autoRange_data()
     {
         QTest::addColumn<int>("function");

@@ -6,9 +6,13 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Audio Equalizer panel: header (Run, Bypass, Flat), the tone response over the before / after
-// spectrum with the mixer strip (band and volume faders, In / Out meters), Input and Output cards,
-// Streaming and Display tools. The faders are the only editors of the bands and the volume.
+// Audio Equalizer panel (docs/instruments/aeq.md): the panel only declares content, InstrumentPanel
+// lays it out (LAYOUT.md). Header: Run, Bypass, Flat. Display: the tone response over the before /
+// after spectrum (or the waveforms), with the mixer strip (Bass, Midtone, Treble, Volume faders and
+// the In / Out meters) beside them or under them; the faders are the only editors of the bands and
+// the volume. Cards: Input and Output (one kind each, audio jack or AI / AO terminals, so the
+// shared converters can never be mixed; then where L and R come from / go to). Tools: Streaming,
+// Display.
 Item {
     id: root
 
@@ -153,7 +157,7 @@ Item {
             anchors.fill: parent
 
             readonly property real gap: Theme.spacingS
-            readonly property real plotMinimum: 200   // a plot is 200 px each way
+            readonly property real plotMinimum: 200                  // a plot is 200 px each way (LAYOUT.md section 3)
             readonly property real slimResponse: 96                  // a slim response curve, under the plot minimum on purpose
             readonly property real faderWidth: width >= 800 ? 52 : 44
             readonly property real mixerWidth: mixer.implicitWidth + 2 * Theme.spacingS

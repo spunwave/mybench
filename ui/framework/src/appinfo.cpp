@@ -1,5 +1,7 @@
 #include "mybench/appinfo.h"
 
+#include <bench/lmb.h>
+
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QFile>
@@ -106,7 +108,17 @@ QString AppInfo::qtVersion() const
 
 bool AppInfo::usbBackend() const
 {
-    return MYBENCH_WITH_USB != 0;
+    return !myDaqDriver().isEmpty();
+}
+
+QString AppInfo::myDaqDriver() const
+{
+    try {
+        if (const auto plugin = bench::lmb::Context::shared()->loadedPlugin(u"mybench-ni"_s))
+            return plugin->name + u' ' + plugin->version;
+    } catch (const std::exception&) {
+    }
+    return {};
 }
 
 QString AppInfo::licenseText() const

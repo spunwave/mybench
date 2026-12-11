@@ -4,8 +4,9 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import MyBench.Controls
 
-// Content of the Sweep tool panel: per Function channel the sweep settings (start, stop, step, step
-// interval) and Start Sweep / Stop, with the step progress.
+// Content of the Sweep tool panel: per Function channel a flat section with the ELVISmx sweep
+// settings (start, stop, step, step interval) and Start Sweep / Stop, with the step progress while
+// it sweeps.
 ColumnLayout {
     id: root
 

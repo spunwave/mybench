@@ -4,8 +4,9 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import MyBench.Controls
 
-// Parameters of the selected segment or component: segment Name/Duration/Gain; component Function
-// (operator), type (Library / Expression / Sketch) and its parameters; Select All summary.
+// Parameters of the selected segment or component (the ELVISmx editor's right-hand pane):
+// Segment Name/Duration/Gain; component Function (operator), type (Library / Expression / Sketch)
+// and the type's parameters; Select All summary.
 ChannelCard {
     id: root
 

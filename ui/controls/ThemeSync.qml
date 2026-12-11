@@ -1,9 +1,15 @@
 import QtQuick
 import MyBench.Framework
 
-// Feeds the shell's appearance into Theme (one per window): `mode` ("system" | "light" | "dark", also
-// set on Application.styleHints.colorScheme), `alwaysDarkDisplays`, animations, and the developer
-// override `--system-palette "window,base,text,accent"` that plays a platform palette for screenshots.
+// Feeds the shell's appearance into Theme (one per window: app shell, dev shells, gallery):
+// - `mode` ("system" | "light" | "dark"). A forced Light/Dark also sets
+//   Application.styleHints.colorScheme so native dialogs, menus and the title bar follow; "system"
+//   resets it. Not written offscreen (screenshots and tests show the reference palettes).
+// - `alwaysDarkDisplays` (the "Always Use Dark Displays" preference; `--dark-displays`).
+// - animations (off for screenshots and --no-animations).
+// - the developer override `--system-palette "window,base,text,accent"`, which plays a platform
+//   palette (KDE Breeze, macOS…) for screenshots and tests; button, highlight and the disabled text
+//   are derived from those four colors.
 QtObject {
     id: sync
 

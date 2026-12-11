@@ -1,5 +1,6 @@
 # App-level hardware tests: the instrument controllers run headless on the real myDAQ through the
-# USB backend (ctest label "hw"). Skipped (exit 77) unless MYDAQ_HW_TESTS=1. Jumper tests need
+# USB backend (ctest label "hw"). Skipped (exit 77) unless MYDAQ_HW_TESTS=1; each test holds the
+# shared device only for its own run (tools/devlock.sh native hwtests). Jumper tests need
 # MYDAQ_JUMPERS=ao0-ai0,dio4-dio1. To develop a test against the simulator, run its executable with
 # MYBENCH_HW_DEVICE=sim:0 (hardware facts are skipped there).
 if(NOT TARGET mybench_framework)
@@ -12,6 +13,8 @@ target_include_directories(mybench_hwfixture PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 if(NOT MSVC)
     target_compile_options(mybench_hwfixture PRIVATE -Wall -Wextra)
 endif()
+
+set(MYBENCH_HW_DEVLOCK ${PROJECT_SOURCE_DIR}/tools/devlock.sh)
 
 # mybench_hw_test(<name> <instrument>...): tst_hw_<name>.cpp against the given instruments.
 function(mybench_hw_test name)
@@ -31,10 +34,10 @@ function(mybench_hw_test name)
     else()
         target_compile_options(tst_hw_${name} PRIVATE -Wall -Wextra)
     endif()
-    if(UNIX)
+    if(UNIX AND EXISTS ${MYBENCH_HW_DEVLOCK})
         add_test(NAME hw_${name}
-            COMMAND sh -c "if [ \"$MYDAQ_HW_TESTS\" = 1 ]; then exec \"$0\"; else echo 'hardware test skipped (set MYDAQ_HW_TESTS=1)'; exit 77; fi"
-                    $<TARGET_FILE:tst_hw_${name}>)
+            COMMAND sh -c "if [ \"$MYDAQ_HW_TESTS\" = 1 ]; then exec \"$0\" native hwtests -- \"$1\"; else echo 'hardware test skipped (set MYDAQ_HW_TESTS=1)'; exit 77; fi"
+                    ${MYBENCH_HW_DEVLOCK} $<TARGET_FILE:tst_hw_${name}>)
         set_tests_properties(hw_${name} PROPERTIES LABELS "hw" SKIP_RETURN_CODE 77 TIMEOUT 600
                              ENVIRONMENT "QT_QPA_PLATFORM=offscreen;MYBENCH_NO_SIM=1")
     endif()

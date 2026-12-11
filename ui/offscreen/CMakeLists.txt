@@ -1,4 +1,5 @@
 # mybench_offscreen: run a QML root normally, or render it offscreen to a PNG (--screenshot).
+# See README.md.
 
 set(QT_NO_PRIVATE_MODULE_WARNING ON)   # QRhi is semi-public API (GuiPrivate)
 find_package(Qt6 REQUIRED COMPONENTS Gui GuiPrivate Qml Quick QuickControls2)

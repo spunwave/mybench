@@ -4,9 +4,9 @@ import QtQuick.Controls
 import QtQuick.Templates as T
 
 // A grid of instrument tools: every tool is an icon with a tooltip, with its label under it when
-// the cell is wide enough; the open tool is drawn pressed (accent soft fill). `vertical` (set by an
-// InstrumentColumn in band form) makes it one column of icon-only buttons. A click emits activated(id),
-// also for the open tool: the owner toggles its ToolPanel (currentId = currentId === id ? "" : id).
+// the cell is wide enough; the open tool is drawn pressed (accent soft fill). `vertical` (set by
+// an InstrumentColumn in band form) makes it one column of icon-only buttons. Clicking a tool emits activated(id), also for the open one
+// (the owner toggles its ToolPanel: currentId = currentId === id ? "" : id).
 //     ToolPalette { model: [{ id: "measure", text: qsTr("Measure"), icon: "ruler" }, ...]
 //                   currentId: pane.tool; onActivated: id => pane.tool = pane.tool === id ? "" : id }
 Item {
@@ -43,8 +43,8 @@ Item {
         // Never more columns than tools: three tools share the width in three cells, so a label such
         // as "Connections" has the room of a third of it.
         readonly property int usedColumns: Math.max(1, Math.min(palette.columns, palette.toolCount))
-        // One dimension is given, the other follows the item count (-1): a Grid given both warns
-        // while the model and the counts update one after the other.
+        // One dimension is given, the other follows the item count (-1): a Grid that is given both
+        // warns while the model and the counts above update one after the other.
         rows: palette.vertical ? palette.verticalRows : -1
         columns: palette.vertical ? -1 : usedColumns
         spacing: palette.spacing

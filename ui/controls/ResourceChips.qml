@@ -4,9 +4,11 @@ import QtQuick.Controls
 import QtQuick.Templates as T
 import MyBench.Framework
 
-// Who holds which part of the device (ResourceArbiter): one entry per instrument (a click emits
-// instrumentClicked(id), right-click offers "Stop <panel>"), or with `textForm: true` plain text
-// ("AI: Oscilloscope · AO: Waveform Generator"), also available as `summaryText`.
+// Who holds which part of the device (ResourceArbiter). Two forms:
+// - entries: "AI Scope   AO Gen   DMM" as plain text, one per instrument (hover fill only); a click
+//   emits instrumentClicked(id), right-click offers "Stop <panel>";
+// - `textForm: true` (status bar, docs/UI.md §7): plain text "AI: Oscilloscope · AO: Waveform
+//   Generator", also available as `summaryText`.
 Row {
     id: root
 
@@ -14,12 +16,15 @@ Row {
     property bool textForm: false
     // "AI: Oscilloscope · AO: Waveform Generator · DIO 0–3: Digital I/O"; "" when idle.
     readonly property string summaryText: ResourceArbiter.holders
+                                          .filter(h => !h.deviceId)
                                           .map(h => qsTr("%1: %2").arg(h.lines.length > 0 ? h.lines : h.resource).arg(h.title))
                                           .join(" · ")
-    // [{ instrumentId, title, shortTitle, resources: "AI · AO", names: "analog input,..." }]
+    // [{ instrumentId, title, shortTitle, resources: "AI · AO", names: "analog input, ..." }]
     readonly property var groups: {
         const list = []
         for (const h of ResourceArbiter.holders) {
+            if (h.deviceId)
+                continue
             let g = list.find(e => e.instrumentId === h.instrumentId)
             if (!g) {
                 g = { instrumentId: h.instrumentId, title: h.title, shortTitle: h.shortTitle, labels: [], names: [] }
@@ -44,7 +49,7 @@ Row {
     spacing: 6
 
     Text {
-        visible: root.showIdle && ResourceArbiter.holders.length === 0
+        visible: root.showIdle && root.groups.length === 0 && root.summaryText.length === 0
         anchors.verticalCenter: parent.verticalCenter
         text: qsTr("Device idle")
         color: Theme.textTertiary

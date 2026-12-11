@@ -1,6 +1,6 @@
 // The key values of the sidebar and the setup lines of the Overview tiles stay short: a key value is
 // at most 18 characters, a setup line at most 32, in the typical and in the extreme states of every
-// instrument (largest magnitudes, both channels on). No sentences, nothing elided.
+// instrument (largest magnitudes, both channels on). No sentences, nothing elided (LAYOUT.md §1).
 // That 18 characters fit the sidebar's 160 px row is measured in tst_sidebar.qml.
 #include "aeqcontroller.h"
 #include "bodecontroller.h"

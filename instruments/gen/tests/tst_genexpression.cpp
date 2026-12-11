@@ -1,4 +1,4 @@
-// Expression components of the Waveform Editor.
+// Expression components of the Waveform Editor (docs/instruments/gen.md 4.3.5).
 #include "genexpression.h"
 
 #include <QTest>

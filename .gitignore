@@ -18,3 +18,7 @@ flatpak-repo/
 /package/
 *.dmg
 *.AppImage
+
+# Local hardware-test lock state (tools/devlock.sh)
+/.devlock/
+/.devlock-session

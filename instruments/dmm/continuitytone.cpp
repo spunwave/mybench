@@ -127,6 +127,17 @@ bool ContinuityTone::available() const
     return !d->attempted || d->ok;
 }
 
+void ContinuityTone::beep(int milliseconds)
+{
+    if (m_active || !d->ensure(this) || !d->sink)
+        return;
+    d->sink->start(d->source.get());
+    QTimer::singleShot(milliseconds, this, [this] {
+        if (!m_active && d->sink)
+            d->sink->stop();
+    });
+}
+
 #else  // no Qt Multimedia: silent
 
 struct ContinuityTone::Private {};
@@ -143,6 +154,10 @@ void ContinuityTone::setActive(bool active)
 bool ContinuityTone::available() const
 {
     return false;
+}
+
+void ContinuityTone::beep(int)
+{
 }
 
 #endif

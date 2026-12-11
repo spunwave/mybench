@@ -5,9 +5,9 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import MyBench.Framework
 
-// Deprecated: a bordered tile around an instrument's <Name>Tile.qml: icon, title, state, and on hover
-// favorite, Run/Stop and Open. The tile content is loaded with `controller` as initial property;
-// `closable` adds a remove button.
+// v1 compatibility (A2 replaces it with OverviewTile): a bordered tile around an instrument's
+// <Name>Tile.qml — icon, title, state, and on hover favorite, Run/Stop and Open. The tile content
+// is loaded with `controller` as initial property. `closable` adds a remove button.
 //     TileFrame { instrumentId: "dmm"; onOpenRequested: shell.open("dmm") }
 T.Control {
     id: root

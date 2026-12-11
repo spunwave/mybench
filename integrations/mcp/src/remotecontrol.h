@@ -1,5 +1,5 @@
 // RemoteControl: the tools of tools.json implemented on the running app (InstrumentRegistry,
-// DeviceHub), for an MCP client connected through ControlServer and mybench-mcp.
+// DeviceHub), for an MCP client connected through ControlServer and mybench-mcp (docs/mcp.md).
 //
 // Everything runs on the UI thread. Settings are written through the instruments' own property
 // setters, exactly as the knobs do, so the limits the app enforces (output range, frequency

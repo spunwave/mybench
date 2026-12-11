@@ -85,7 +85,7 @@ private slots:
         c->clearError();
     }
 
-    // A 0 V stimulus can never be measured, so the run is refused up front.
+    // Audit bode #11: a 0 V stimulus can never be measured, so the run is refused up front.
     void zeroAmplitudeIsRefused()
     {
         BodeController* c = bode();
@@ -98,7 +98,7 @@ private slots:
         c->clearError();
     }
 
-    // Autoscale off jumps to fixed ranges.
+    // Audit bode #2: Autoscale off jumps to fixed ranges.
     void fixedRanges()
     {
         QCOMPARE(BodeController::fixedGainMin(), -30.0);
@@ -276,8 +276,8 @@ private slots:
         c->clearReferences();
     }
 
-    // Cursors On starts on the first point and keeps its index in a new sweep; ELVISmx text log and
-    // Print metadata.
+    // Audit bode #1: Cursors On starts on the first point and keeps its index in a new sweep;
+    // audit #9/#10: ELVISmx text log and Print metadata.
     void cursorStartsOnFirstPoint()
     {
         BodeController* c = bode();

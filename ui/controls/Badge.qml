@@ -1,12 +1,15 @@
 import QtQuick
 
+// v1 compatibility (deleted in the cleanup phase; state is shown with StatusIndicator, channels with
+// ChannelBadge): a short label as plain text, sentence case (no box).
+//     Badge { text: "×3"; color: Theme.textSecondary }
 Item {
     id: root
 
     property string text
     property color color: Theme.textSecondary
-    property bool solid: false          // legacy, ignored (no filled badges)
-    property bool caps: false           // legacy, ignored (no capitals)
+    property bool solid: false          // v1, ignored (no filled badges)
+    property bool caps: false           // v1, ignored (no capitals)
     property int fontSize: Theme.fontSizeCaption
     property string iconName
 

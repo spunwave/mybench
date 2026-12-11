@@ -80,7 +80,8 @@ class TestDioQml : public QObject
     }
 
 
-    // Every object with a display title (the InstrumentPanel and its pane parts) shows none.
+    // Every object with a display title (the InstrumentPanel and its pane parts) shows none:
+    // the values are in their controls ("less text, more instrument").
     static void verifyNoDisplayText(QObject* root)
     {
         int panels = 0;
@@ -111,8 +112,8 @@ private slots:
         m_dio.reset();
     }
 
-    // The seven target windows: the display's size, knobs in every row; and the line strip: eight
-    // cells in one row, each at least 54 px wide.
+    // The seven target windows (LAYOUT.md section 2): the aspect rule's choice, the display's size,
+    // knobs in every row; and the line strip: eight cells in one row, each at least 54 px wide.
     void targetWindows_data()
     {
         QTest::addColumn<int>("index");

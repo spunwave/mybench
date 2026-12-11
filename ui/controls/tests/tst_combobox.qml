@@ -102,7 +102,8 @@ Item {
             verify(!inner.activeFocus)
             inner.wheelChanges = true
             wait(WheelGuard.gestureGap + 100)
-            // A continuous scroll starting over empty content while the combo moves under the fixed pointer.
+            // A continuous scroll (events well inside the gesture gap) starting over empty content
+            // while the combo (y 60..100 in the content) moves under the fixed pointer.
             let crossed = false
             for (let i = 0; i < 40; ++i) {
                 mouseWheel(flick, 60, 20, 0, -120)

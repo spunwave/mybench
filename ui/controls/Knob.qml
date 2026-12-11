@@ -5,22 +5,29 @@ import QtQuick.Shapes
 import QtQuick.Templates as T
 import MyBench.Framework
 
-// Rotary knob: flat face, tick ring, value arc, pointer; 270° travel (minimum at 7:30, maximum at
-// 4:30). Use it through KnobField (knob + typeable value + − / +) for the main parameters of an
-// instrument (Time/Div, Volts/Div, trigger level, frequency...).
+// Rotary knob (docs/UI.md §13): flat face, tick ring, value arc, pointer; 270° travel (minimum at
+// 7:30, maximum at 4:30). Use it through KnobField (knob + typeable value + − / +) for the main
+// parameters of an instrument (Time/Div, Volts/Div, trigger level, frequency...).
+//
+// Stepped knob: `values` (+ optional `labels`) and `currentIndex`; emits indexMoved(index).
+// Continuous knob: `from`/`to` (optionally `logarithmic`, `stepSize`) and `value`; emits moved(value).
+// Controlled component: bind the value and apply the signal.
+// Input: vertical drag (up = clockwise; Shift = fine), rotary drag when the press starts on the
+// ring, wheel (WheelGuard rule: only with focus or at the start of a gesture), arrow keys,
+// PageUp/PageDown, Home/End. Clockwise turns increase the value unless `clockwiseIncreases` is
+// false (e.g. a Time/Div knob turned clockwise for a faster timebase). Double-click resets to
+// `defaultIndex` (stepped) or `defaultValue` (continuous; for a stepped knob: the nearest entry).
 //     Knob { values: ctl.timeDivValues; currentIndex: ctl.timeDivIndex
 //            accentColor: Theme.signalCh0; onIndexMoved: i => ctl.timeDivIndex = i }
-// Stepped: `values` (+ `labels`), `currentIndex`, indexMoved(index). Continuous: `from`/`to`
-// (`logarithmic`, `stepSize`), `value`, moved(value). Controlled: bind the value, apply the signal.
-// Input: vertical drag (up = clockwise, Shift = fine), rotary drag from the ring, wheel (WheelGuard
-// rule), keys. Double-click resets to `defaultIndex` / `defaultValue`.
 T.Control {
     id: control
 
+    // Stepped
     property var values: []
     property var labels: []
     property int currentIndex: 0
     property int defaultIndex: -1
+    // Continuous
     property real value: 0
     property real from: 0
     property real to: 1
@@ -34,10 +41,11 @@ T.Control {
                                            && isFinite(Number(defaultValue)))
     property bool clockwiseIncreases: true
 
+    // Presentation
     property real size: 48
-    property alias diameter: control.size
+    property alias diameter: control.size                  // v1 name
     property color accentColor: Theme.accent
-    property alias color: control.accentColor
+    property alias color: control.accentColor              // v1 name
     property string label                                  // optional caption above the dial
     property string unit
     property int digits: 3
@@ -239,14 +247,14 @@ T.Control {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
 
-                ShapePath {
+                ShapePath {   // tick ring
                     strokeColor: Theme.knobTick
                     strokeWidth: 1
                     fillColor: "transparent"
                     capStyle: ShapePath.FlatCap
                     PathSvg { path: dial.tickPath }
                 }
-                ShapePath {
+                ShapePath {   // face
                     strokeColor: dragArea.containsMouse || control.activeFocus ? Theme.knobRingHover : Theme.knobRing
                     strokeWidth: 1
                     fillColor: dragArea.pressed ? Theme.knobFacePressed : dragArea.containsMouse ? Theme.knobFaceHover : Theme.knobFace
@@ -278,6 +286,7 @@ T.Control {
                 }
             }
 
+            // Pointer.
             Item {
                 anchors.fill: parent
                 rotation: control.angle
@@ -347,15 +356,16 @@ T.Control {
                         const travel = fine ? 800 : 160
                         accumulated = ((startY - mouse.y) + (mouse.x - startX) * 0.5) / travel
                     }
-                    // Stepped: one detent per 14 px (70 px with Shift) whatever the number of entries.
                     if (control.discrete && control.count > 1) {
+                        // Vertical: one detent per 14 px (70 px with Shift) whatever the number
+                        // of entries; rotary: the detents of the ring.
                         const steps = rotary ? Math.round(accumulated * (control.count - 1))
                                              : Math.round(accumulated * (fine ? 800 : 160) / (fine ? 70 : 14))
                         const i = Math.round(startTurn * (control.count - 1)) + steps
                         control.setTurn(Math.max(0, Math.min(control.count - 1, i)) / (control.count - 1))
                     } else {
+                        // A detent at the default (the value a double-click restores), not with Shift.
                         const t = startTurn + accumulated
-                        // A detent at the default (what a double-click restores), not with Shift.
                         if (!fine && control.hasDefault && Math.abs(t - control.defaultTurn()) < 0.04)
                             control.resetToDefault()
                         else
@@ -363,6 +373,8 @@ T.Control {
                     }
                 }
                 onWheel: wheel => {
+                    // Native etiquette (as SiField): a scroll passing over the knob keeps
+                    // scrolling its view; a gesture that starts over it keeps turning it.
                     if (!WheelGuard.allows(control.activeFocus) && !control.wheelOwner) {
                         wheel.accepted = false
                         return

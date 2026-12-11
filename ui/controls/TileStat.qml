@@ -2,8 +2,10 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// One value of an Overview tile: a caption label over the value, tabular figures. `big` is the
-// tile's primary value (larger, text colour), the others are secondary.
+// One value of an Overview tile (docs/UI.md §7.1): a caption label over the value, tabular figures.
+// `big` is the tile's primary value (larger, text colour), the others are secondary. The cell takes
+// the height it is given and centres its two lines in it, so the values of a tall tile spread out.
+// The channel swatch is the legend; the value is neutral text. `stale` dims a value that is not live.
 //     TileStat { big: true; label: qsTr("Frequency"); value: "1 kHz"; stale: !running }
 Item {
     id: root

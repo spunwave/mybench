@@ -6,7 +6,8 @@ import MyBench.Framework
 
 // docs/help/<topic>.md rendered as Markdown, with back navigation, a topic menu and links between
 // pages (other links open in the browser). On the window color; the host draws the edge hairline.
-// It has no title row: the host's header shows `Help.title(topic)` and a Back button while `canBack`.
+// It has no title row of its own: the host's one header shows the page title (`Help.title(topic)`),
+// a Back button while `canBack`, and opens the topic list with `openTopics(item)`.
 Rectangle {
     id: root
 

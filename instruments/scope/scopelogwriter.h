@@ -1,6 +1,10 @@
-// Text log of the oscilloscope in the layout of the ELVISmx "Log" TXT file: a header block with the
-// channel names, t0 and delta t, then time/value column pairs with absolute timestamps.
-// ScopeController::exportTable() passes the header data in DataTable::extra (keys below).
+// Text log of the Oscilloscope in the layout of the ELVISmx "Log" TXT file (a LabVIEW waveform
+// export, docs/instruments/scope.md §8): a header block with the channel names, t0 and delta t per
+// channel, a blank line, then time/value column pairs with absolute timestamps and %E values.
+//
+// Registered for "scope" only (registerScope): File ▸ Export Data… and the pane's ⋯ menu offer it as
+// "*.txt"; the generic tab-separated writer keeps "*.tsv". ScopeController::exportTable() puts what
+// the layout needs into DataTable::extra (keys below); the channel values are its "CH n" columns.
 #pragma once
 
 #include <mybench/dataexport.h>

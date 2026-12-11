@@ -4,11 +4,16 @@ import QtQuick.Controls
 import QtQuick.Templates as T
 import MyBench.Framework
 
-// A value from a fixed sequence (1-2-5 V/div, s/div, sample rates…): ‹ value ▾ ›. The arrows and
-// ↑/↓ (→/←) step to the next/previous entry, Home/End jump to the ends, a click on the value (or
-// Space) opens the list, the wheel steps per WheelGuard (focused, or at the start of a gesture).
-// `model`: ascending numbers, or objects { value, text }; `formatter(value)` overrides the text.
-// Controlled: bind currentIndex and apply activated(index).
+// A value from a fixed sequence (1-2-5 V/div, s/div, sample rates…), docs/UI.md §6 and §13.8:
+// ‹ value ▾ ›. The arrows and ↑/↓ (→/←) step to the next/previous entry, Home/End jump to the ends,
+// a click on the value (or Space) opens the list, the wheel steps per WheelGuard (focused, or
+// at the start of a gesture). Controlled component: bind currentIndex and apply activated(index).
+//     StepSelector {
+//         model: ctl.timeDivValues; unit: "s"; currentIndex: ctl.timeDivIndex
+//         onActivated: index => ctl.timeDivIndex = index
+//     }
+// `model`: ascending numbers, or objects { value, text }. `formatter(value)` overrides the text of
+// numbers (default: Units.format with `digits` significant digits, trailing zeros trimmed).
 T.Control {
     id: control
 

@@ -1,4 +1,4 @@
-# mybench-scopehal-bridge: the NI myDAQ as an oscilloscope in ngscopeclient.
+# mybench-scopehal-bridge: the NI myDAQ as an oscilloscope in ngscopeclient (README.md).
 # Not installed with the app (yet): the macOS bundle and the Windows installer would need
 # QtNetwork deployed and the bundle re-signed for a second executable.
 

@@ -1,0 +1,32 @@
+{
+  "format": "mybench-session",
+  "version": 1,
+  "preset": {
+    "id": "tv3-lowpass",
+    "course": "5EPC0 Circuits, HomeLab TV3",
+    "title": "TV3: low-pass filter, Bode",
+    "description": "Bode Analyzer from 100 Hz to 10 kHz, around the designed cut-off of 4.97 kHz; read the -3 dB frequency with the cut-off markers."
+  },
+  "layout": {
+    "version": 2,
+    "selected": "bode",
+    "beside": "",
+    "ratio": 0.5,
+    "focused": "bode",
+    "dockPage": "inspector",
+    "helpTopic": "app"
+  },
+  "viewVersion": 2,
+  "instruments": {
+    "bode": {
+      "settingsVersion": 1,
+      "running": false,
+      "settings": {
+        "startFrequency": 100,
+        "stopFrequency": 10000,
+        "stepsPerDecade": 5,
+        "showCutoffMarkers": true
+      }
+    }
+  }
+}

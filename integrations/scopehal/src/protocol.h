@@ -1,6 +1,6 @@
 // Wire protocol of scopehal's "digilent" driver (RemoteBridgeOscilloscope over the "twinlan"
 // transport), as the bridge speaks it: text commands on the control socket, binary waveform
-// frames on the data socket.
+// frames on the data socket. See README.md for the command list and the frame layout.
 #pragma once
 
 #include <QByteArray>

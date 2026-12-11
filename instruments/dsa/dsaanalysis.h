@@ -1,4 +1,4 @@
-// Spectrum processing of the Spectrum Analyzer: plain C++ on top of mydaq::dsp, used by the worker
+// Spectrum processing of the Spectrum Analyzer (docs/instruments/dsa.md §3). Plain C++ on top of mydaq::dsp, used by the worker
 // thread (SpectrumProcessor) and by the UI thread (peak search for the cursor actions). No Qt
 // objects, no device access: everything here is unit-tested directly.
 #pragma once
@@ -44,7 +44,7 @@ struct SpectralPeak {
     double power = 0;       // V² RMS
 };
 
-// Measurements on the averaged power spectrum and the latest record.
+// Measurements on the averaged power spectrum and the latest record (dsa.md §3.4, algorithms §3).
 struct Measurements {
     bool valid = false;               // a fundamental was found (else every value is 0)
     double fundamentalFrequency = 0;  // Hz, "Detected Fundamental Frequency"
@@ -57,7 +57,7 @@ struct Measurements {
     std::vector<Harmonic> harmonics;  // [0] = fundamental, then orders 2..10 below the last bin
 };
 
-// Never NaN/infinite: undefined values are 0.
+// Never NaN/infinite: undefined values are 0 (dsa.md §3.4 "never NaN on screen").
 Measurements measure(const mydaq::dsp::PowerSpectrum& spectrum, std::span<const double> record);
 
 // ELVISmx "Vpk": the peak-to-peak amplitude divided by 2.

@@ -1,4 +1,5 @@
-// End-to-end hardware check of the native backend through DeviceManager (ctest label "hw"): the provider must list "myDAQ (<serial>)" within a few seconds,
+// End-to-end hardware check of the native backend through DeviceManager (ctest label "hw",
+// run through tools/devlock.sh): the provider must list "myDAQ (<serial>)" within a few seconds,
 // and the Device API must work on it. Leaves AO at 0 V and DIO as inputs.
 #include "mydaq/device_manager.h"
 

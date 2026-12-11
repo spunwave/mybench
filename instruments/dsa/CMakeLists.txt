@@ -1,5 +1,11 @@
-# MyBench.Instruments.Dsa: Spectrum Analyzer. Sources and assets of this directory are picked up
-# automatically; QML files starting with "pragma Singleton" become singletons.
+# MyBench.Instruments.Dsa — Spectrum Analyzer (spec: docs/instruments/dsa.md, help: docs/help/dsa.md).
+#
+# Self-contained: every *.cpp/*.h and *.qml of this directory (and assets/*) is picked up
+# automatically, so adding files needs no CMake change; QML files starting with
+# "pragma Singleton" become singletons. Targets:
+#   mybench_instrument_dsa (+ mybench_instrument_dsaplugin)  the QML module, linked by the app
+#   mybench-dsa                                             dev executable: this panel alone
+# See instruments/README.md.
 
 set(instrument_id dsa)
 set(instrument_name Dsa)

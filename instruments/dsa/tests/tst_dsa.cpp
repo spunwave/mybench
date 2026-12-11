@@ -298,7 +298,7 @@ private slots:
         QVERIFY2(near(c->fundamentalPower(), 0.5, 0.01), qPrintable(QString::number(c->fundamentalPower())));
         QCOMPARE(c->powerUnit(), u"Vrms²"_s);
         QVERIFY2(c->fundamentalPowerText().endsWith(u" Vrms²"_s), qPrintable(c->fundamentalPowerText()));   // no "^2"
-        // Readable button labels ("AudioInputLeft" and "+/- 10V" were elided).
+        // Readable button labels ("AudioInputLeft" and "+/- 10V" were elided / ELVISmx text).
         QCOMPARE(c->sourceLabels(), QStringList({u"AI 0"_s, u"AI 1"_s, u"Audio L"_s, u"Audio R"_s}));
         QCOMPARE(c->rangeLabels(), QStringList({u"±10 V"_s, u"±2 V"_s}));
         QVERIFY2(near(c->thd(), 1.0, 0.1), qPrintable(QString::number(c->thd())));
@@ -369,7 +369,7 @@ private slots:
         QCOMPARE(lines.value(fft - 1), QString());   // blank line before it
         QCOMPARE(lines.value(fft + 1), u"Units: dBVrms"_s);
         QVERIFY(lines.value(fft + 2).startsWith(u"0.00\t"_s));
-        // 400 rows, 0 ... 39900 Hz, then the end of the file.
+        // 400 rows, 0 ... 39900 Hz (dsa.md 13), then the end of the file.
         QVERIFY(lines.value(fft + 2 + 399).startsWith(u"39900.00\t"_s));
         QVERIFY(lines.value(fft + 2 + 400).isEmpty());
         // Linear units: the UI writes Vrms², the ELVISmx log keeps ELVISmx's ASCII "Vrms^2".

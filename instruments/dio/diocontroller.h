@@ -1,10 +1,16 @@
-// Digital I/O (the ELVISmx Digital Reader and Writer merged): every line is In (read), Out (driven)
-// or unused. One worker polls all eight lines every sample interval and drives the OUT lines: the
-// manual pattern (written at once on every change) or a predefined sequence stepped every step
-// interval. Only the lines actually used are declared to the ResourceArbiter; lines declared by
-// other instruments are reported per line. Outputs keep driving their last value after Stop; they
-// go back to inputs when their direction changes, when another instrument takes the line (pause),
-// on Release outputs and when the application quits.
+// DioController: Digital I/O (docs/instruments/dio.md) — the ELVISmx Digital Reader and Digital Writer merged.
+//
+// Every line is In (read), Out (driven) or unused. The ELVISmx group presets (0 - 3, 4 - 7,
+// 0 - 7) remain the main way to choose them; a line is never read and driven at once. One worker
+// polls all eight lines every sample interval (LEDs, input value, timeline, output readback
+// check) and drives the OUT lines: the manual pattern (written at once on every change) or a
+// predefined sequence (Ramp, Alternating 1/0's, Walking 1's) stepped every step interval.
+// Only the lines actually used are declared to the ResourceArbiter; lines declared by other
+// instruments (Counter/Timer terminals, FREQOUT on DIO 4) are reported per line.
+//
+// Outputs keep driving their last value after Stop (ELVISmx); they go back to inputs when their
+// direction changes, when another instrument takes the line (pause), on Release outputs and when
+// the application quits.
 #pragma once
 
 #include "diologic.h"
@@ -194,6 +200,11 @@ protected:
     WorkerFunction createWorker() override;
     void onFinished() override;
     void applySafeState() override;   // panel closed / new session / Stop while idle: lines to inputs
+
+public:
+    void settle(QDeadlineTimer deadline) override;   // the queued line releases have landed
+
+protected:
     void saveExtraSettings(QJsonObject& settings) const override;
     void restoreExtraSettings(const QJsonObject& settings) override;
     DataTable exportTable() const override;

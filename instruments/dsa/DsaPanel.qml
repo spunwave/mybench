@@ -5,11 +5,14 @@ import QtQuick.Layouts
 import MyBench.Framework
 import MyBench.Controls
 
-// Spectrum Analyzer panel with the 1/3-octave analysis mode. Pane header: Run, Single, Span and
-// Resolution knobs, Analysis; display on the left; the shared InstrumentColumn with the Input
-// section and the tool palette (a tool opens a floating panel over the display); a strip of
-// measurement cells at the bottom. View only: settings, conversions and measurements live in
-// DsaController.
+// Spectrum Analyzer panel (docs/instruments/dsa.md; ELVISmx Dynamic Signal Analyzer) with the
+// 1/3-octave analysis mode (ELVISmx featured app "Octave Analyzer"). Layout: instrument bar in
+// the pane header (Run, Single, Span and Resolution knobs, Analysis), display on the left (with
+// the averaging progress and Restart while they apply), the shared InstrumentColumn (a column at
+// the right, a band under the display in a narrow pane) with the Input section and the tool
+// palette (a tool opens a floating panel over the display), a strip of equal measurement cells
+// at the bottom. Every setting exists once; settings that do not apply are
+// hidden. View only: settings, conversions and measurements live in DsaController.
 Item {
     id: root
 

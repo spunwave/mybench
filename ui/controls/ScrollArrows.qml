@@ -3,8 +3,10 @@ import QtQuick.Controls
 
 // Little up / down arrows in place of a scroll bar: shown only where `flickable` has more content
 // in that direction, each a small round button that moves it by `step` (default: most of a view).
-// The wheel and touchpad still scroll the flickable. Put it over the area the arrows belong to;
-// `stacked` puts both arrows at the top (a narrow rail), the one with nowhere to go dimmed.
+// The wheel and touchpad still scroll the flickable. Put it over the area the arrows belong to:
+// the up arrow at its top, the down arrow at its bottom, centred (or at the right, `atRight`).
+// `stacked`: both arrows one above the other at the top of the area, always shown while the
+// content is longer than the view, the one with nowhere to go dimmed (a narrow rail).
 //     ScrollArrows { anchors.fill: flick; flickable: flick }
 //     ScrollArrows { flickable: stripFlick; step: cellHeight; stacked: true; arrowSize: 13 }
 Item {

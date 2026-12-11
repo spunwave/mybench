@@ -6,6 +6,12 @@ The myDAQ and the built-in demo device. No NI software is needed: mybench has it
 
 Without a myDAQ, **Use Demo** (Overview, or **Device** menu) runs the simulated myDAQ: every instrument works, AO 0 is wired to AI 0 and AI 1.
 
+## Device Info and calibration
+
+**Device Info** (Device menu) shows the name, serial number and rates, the read-only **Self-Test**, and the **Calibration** the myDAQ carries: the date of the AI/AO and multimeter calibration, whether the checksums and the backup copy of the memory are fine, and a table of the gain and offset of AI ±10 V and ±2 V, AO0 and AO1 ±10 V and ±2 V, and every multimeter range (the myDAQ uses them to turn raw codes into volts, amps and ohms). The demo device shows a simulated block, marked as such.
+
+mybench reads and applies this calibration; it never writes it. Not shown, because the device API does not pass it on: the temperature word of each section, the AI ranges the myDAQ does not use, the audio output blocks, and a due date or uncertainty (not stored in the memory).
+
 ## Not available
 
 A myDAQ that is plugged in but cannot be opened is listed in the **Device** menu and on the Overview as **Not available**, with the cause. **Rescan** tries again; mybench also retries on its own.

@@ -7,10 +7,12 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// The waveform editor view of the generator pane: one toolbar (Back, document, Undo / Redo, Zoom to
-// Fit, Send to Generator), the waveform plot (selected segment, cursors, sketch drawing) with the
-// segment table under it, and a status line. The cards, tool palette and floating tool panel are the
-// pane's shared layout slots, declared in GenPanel.
+// Waveform Editor view (ELVISmx WaveformEditor.exe), the display of the generator pane's editor tab:
+// one toolbar (icon groups for Back, the document, Undo / Redo and Zoom to Fit, then the labelled
+// Send to Generator button at the right end); the waveform plot (selected segment highlighted, cursors, sketch drawing) with the
+// segment table under it (in a card of the dock when the controls are docked); a one-line status.
+// The Document and Segment cards, the tool palette (Draw, Functions, Scale, Display, Export, Info)
+// and its floating panel (EditorToolPanel) are the pane's shared layout slots, declared in GenPanel.
 Item {
     id: root
 
@@ -115,9 +117,10 @@ Item {
         }
     }
 
-    // Keyboard shortcuts (File / Edit menus), active while the editor has the focus. The
-    // ShortcutOverride is accepted so the shell's shortcuts (Ctrl+N/O/S/W/I) do not fire, and a text
-    // field keeps its own editing keys (it accepts the override first).
+    // Keyboard shortcuts of the ELVISmx editor (File / Edit menus). They apply while the editor
+    // (this view or its cards) has the focus: the ShortcutOverride is accepted so the shell's
+    // session shortcuts (Ctrl+N/O/S/W/I) do not fire, and a text field keeps its own editing keys
+    // (it accepts the override first).
     function shortcutAction(event: KeyEvent): var {
         if (!root.visible)
             return null

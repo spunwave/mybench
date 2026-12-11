@@ -3,8 +3,8 @@ import QtTest
 import MyBench.Framework
 import MyBench.Controls
 
-// PanelRegistry: a command for a pane that is not loaded yet runs exactly once when the pane
-// registers; ShellActions forwards through it.
+// PanelRegistry (docs/UI.md §13.6, audit U10): a command for a pane that is not loaded yet runs
+// exactly once when the pane registers; ShellActions forwards through it.
 Item {
     id: root
     width: 900
@@ -70,7 +70,7 @@ Item {
             const second = createTemporaryObject(plainItem, root)
             PanelRegistry.register("reg-two", first)
             PanelRegistry.register("reg-two", second)
-            PanelRegistry.unregister("reg-two", first)
+            PanelRegistry.unregister("reg-two", first)    // stale: ignored
             compare(PanelRegistry.panel("reg-two"), second)
             PanelRegistry.unregister("reg-two", second)
             compare(PanelRegistry.panel("reg-two"), null)
@@ -97,7 +97,7 @@ Item {
                 ++calls
                 complete = p.paneHeader !== null && p.inspectorContent !== null
             })
-            ShellActions.inspectorToggleRequested("gamma")
+            ShellActions.inspectorToggleRequested("gamma")   // queued too
             ShellActions.exportDataRequested("unknown-id")   // unknown instrument: dropped
             compare(PanelRegistry.pendingCount("unknown-id"), 0)
             const panel = createTemporaryObject(panelComponent, root)

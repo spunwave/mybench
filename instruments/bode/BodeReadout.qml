@@ -3,9 +3,10 @@ import QtQuick
 import MyBench.Framework
 import MyBench.Controls
 
-// The cursor readout cards of the measurement strip. Cursors on: one card per cursor (frequency,
-// gain and phase) and their difference C2 − C1 with the gain slope in dB/decade. Cursors off: one
-// card, the last measured point.
+// The cursor readout cards of the measurement strip (they come first in it). Cursors on: one card per
+// cursor, C1 and C2 in the cursor colours (frequency as the value, gain and phase beside it), then
+// their difference C2 − C1 (Δf, with ΔGain, ΔPhase and the gain slope in dB/decade). Cursors off: one
+// card, the last measured point. A Repeater: its cards are cells of the strip.
 Repeater {
     id: root
 

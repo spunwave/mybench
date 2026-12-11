@@ -161,7 +161,7 @@ GenController::GenController() : InstrumentController(u"gen"_s)
 
 void GenController::addPaletteCommands()
 {
-    // The DC Level featured app from the palette: "Set AO 0 to … V".
+    // The DC Level featured app from the palette: "Set AO 0 to … V" (featured-apps.md 2).
     for (int i = 0; i < 2; ++i) {
         addCommand({
             .id = u"dcLevel%1"_s.arg(i),
@@ -390,7 +390,8 @@ void GenController::releaseDone(uint8_t mask)
     }
     updateHolds();
     // Idle, holding the last sample of a Run Once: write 0 V statically, off the UI thread (AO pair
-    // only; audio outputs are AC coupled). Nothing is written while another instrument holds AO.
+    // only; the audio outputs are AC coupled). When another instrument holds AO now, it owns the
+    // outputs and nothing is written.
     InstrumentController* holder = ResourceArbiter::instance()->holder(ResourceArbiter::AnalogOutput);
     if (m_pair != AnalogOutputs || isRunning() || (holder && holder != this))
         return;
@@ -428,7 +429,7 @@ void GenController::startSweep(int index)
         return;
     GenChannel* ch = m_channels[size_t(index)].get();
     if (ch->mode() != GenChannel::Function || ch->outputOn())
-        return;   // Sweep starts from a channel that is not generating
+        return;   // Sweep starts from a channel that is not generating (gen.md 4.1.2)
     if (ch->sweepStep() <= 0 && ch->sweepStart() != ch->sweepStop()) {
         notify(Notifications::Warning, tr("%1: step must be above 0 Hz").arg(ch->name()));
         return;
@@ -583,7 +584,7 @@ InstrumentController::WorkerFunction GenController::createWorker()
         try {
             result = engine.run(settings);
         } catch (const mydaq::DeviceError& error) {
-            throw gen::userFacingError(error);   // keeps the engine's underflow wording
+            throw gen::userFacingError(error);   // keeps the engine's underflow wording (gen.md 7)
         }
         ctx.post([this, result] { m_lastResult = result; });
     };
@@ -1135,7 +1136,7 @@ void GenController::loadPreset(const QString& name)
     const QJsonObject preset = all.value(name).toObject();
     setOutputPair(preset.value(u"outputPair"_s).toString() == u"AudioOutputs" ? AudioOutputs : AnalogOutputs);
     applyChannelsJson(preset);
-    resetHiddenOptions();   // legacy presets may carry them
+    resetHiddenOptions();   // presets saved by older versions may carry them
     notify(Notifications::Info, tr("Preset loaded"), name);
 }
 
@@ -1241,8 +1242,9 @@ void GenController::restoreExtraSettings(const QJsonObject& settings)
         ch->setSpectrumVisible(m_displayMode == Frequency);
 }
 
-// The panel has no Engine choice nor "whole 250 ms sweep steps": sessions and presets that carry
-// them fall back to the defaults (Auto engine, exact Step Interval) rather than apply an invisible option.
+// The panel no longer offers an Engine choice nor "whole 250 ms sweep steps": sessions and presets
+// saved by older versions fall back to the defaults (Auto engine, exact Step Interval) instead of
+// silently applying an option the user cannot see.
 void GenController::resetHiddenOptions()
 {
     setEngineMode(Auto);

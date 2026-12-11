@@ -1,4 +1,5 @@
-// Waveform file import/export for the Arbitrary channels and the Waveform Editor: MYBENCH .mbw documents, WAV, CSV/TXT text,
+// Waveform file import/export for the Arbitrary channels and the Waveform Editor
+// (docs/instruments/gen.md 4.2.3, 4.3.8, 4.3.9): MYBENCH .mbw documents, WAV, CSV/TXT text,
 // raw 16-bit binary and, best effort, LabVIEW waveform datalog files (.wdt) written by the NI
 // Waveform Editor. UI-free.
 #pragma once
@@ -64,8 +65,8 @@ struct WdtWaveform {
 };
 std::vector<WdtWaveform> parseWdt(const QByteArray& data);
 // A file in the same layout (a datalog-like header, one record holding an array of waveforms):
-// the editor's "Export > LabVIEW waveform (.wdt)". Read back by parseWdt(); not verified against
-// NI's software.
+// the editor's "Export > LabVIEW waveform (.wdt)". MYBENCH reads it back; NI's software was not
+// available to verify that it accepts it (no NI sample file, audit gen #19/#22).
 QByteArray encodeWdt(const std::vector<WdtWaveform>& waveforms);
 
 // --- NI Waveform Editor documents (.wfm), best effort ------------------------------------------------
@@ -74,8 +75,8 @@ QByteArray encodeWdt(const std::vector<WdtWaveform>& waveforms);
 // bytes), I32 Op, I32 A, SGL B, SGL array C (I32 count + values)}. Segment: name, B = duration;
 // library: A = function index, C = parameters; expression: text, C = {From, To, Cycles}; sketch:
 // name, B = cycles, C = values. Times and frequencies are in the document Units (s/Hz, ms/kHz,
-// us/MHz). The file has no sample rate: the document gets 10000 (in its Units). nullopt + `error`
-// when the file does not match the layout.
+// us/MHz). The file has no sample rate: the document gets 10000 (in its Units). The layout comes
+// from the code study (confidence M); nullopt + `error` when the file does not match it.
 std::optional<Document> parseWfm(const QByteArray& data, QString* error = nullptr);
 QByteArray encodeWfm(const Document& document);   // same layout (tests)
 

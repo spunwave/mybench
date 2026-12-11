@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- mybench session files (workspace layout + instrument settings, JSON). -->
+<!-- mybench session files (docs/UI.md: workspace layout + instrument settings, JSON). -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-mybench-session">
     <comment>mybench session</comment>

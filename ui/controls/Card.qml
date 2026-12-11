@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Deprecated (no cards in panes): a flat titled group — heading, optional subtitle
-// and tools, then the content in a column (give children Layout.fillWidth: true).
+// v1 compatibility (no cards in panes): a flat titled group — heading, optional subtitle and tools,
+// then the content in a column (give children Layout.fillWidth: true).
 //     Card { title: qsTr("Device"); ColumnLayout { ... } }
 Item {
     id: root
@@ -11,10 +11,10 @@ Item {
     property string subtitle
     property string iconName
     property int padding: 0
-    property bool hoverable: false
+    property bool hoverable: false      // v1, ignored
     readonly property bool hovered: false
-    property color color: "transparent"
-    property real radius: 0
+    property color color: "transparent" // v1, ignored
+    property real radius: 0             // v1, ignored
     default property alias content: body.data
     property alias headerTools: tools.data
 

@@ -7,12 +7,16 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Data Logger panel: pane header (Run/Stop, Record with Pause, sampling-rate knob); display with
-// the multi-channel trend, the DMM's own chart when it is logged next to AI channels, and an
-// overview of the whole run; the shared InstrumentColumn with the recording card, one ChannelCard
-// per input (AI 0, AI 1, DMM) and the tool palette (Log File, Limits, Display); a bottom strip of
-// per-channel value + statistics cards. Channel and sampling settings are locked while the logger
-// runs; tooltips say why.
+// Data Logger panel (docs/instruments/log.md), PicoScope-style layout (docs/UI.md §13.8b):
+// - pane header: Run/Stop, Record (Pause while recording), sampling-rate knob;
+// - display (left, largest): the multi-channel trend (10 s … All in its toolbar), the DMM's own
+//   chart when it is logged next to AI channels, and an overview of the whole run;
+// - right column (shared InstrumentColumn): the recording card while a file is written, one
+//   ChannelCard per input (AI 0, AI 1, DMM with function pictures and a range knob), tool palette
+//   (Log File, Limits, Display) pinned at the bottom, its panels float over the display;
+// - bottom strip: per-channel value + statistics cards (same cards as every instrument).
+// Channel and sampling settings are locked while the logger runs: the DMM card then shows its
+// function and range as facts (no disabled button grid); tooltips say why.
 Item {
     id: root
 
@@ -40,8 +44,9 @@ Item {
         { icon: "dmm-ohm", caption: qsTr("Ohms") }
     ]
     readonly property string lockedText: qsTr("Stop to change")
-    readonly property var rates: [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
-    property int spanIndex: 1
+    readonly property var rates: [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000]
+    property int spanIndex: 4
+    property string openError: ""
     property string tool: ""
     property bool overviewVisible: true
 
@@ -95,6 +100,24 @@ Item {
     }
     function toggleTool(id: string) {
         root.tool = root.tool === id ? "" : id
+    }
+
+    FileDialog {
+        id: openDialog
+        title: qsTr("Open Capture")
+        nameFilters: [qsTr("Captures (*.mbcap)"), qsTr("All files (*)")]
+        onAccepted: root.openError = root.controller.openRecording(selectedFile, 0)
+    }
+    FileDialog {
+        id: convertDialog
+        title: qsTr("Convert Capture")
+        fileMode: FileDialog.SaveFile
+        nameFilters: [qsTr("CSV (*.csv)"), qsTr("Tab-separated (*.tsv)"), qsTr("WAV audio (*.wav)")]
+        onAccepted: {
+            const name = selectedFile.toString().toLowerCase()
+            const kind = name.endsWith(".wav") ? "wav" : name.endsWith(".tsv") ? "tsv" : "csv"
+            root.openError = root.controller.convertRecording("", selectedFile, kind, 0, -1)
+        }
     }
 
     FolderDialog {
@@ -188,8 +211,10 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: Theme.controlHeightL * 3
-                windows: [ { text: "10 s", seconds: 10 }, { text: qsTr("1 min"), seconds: 60 }, { text: qsTr("10 min"), seconds: 600 },
+                windows: [ { text: "10 ms", seconds: 0.01 }, { text: "100 ms", seconds: 0.1 }, { text: "1 s", seconds: 1 }, { text: "10 s", seconds: 10 },
+                           { text: qsTr("1 min"), seconds: 60 }, { text: qsTr("10 min"), seconds: 600 },
                            { text: qsTr("1 h"), seconds: 3600 }, { text: qsTr("All"), seconds: 0 } ]
+                minimumSpan: root.controller.freeFlow ? 0.01 : 10   // free-flow zooms down to 10 ms
                 windowIndex: root.spanIndex
                 onWindowActivated: index => root.showSpan(index)
                 onClearRequested: root.controller.clearChart()
@@ -205,6 +230,19 @@ Item {
                 plot.yAxis.unitInLabels: true
                 PlotTrace { visible: root.controller.ai0Enabled; name: "AI 0"; unit: "V"; buffer: root.controller.ai0; color: Theme.signalCh0 }
                 PlotTrace { visible: root.controller.ai1Enabled; name: "AI 1"; unit: "V"; buffer: root.controller.ai1; color: Theme.signalCh1 }
+                // Samples the computer did not get: marked, never bridged over.
+                Instantiator {
+                    objectName: "logGapMarks"
+                    model: root.controller.gaps
+                    delegate: PlotRegion {
+                        required property var modelData
+                        plot: trend.plot
+                        from: modelData.x
+                        to: modelData.x + modelData.seconds
+                        color: Theme.alpha(Theme.negative, 0.3)
+                        edgesVisible: true
+                    }
+                }
                 buffers: [root.controller.ai0, root.controller.ai1, root.controller.dmm]
             }
 
@@ -245,6 +283,17 @@ Item {
                 yAxis { autoScale: true; gridVisible: false; interactive: false }
                 PlotTrace { visible: root.controller.ai0Enabled; buffer: root.controller.ai0; color: Theme.alpha(Theme.signalCh0, 0.8) }
                 PlotTrace { visible: root.controller.ai1Enabled; buffer: root.controller.ai1; color: Theme.alpha(Theme.signalCh1, 0.8) }
+                Instantiator {
+                    model: root.controller.gaps
+                    delegate: PlotRegion {
+                        required property var modelData
+                        plot: overview
+                        from: modelData.x
+                        to: modelData.x + modelData.seconds
+                        color: Theme.alpha(Theme.negative, 0.5)
+                        edgesVisible: true
+                    }
+                }
                 PlotRegion {
                     from: trend.plot.xAxis.min
                     to: trend.plot.xAxis.max
@@ -310,6 +359,65 @@ Item {
                     ToolTip.delay: Theme.toolTipDelay
                     ToolTip.text: root.controller.recordPaused ? qsTr("Resume") : qsTr("Pause writing")
                     onClicked: root.controller.setRecordPaused(!root.controller.recordPaused)
+                }
+            },
+
+            // Free-flow: what the channels and rate cost, what is refused, what was lost.
+            ChannelCard {
+                objectName: "logFreeFlow"
+                visible: root.analog && (root.controller.freeFlow || root.controller.gapCount > 0
+                                         || root.controller.problemText !== "")
+                Layout.fillWidth: true
+                title: qsTr("Free-flow")
+                subtitle: root.controller.openedFile !== "" && !root.controller.running ? qsTr("opened") : ""
+                color: "transparent"
+                checkable: false
+                Text {
+                    objectName: "logBudget"
+                    Layout.fillWidth: true
+                    text: root.controller.budgetText
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.fontSizeCaption
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    objectName: "logProblem"
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: root.controller.problemText
+                    color: Theme.negative
+                    font.pixelSize: Theme.fontSizeCaption
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    objectName: "logWarning"
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: root.controller.warningText
+                    color: Theme.caution
+                    font.pixelSize: Theme.fontSizeCaption
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    objectName: "logGapSummary"
+                    Layout.fillWidth: true
+                    text: root.controller.gapCount === 0
+                          ? (root.controller.running ? qsTr("No samples lost") : "")
+                          : qsTr("%n gap(s), %1 lost", "", root.controller.gapCount)
+                                .arg(Units.format(root.controller.lostSeconds, "s", 3))
+                    visible: text !== ""
+                    color: root.controller.gapCount === 0 ? Theme.positive : Theme.negative
+                    font.pixelSize: Theme.fontSizeCaption
+                    font.bold: root.controller.gapCount > 0
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    Layout.fillWidth: true
+                    visible: root.controller.running && root.controller.freeFlow
+                    text: qsTr("Device buffer %1% full").arg(Math.round(root.controller.bufferFill * 100))
+                    color: root.controller.bufferFill > 0.5 ? Theme.caution : Theme.textTertiary
+                    font.pixelSize: Theme.fontSizeCaption
+                    font.features: Theme.tabularFigures
                 }
             },
 
@@ -473,7 +581,8 @@ Item {
                         stretch: true
                         model: [ { text: qsTr("Tab"), toolTip: qsTr("Tab (.tsv)") },
                                  { text: "CSV", toolTip: qsTr("Comma (.csv)") },
-                                 { text: qsTr("ELVISmx"), toolTip: qsTr("ELVISmx layout (.txt) · AI only") } ]
+                                 { text: qsTr("ELVISmx"), toolTip: qsTr("ELVISmx layout (.txt) · AI only") },
+                                 { text: qsTr("Capture"), toolTip: qsTr("Capture (.mbcap) · compact binary for rates above 10 kS/s · AI only") } ]
                         currentIndex: root.controller.fileType
                         onActivated: index => root.controller.fileType = index
                     }
@@ -511,14 +620,15 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 60
                         enabled: root.controller.stopAfterEnabled
-                        unit: "min"
+                        // Free-flow captures are set in seconds, long logs in minutes.
+                        unit: root.controller.freeFlow ? "s" : "min"
                         engineering: false
                         decimals: 2
                         stepSize: 1
-                        from: 0.01
-                        to: 100000
-                        value: root.controller.stopAfterMinutes
-                        onValueModified: v => root.controller.stopAfterMinutes = v
+                        from: root.controller.freeFlow ? 0.1 : 0.01
+                        to: root.controller.freeFlow ? 6000000 : 100000
+                        value: root.controller.freeFlow ? root.controller.stopAfterMinutes * 60 : root.controller.stopAfterMinutes
+                        onValueModified: v => root.controller.stopAfterMinutes = root.controller.freeFlow ? v / 60 : v
                     }
                 }
                 Text {
@@ -530,10 +640,65 @@ Item {
                     font.pixelSize: Theme.fontSizeCaption
                     wrapMode: Text.WrapAnywhere
                 }
-                Button {
-                    text: qsTr("Show Folder")
-                    icon.source: Theme.icon("folder-open")
-                    onClicked: Qt.openUrlExternally(root.controller.folderUrl())
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button {
+                        text: qsTr("Show Folder")
+                        icon.source: Theme.icon("folder-open")
+                        onClicked: Qt.openUrlExternally(root.controller.folderUrl())
+                    }
+                    Button {
+                        objectName: "logOpenCapture"
+                        text: qsTr("Open Capture…")
+                        enabled: !root.controller.running
+                        ToolTip.visible: hovered
+                        ToolTip.text: root.controller.running ? root.lockedText : qsTr("Load a .mbcap file to scroll and zoom it")
+                        onClicked: openDialog.open()
+                    }
+                }
+                Text {
+                    objectName: "logOpened"
+                    Layout.fillWidth: true
+                    visible: root.controller.openedFile !== ""
+                    text: qsTr("%1 · %2, shown from %3")
+                              .arg(root.fileName(root.controller.openedFile))
+                              .arg(root.duration(root.controller.openedDuration))
+                              .arg(root.duration(root.controller.openedStart))
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.fontSizeCaption
+                    wrapMode: Text.WrapAnywhere
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.controller.openedFile !== "" && !root.controller.running
+                    SiField {
+                        objectName: "logOpenedFrom"
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 60
+                        unit: "s"
+                        engineering: false
+                        decimals: 1
+                        from: 0
+                        to: Math.max(0, root.controller.openedDuration)
+                        value: root.controller.openedStart
+                        toolTip: qsTr("Show the capture from this second")
+                        onValueModified: v => root.openError = root.controller.openRecording(
+                                             Qt.url("file://" + root.controller.openedFile), v)
+                    }
+                    Button {
+                        objectName: "logConvert"
+                        text: qsTr("Convert…")
+                        onClicked: convertDialog.open()
+                    }
+                }
+                Text {
+                    objectName: "logOpenError"
+                    Layout.fillWidth: true
+                    visible: root.openError !== ""
+                    text: root.openError
+                    color: Theme.negative
+                    font.pixelSize: Theme.fontSizeCaption
+                    wrapMode: Text.WordWrap
                 }
             },
 

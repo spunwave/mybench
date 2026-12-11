@@ -5,6 +5,7 @@
 #include <mybench/appinfo.h>
 #include <mybench/eventlog.h>
 #include <mybench/notifications.h>
+#include <mybench/remotesettings.h>
 
 #include <QCoreApplication>
 #include <QJsonDocument>
@@ -135,39 +136,64 @@ void ControlServer::send(QLocalSocket* socket, const QJsonObject& message)
     socket->flush();
 }
 
-ControlServer* startFromSettings()
+RemoteHost::RemoteHost(const QString& socketName, QObject* parent) : QObject(parent), m_socketName(socketName)
 {
-    AppInfo* info = AppInfo::instance();
-    // --mcp (observe), --mcp=observe|control|off; else the setting remote/mcp (default off).
-    QString requested;
-    if (!info->value(u"mcp"_s).isEmpty())
-        requested = info->value(u"mcp"_s);
-    else if (info->flag(u"mcp"_s))
-        requested = u"observe"_s;
-    else
-        requested = QSettings().value(u"remote/mcp"_s, u"off"_s).toString();
-    const RemoteControl::Access access = RemoteControl::parseAccess(requested);
-    if (access == RemoteControl::Off)
-        return nullptr;
+    RemoteSettings* settings = RemoteSettings::instance();
+    settings->setAvailable(true);
+    connect(settings, &RemoteSettings::modeChanged, this, &RemoteHost::apply);
+    apply();
+}
 
-    auto* server = new ControlServer(access, qApp);
-    if (!server->listen(info->value(u"mcp-socket"_s))) {
+RemoteHost::~RemoteHost()
+{
+    delete m_server;
+    m_server = nullptr;
+    RemoteSettings::instance()->setStatus({});
+}
+
+void RemoteHost::apply()
+{
+    RemoteSettings* settings = RemoteSettings::instance();
+    const RemoteControl::Access access = RemoteControl::parseAccess(settings->mode());
+    delete m_server;   // closes the socket and its clients
+    m_server = nullptr;
+    if (access == RemoteControl::Off) {
+        settings->setStatus({});
+        return;
+    }
+
+    auto* server = new ControlServer(access, this);
+    if (!server->listen(m_socketName)) {
         const QString message = u"Remote control (MCP) is not available: %1."_s.arg(server->errorString());
         std::fprintf(stderr, "mybench: %s\n", qPrintable(message));
         EventLog::log(EventLog::Warning, u"remote"_s, message);
+        settings->setStatus(message);
         delete server;
-        return nullptr;
+        return;
     }
+    m_server = server;
     const QString mode = access == RemoteControl::Control ? u"can change settings"_s : u"read only"_s;
     std::fprintf(stderr, "mybench: remote control (MCP, %s) on %s\n", qPrintable(RemoteControl::accessName(access)),
                  qPrintable(server->serverName()));
     EventLog::log(EventLog::Info, u"remote"_s, u"Remote control (MCP) on, %1"_s.arg(mode), server->serverName());
+    settings->setStatus(u"Listening, %1"_s.arg(mode));
     QObject::connect(server, &ControlServer::clientConnected, server, [mode](const QString& client) {
         const QString who = client.isEmpty() ? u"An MCP client"_s : client;
         Notifications::instance()->show(Notifications::Info, u"Remote control connected"_s, u"%1 · %2"_s.arg(who, mode));
         EventLog::log(EventLog::Info, u"remote"_s, u"%1 connected"_s.arg(who));
     });
-    return server;
+}
+
+RemoteHost* startFromSettings()
+{
+    AppInfo* info = AppInfo::instance();
+    // --mcp (observe), --mcp=observe|control|off decide this run; else the setting remote/mcp, which
+    // the Preferences switch writes (default off).
+    if (!info->value(u"mcp"_s).isEmpty())
+        RemoteSettings::instance()->applyStartup(info->value(u"mcp"_s));
+    else if (info->flag(u"mcp"_s))
+        RemoteSettings::instance()->applyStartup(u"observe"_s);
+    return new RemoteHost(info->value(u"mcp-socket"_s), qApp);
 }
 
 }  // namespace mybench::mcp

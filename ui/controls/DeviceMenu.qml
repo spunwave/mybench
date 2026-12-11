@@ -3,8 +3,10 @@ import QtQuick
 import QtQuick.Controls
 import MyBench.Framework
 
-// The Device menu (toolbar device button, menu): the devices (radio), Simulated Device, Rescan,
-// Reset Device…, Device Info…, Simulator Settings….
+// The Device menu (docs/UI.md §7 toolbar device button, §9 "Device" menu): the devices (radio),
+// Simulated Device, Rescan, Reset Device…, Device Info…, Simulator Settings…. Content only: the
+// owner confirms switching and resetting (DeviceButton does it; a menu bar can call the
+// DeviceButton's requestSelect()/requestReset(), or confirm on its own).
 //     MenuBar { DeviceMenu { title: qsTr("&Device"); onSelectRequested: id => button.requestSelect(id) ... } }
 //     DeviceMenu { id: menu }  menu.popup(button, 0, button.height)
 Menu {
@@ -18,6 +20,7 @@ Menu {
     title: qsTr("Device")
     popupType: Theme.inlinePopups ? Popup.Item : Popup.Native
 
+    // Devices (inserted at the top; native menus ignore `visible`, entries come and go).
     Instantiator {
         id: devices
         model: DeviceHub.devices
@@ -40,7 +43,7 @@ Menu {
         onObjectRemoved: (index, object) => menu.removeItem(object as Item)
     }
     Instantiator {
-        model: DeviceHub.devices.count === 0 && DeviceHub.unavailableCount === 0 ? 1 : 0
+        model: DeviceHub.devices.count === 0 && DeviceHub.unavailableCount === 0 && LmbHub.devices.count === 0 ? 1 : 0
         delegate: MenuItem {
             text: qsTr("No Device Found")
             enabled: false
@@ -48,6 +51,7 @@ Menu {
         onObjectAdded: (index, object) => menu.insertItem(0, object as Item)
         onObjectRemoved: (index, object) => menu.removeItem(object as Item)
     }
+    // A myDAQ that is attached but cannot be opened: the state, then the way out (help page).
     Instantiator {
         model: DeviceHub.unavailable
         delegate: MenuItem {
@@ -70,6 +74,32 @@ Menu {
             ToolTip.delay: Theme.toolTipDelay
             ToolTip.text: modelData.hint
             onTriggered: Help.show(modelData.helpTopic)
+        }
+        onObjectAdded: (index, object) => menu.insertItem(menu.indexOfItem(listEnd), object as Item)
+        onObjectRemoved: (index, object) => menu.removeItem(object as Item)
+    }
+    // Devices of libmybench (power profilers...), listed next to the myDAQ: each is open while selected,
+    // the instruments that need its facets use it. Selecting one does not touch the myDAQ.
+    Instantiator {
+        model: LmbHub.devices
+        delegate: MenuItem {
+            required property string deviceId
+            required property string displayName
+            required property bool simulated
+            required property bool connected
+            // "Simulated PPK2 · streaming 100 kS/s" while an instrument uses it.
+            readonly property string activity: ConnectedDevices.revision >= 0 ? ConnectedDevices.activity(deviceId) : ""
+            text: activity.length > 0 ? qsTr("%1 · %2").arg(displayName).arg(activity) : displayName
+            checkable: true
+            checked: deviceId === LmbHub.currentId
+            enabled: connected
+            ToolTip.visible: hovered && LmbHub.lastError.length > 0 && checked
+            ToolTip.delay: Theme.toolTipDelay
+            ToolTip.text: LmbHub.lastError
+            onTriggered: {
+                checked = Qt.binding(() => deviceId === LmbHub.currentId)
+                LmbHub.select(deviceId)
+            }
         }
         onObjectAdded: (index, object) => menu.insertItem(menu.indexOfItem(listEnd), object as Item)
         onObjectRemoved: (index, object) => menu.removeItem(object as Item)

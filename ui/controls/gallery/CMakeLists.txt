@@ -1,5 +1,6 @@
-# mybench-controls-gallery: one page per component family, light and dark, with a small demo instrument
-# (DMM readings from the simulator). The page is chosen by a positional argument:
+# mybench-controls-gallery: the living specification of the design system (docs/UI.md v2), one
+# page per family, light and dark, with a small demo instrument (DMM readings from the simulator)
+# for live readouts and toasts. The page is chosen by a positional argument:
 #   mybench-controls-gallery [foundations|buttons|forms|readouts|indicators|plots|instrument]
 #                            [--theme light] [--screenshot gallery.png --size 1440x900]
 
@@ -20,9 +21,9 @@ if(NOT MSVC)
     target_compile_options(mybench-controls-gallery PRIVATE -Wall -Wextra)
 endif()
 
-# Native look: every gallery page under the macOS style must load without "The current style does
-# not support customization" (a component that overrides background/contentItem/ indicator of a
-# natively drawn control).
+# Native look: every gallery page under the macOS style must load without "The current
+# style does not support customization" (a component that overrides background/contentItem/
+# indicator of a natively drawn control). Offscreen still evaluates the style, so it runs in CI.
 if(APPLE)
     foreach(page foundations buttons forms readouts indicators plots instrument)
         add_test(NAME controls_gallery_macos_style_${page}

@@ -1,4 +1,5 @@
 // mybench-scope: the Oscilloscope panel alone in a minimal shell (device selector, toasts, help).
+// Options: see instruments/README.md ("Dev executable").
 #include "scopecontroller.h"
 
 #include <mybench/shell.h>

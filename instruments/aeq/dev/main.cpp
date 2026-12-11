@@ -1,4 +1,5 @@
 // mybench-aeq: the Audio Equalizer panel alone in a minimal shell (device selector, toasts, help).
+// Options: see instruments/README.md ("Dev executable").
 #include "aeqcontroller.h"
 
 #include <mybench/shell.h>

@@ -3,9 +3,12 @@ import QtQuick
 import QtQuick.Templates as T
 import MyBench.Controls
 
-// Pop-up button: a push-button look with a chevron (a text-field look when editable); the list opens
-// below as a popup and the current entry carries a check mark. Press-drag-release picks an entry. The
-// wheel changes the entry only with focus or when the gesture starts over it (WheelGuard), never on macOS.
+// Pop-up button (docs/UI.md §6 "Choices"): looks like a push button with a chevron; editable
+// combos look like a text field. The list opens below as a popup window (in-window popup in
+// screenshot/test mode, Theme.inlinePopups), the current entry carries a check mark.
+// - Press-drag-release: press the combo, drag onto the list, release on an entry to pick it.
+// - Wheel: only when the combo has focus or the wheel gesture starts over it (WheelGuard); never
+//   on macOS, where pop-up buttons ignore the wheel. Type-ahead selects by the first letters.
 T.ComboBox {
     id: control
 
@@ -30,8 +33,8 @@ T.ComboBox {
     property bool wheelChanges: !Theme.macShortcuts
     wheelEnabled: false
     property real wheelAccumulator: 0
-    // A disabled handler lets the event through to the enclosing scroll view.
     WheelHandler {
+        // A disabled handler lets the event through to the enclosing scroll view.
         enabled: control.wheelChanges && control.enabled && !control.popup.visible
                  && (control.activeFocus || WheelGuard.freshGesture)
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -41,6 +44,7 @@ T.ComboBox {
             if (steps === 0)
                 return
             control.wheelAccumulator -= steps * 120
+            // wheel up = previous entry (the C++ steppers keep bindings on currentIndex intact)
             for (let i = 0; i < Math.abs(steps); ++i) {
                 if (steps > 0)
                     control.decrementCurrentIndex()

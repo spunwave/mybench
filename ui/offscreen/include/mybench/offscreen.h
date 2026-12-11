@@ -1,9 +1,11 @@
 // MYBENCH offscreen rendering helper.
 //
 // One call from main() loads a QML root (a module type or a URL) and either runs it normally in a
-// window, or, with --screenshot <file.png>, renders the scene offscreen (QQuickRenderControl +
-// QRhi texture + readback; no window is shown) with the same GPU scene graph as on screen, writes
-// a PNG and exits.
+// window, or — when the command line contains --screenshot <file.png> — renders the scene
+// OFFSCREEN (QQuickRenderControl + QRhi texture render target + readback; no window is ever
+// shown) and writes a PNG, then exits. The GPU scene graph is used exactly as on screen (Metal on
+// macOS, D3D11 on Windows, OpenGL/Vulkan on Linux), so custom QSGGeometryNodes, Shapes,
+// MultiEffect, text etc. render like they do in the real app.
 //
 //     #include <mybench/offscreen.h>
 //     int main(int argc, char *argv[])
@@ -25,13 +27,13 @@
 //   --samples <n>             MSAA sample count of the offscreen target (default 1, like a window)
 //   --style <name>            Qt Quick Controls style: native (the platform's: macOS, FluentWinUI3,
 //                             or Fusion), mybench (MyBench.Style), or any style name
-//   --grab <file.png>         run on the real platform and native style, show the window
-//                             transparent and without focus, grab it after --delay, write the PNG
-//                             and exit
+//   --grab <file.png>         run on the REAL platform (e.g. cocoa, native style), show the window
+//                             transparent and without focus, grab it with QQuickWindow::grabWindow()
+//                             after --delay, write the PNG and exit (verifies native looks)
 //   --help-launch             print these options
 //
 // With --screenshot and no QT_QPA_PLATFORM / -platform given, the "offscreen" platform plugin is
-// selected automatically, so nothing appears on screen.
+// selected automatically, so nothing appears on screen (not even a Dock icon on macOS).
 // The graphics API can be forced with QSG_RHI_BACKEND=metal|vulkan|opengl|d3d11|d3d12.
 #pragma once
 
@@ -126,9 +128,10 @@ int runQmlApp(int argc, char *argv[], const QmlApp &app);
 
 // Lower-level building block (also handy in tests): a QQuickWindow driven by
 // QQuickRenderControl that renders into an RHI texture and can be read back to a QImage.
-// Requires a QGuiApplication. QQuickItem::grabToImage() does not work in such windows; find
-// window->findChild<QObject *>("mybench_offscreen_grabber") and invoke its `QImage grab()`
-// instead (Plot::saveImage does).
+// Requires a QGuiApplication. Never shows anything on screen.
+// QQuickItem::grabToImage() does not work in such (never visible) windows; code that needs a
+// frame can find window->findChild<QObject *>("mybench_offscreen_grabber") and invoke its
+// `QImage grab()` (Plot::saveImage does).
 class OffscreenWindow
 {
 public:

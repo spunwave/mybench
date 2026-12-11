@@ -34,9 +34,9 @@ bool WheelGuard::eventFilter(QObject* watched, QEvent* event)
     // items under the pointer, which must not count as further events of the gesture.
     if (event->type() == QEvent::Wheel && watched->isWindowType()) {
         const auto* wheel = static_cast<QWheelEvent*>(event);
-        // A touchpad gesture begins with ScrollBegin; a phase-less (mouse) event after a pause begins
-        // a new gesture; updates, momentum and the end continue the current one.
         const bool paused = !m_last.isValid() || m_last.elapsed() > m_gap;
+        // A touchpad gesture begins with ScrollBegin; a phase-less (mouse) event after a pause
+        // begins a new gesture; updates, momentum and the end continue the current one.
         const Qt::ScrollPhase phase = wheel->phase();
         const bool starts = phase == Qt::ScrollBegin || (phase == Qt::NoScrollPhase && paused);
         setFresh(starts);

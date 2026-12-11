@@ -6,7 +6,8 @@ import MyBench.Framework
 import MyBench.Controls
 
 // The Waveform Editor's tools (Functions, Scale Selection, Display, Export, Information) as the
-// floating panel of the shared layout. The tool in use is the view's `tool`.
+// floating panel of the shared layout: InstrumentPanel puts it over the display (column layout) or
+// over the dock. The tool in use is the view's `tool`.
 ToolPanel {
     id: root
 

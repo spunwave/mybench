@@ -63,7 +63,8 @@ void initTraceStyle(plot::TraceStyle& style, plot::TraceStyle::LineStyle lineSty
 QVariantMap traceStyleJson(const QJsonObject& json)
 {
     QVariantMap map = json.toVariantMap();
-    // Legacy files store enum key names ("Dash", "NoPoints"); TraceStyle uses lower camel case and "none".
+    // Older versions stored enum key names ("Dash", "FilledCircle", "NoPoints", "NoFill"); the
+    // shared TraceStyle uses lower camel case and "none".
     for (const QString& key : {u"lineStyle"_s, u"pointStyle"_s, u"interpolation"_s, u"fillTo"_s}) {
         QString value = map.value(key).toString();
         if (value.isEmpty() || !value.front().isUpper())
@@ -83,7 +84,7 @@ QVariantMap traceStyleJson(const QJsonObject& json)
 ScopeChannel::ScopeChannel(int index, Source source, bool enabled, QObject* parent)
     : QObject(parent), m_index(index), m_source(source), m_enabled(enabled)
 {
-    initTraceStyle(m_style, plot::TraceStyle::Solid, 1.0);   // 1 px solid
+    initTraceStyle(m_style, plot::TraceStyle::Solid, 1.0);   // ELVISmx: 1 px solid
     connect(this, &ScopeChannel::measurementMaskChanged, this, &ScopeChannel::readoutsChanged);
     connect(this, &ScopeChannel::resultsChanged, this, &ScopeChannel::readoutsChanged);
     for (auto signal : {&ScopeChannel::sourceChanged, &ScopeChannel::voltsPerDivChanged, &ScopeChannel::inputRangeChanged})
@@ -94,7 +95,7 @@ void ScopeChannel::setSource(Source source)
 {
     if (!assign(m_source, source))
         return;
-    // Audio sources only go up to 1 V/div.
+    // Audio sources only go up to 1 V/div (ELVISmx trims the list).
     const auto& values = scope::voltsPerDivValues(audio());
     if (m_voltsPerDiv > values.back() * 1.0001) {
         m_voltsPerDiv = values.back();
@@ -332,7 +333,7 @@ QVariantList ScopeChannel::readouts() const
             continue;
         QString text;
         if (!m_hasResults) {
-            // Before the first record: "?" except Vp-p "0.00 V".
+            // ELVISmx before the first record: "?" except Vp-p "0.00 V".
             text = m == PeakToPeak ? scope::formatMeasurement(0.0, u"V"_s) : u"?"_s;
         } else if (m == Frequency) {
             text = scope::formatMeasurement(frequency(), u"Hz"_s);
@@ -362,7 +363,7 @@ void ScopeChannel::restore(const QJsonObject& json)
     // Source first: it bounds Volts/Div.
     if (json.contains(u"source"_s))
         restoreProperties(this, QJsonObject{{u"source"_s, json.value(u"source"_s)}});
-    restoreProperties(this, json);   // legacy "displayMeasurements" is ignored
+    restoreProperties(this, json);   // "displayMeasurements" of older versions is ignored
     if (json.contains(u"style"_s))
         m_style.fromJson(traceStyleJson(json.value(u"style"_s).toObject()));
 }
@@ -464,7 +465,7 @@ QJsonObject ScopeMath::save() const
 
 void ScopeMath::restore(const QJsonObject& json)
 {
-    restoreProperties(this, json);   // an FFT operation is refused (the controller migrates it)
+    restoreProperties(this, json);   // an FFT operation is refused (ScopeController migrates it)
     if (json.contains(u"style"_s))
         m_style.fromJson(traceStyleJson(json.value(u"style"_s).toObject()));
 }
@@ -474,7 +475,7 @@ void ScopeMath::restore(const QJsonObject& json)
 ScopeCursor::ScopeCursor(const QString& label, int channel, QObject* parent)
     : QObject(parent), m_label(label), m_channel(channel), m_defaultChannel(channel)
 {
-    initTraceStyle(m_style, plot::TraceStyle::Dash, 1.0);   // dashed, 1 px
+    initTraceStyle(m_style, plot::TraceStyle::Dash, 1.0);   // ELVISmx: dashed, 1 px
 }
 
 void ScopeCursor::setChannel(int channel)
@@ -526,7 +527,7 @@ void ScopeCursor::restore(const QJsonObject& json)
     if (json.contains(u"style"_s)) {
         m_style.fromJson(traceStyleJson(json.value(u"style"_s).toObject()));
     } else if (json.contains(u"lineStyle"_s) || json.contains(u"color"_s)) {
-        // Legacy format: the look was stored in the cursor itself.
+        // Older versions kept the cursor look in the cursor itself.
         QJsonObject style{{u"lineColor"_s, json.value(u"color"_s)},
                           {u"lineStyle"_s, json.value(u"lineStyle"_s)},
                           {u"pointStyle"_s, json.value(u"pointStyle"_s)}};

@@ -1,4 +1,4 @@
-// Waveform file import/export.
+// Waveform file import/export (docs/instruments/gen.md 4.2.3, 4.3.8, 4.3.9).
 #include "genfileio.h"
 
 #include <QFile>

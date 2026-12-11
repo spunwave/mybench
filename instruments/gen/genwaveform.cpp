@@ -31,7 +31,8 @@ QString tr(const char* text)
 
 using K = ParamKind;
 
-// The library, in ELVISmx order, with its parameter names and defaults.
+// The library, in ELVISmx order (docs/instruments/gen.md) with the parameter
+// names and defaults verified in the ELVISmx UI (gen.md 4.3.4).
 const std::vector<FunctionInfo>& library()
 {
     static const std::vector<FunctionInfo> table = [] {
@@ -226,7 +227,7 @@ std::vector<double> evaluateComponent(const Component& component, const std::vec
     case F::FallingExponential: {
         // Per period, u = frac(f t): rising (e^(Tau u) - 1) / (e^Tau - 1) goes 0 -> 1, steep at
         // the end; falling (e^(-Tau u) - e^-Tau) / (1 - e^-Tau) goes 1 -> 0, steep at the start
-        // (as in ELVISmx). Tau -> 0 tends to a ramp.
+        // (the shapes observed in ELVISmx, gen.md 4.3.4). Tau -> 0 tends to a ramp.
         const double tau = std::clamp(p("tau", 5.0), -700.0, 700.0);
         const bool rising = component.function == F::RisingExponential;
         for (size_t i = 0; i < t.size(); ++i) {
@@ -500,7 +501,7 @@ const FunctionInfo& functionInfo(LibraryFunction function)
 std::optional<LibraryFunction> functionFromId(const QString& id)
 {
     if (id.compare(u"triangleNoise"_s, Qt::CaseInsensitive) == 0)
-        return LibraryFunction::TriangularNoise;   // spelling of the .mbw format
+        return LibraryFunction::TriangularNoise;   // gen.md 4.3.10 spelling
     for (const FunctionInfo& info : library()) {
         if (id.compare(QLatin1StringView(info.id), Qt::CaseInsensitive) == 0)
             return info.function;
@@ -797,7 +798,7 @@ std::optional<Component> componentFromJson(const QJsonObject& o, QString* error)
         const QJsonObject params = o.value(u"params").toObject();
         for (size_t i = 0; i < info.params.size(); ++i) {
             const QString key = QString::fromLatin1(info.params[i].key);
-            // Accept the parameter in "params" or at the top level (hand-written files).
+            // Accept the parameter in "params" or at the top level (older/hand-written files).
             const QJsonValue v = params.contains(key) ? params.value(key) : o.value(key);
             if (v.isDouble())
                 c.params[i] = v.toDouble();

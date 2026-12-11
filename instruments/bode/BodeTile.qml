@@ -3,8 +3,10 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Overview tile content: the sweep range, steps per decade and the −3 dB frequency, with a bare
-// mini gain curve once there are points.
+// Overview tile of the Bode Analyzer (content only; the shell draws title, state and Run/Stop): the
+// sweep range, the steps per decade and the −3 dB frequency (the gain at the last point, the planned
+// points before a sweep), with a bare mini gain curve once there are points. Neutral text; the trace
+// color only draws the curve.
 Item {
     id: root
 

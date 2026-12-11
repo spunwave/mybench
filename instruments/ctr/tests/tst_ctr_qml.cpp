@@ -79,7 +79,8 @@ class TestCtrQml : public QObject
     }
 
 
-    // Every object with a display title (the InstrumentPanel and its pane parts) shows none.
+    // Every object with a display title (the InstrumentPanel and its pane parts) shows none:
+    // the values are in their controls ("less text, more instrument").
     static void verifyNoDisplayText(QObject* root)
     {
         int panels = 0;
@@ -110,7 +111,8 @@ private slots:
         m_ctr.reset();
     }
 
-    // The seven target windows: display size, a knob in every row, no clipped value, no sideways scrolling.
+    // LAYOUT.md section 2: the seven target windows (aspect rule's choice, display size, a knob in
+    // every row, no clipped value, no sideways scrolling).
     void targetWindows_data()
     {
         QTest::addColumn<int>("index");

@@ -1,4 +1,5 @@
 // mybench-log: the Data Logger panel alone in a minimal shell (device selector, toasts, help).
+// Options: see instruments/README.md ("Dev executable").
 #include "logcontroller.h"
 
 #include <mybench/shell.h>

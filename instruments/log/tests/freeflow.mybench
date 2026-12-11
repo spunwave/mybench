@@ -1,0 +1,20 @@
+{
+  "format": "mybench-session",
+  "version": 1,
+  "layout": { "version": 2, "selected": "log", "focused": "log", "dockPage": "inspector", "helpTopic": "log" },
+  "viewVersion": 2,
+  "instruments": {
+    "log": {
+      "settingsVersion": 1,
+      "running": false,
+      "settings": {
+        "ai0Enabled": true,
+        "ai1Enabled": true,
+        "samplingRate": 200000,
+        "fileLayout": 2,
+        "stopAfterEnabled": true,
+        "stopAfterMinutes": 0.5
+      }
+    }
+  }
+}

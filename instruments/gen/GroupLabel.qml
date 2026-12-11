@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import MyBench.Controls
 
-// Small group caption inside an inspector card, with a hairline.
+// Small group caption inside an inspector card, with a hairline (the ELVISmx group names:
+// "Waveform Settings", "Sweep Settings"...).
 RowLayout {
     id: root
 

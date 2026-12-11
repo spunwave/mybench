@@ -1,5 +1,11 @@
-# MyBench.Instruments.Dmm: Multimeter. Sources and assets of this directory are picked up
-# automatically; QML files starting with "pragma Singleton" become singletons.
+# MyBench.Instruments.Dmm — Multimeter (spec: docs/instruments/dmm.md, help: docs/help/dmm.md).
+#
+# Self-contained: every *.cpp/*.h and *.qml of this directory (and assets/*) is picked up
+# automatically, so adding files needs no CMake change; QML files starting with
+# "pragma Singleton" become singletons. Targets:
+#   mybench_instrument_dmm (+ mybench_instrument_dmmplugin)  the QML module, linked by the app
+#   mybench-dmm                                             dev executable: this panel alone
+# See instruments/README.md.
 
 set(instrument_id dmm)
 set(instrument_name Dmm)

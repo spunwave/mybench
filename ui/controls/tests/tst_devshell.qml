@@ -33,6 +33,7 @@ Item {
             const toggle = findChild(shell.contentItem, "inspectorToggle")
                            ?? findChild(shell.header, "inspectorToggle")
             verify(toggle)
+            // Loading (no panel yet): no dock, toggle off and disabled.
             compare(shell.pane, null)
             verify(!shell.dockAvailable)
             verify(!toggle.checked)
@@ -41,6 +42,7 @@ Item {
             shell.pane = createTemporaryObject(panelComponent, root)
             verify(!shell.dockAvailable)
             verify(!toggle.checked)
+            // With an inspector: dock shown, toggle checked; the toggle hides and shows it.
             shell.pane = createTemporaryObject(panelComponent, root, { withInspector: true })
             verify(shell.dockAvailable)
             verify(toggle.enabled)

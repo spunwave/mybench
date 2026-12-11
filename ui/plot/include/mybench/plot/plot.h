@@ -189,7 +189,7 @@ public:
     ZoomAxes zoomAxes() const;
     void setZoomAxes(ZoomAxes axes);
     bool canUndoZoom() const;
-    // Continuous autoscale of one axis : fits the axis to the data every
+    // Continuous autoscale of one axis (ELVISmx autoscale lock): fits the axis to the data every
     // time the data change (exactly, no hysteresis; y with the axis' autoScaleMargin). A user
     // zoom/pan of that axis, resetView() and undoZoom() turn it off.
     bool xAutoscaleLock() const;

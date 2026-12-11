@@ -114,6 +114,8 @@ QList<InstrumentController*> ResourceArbiter::conflicts(const InstrumentControll
                 add(m_dio[size_t(line)]);
         }
     }
+    for (const QString& part : controller->deviceResources())
+        add(m_device.value({controller->deviceId(), part}));
     return result;
 }
 
@@ -160,6 +162,11 @@ QList<InstrumentController*> ResourceArbiter::acquire(InstrumentController* cont
                 claim(m_dio[size_t(line)], u"DIO %1"_s.arg(line));
         }
     }
+    for (const QString& part : controller->deviceResources()) {
+        const QPair<QString, QString> key{controller->deviceId(), part};
+        QPointer<InstrumentController>& slot = m_device[key];
+        claim(slot, tr("%1 of %2").arg(part, controller->deviceName()));
+    }
     if (changed)
         emit holdersChanged();
     return paused;
@@ -181,6 +188,14 @@ void ResourceArbiter::release(InstrumentController* controller)
     drop(m_freqOut);
     for (auto& line : m_dio)
         drop(line);
+    for (auto it = m_device.begin(); it != m_device.end();) {
+        if (it.value() == controller) {
+            it = m_device.erase(it);
+            changed = true;
+        } else {
+            ++it;
+        }
+    }
     if (changed)
         emit holdersChanged();
 }
@@ -213,6 +228,11 @@ InstrumentController* ResourceArbiter::holder(Resource resource) const
     return nullptr;
 }
 
+InstrumentController* ResourceArbiter::deviceHolder(const QString& deviceId, const QString& resource) const
+{
+    return m_device.value({deviceId, resource});
+}
+
 QList<InstrumentController*> ResourceArbiter::dioHolders(quint8 mask) const
 {
     QList<InstrumentController*> result;
@@ -235,6 +255,10 @@ bool ResourceArbiter::isHeldBy(const QString& instrumentId) const
         if (is(line))
             return true;
     }
+    for (const auto& slot : m_device) {
+        if (is(slot))
+            return true;
+    }
     return false;
 }
 
@@ -244,6 +268,10 @@ bool ResourceArbiter::anyHeld() const
         return true;
     for (const auto& line : m_dio) {
         if (line)
+            return true;
+    }
+    for (const auto& slot : m_device) {
+        if (slot)
             return true;
     }
     return false;
@@ -284,6 +312,16 @@ QVariantList ResourceArbiter::holders() const
                 mask |= 1 << line;
         }
         list.append(entry(DigitalLines, holder, dioLinesLabel(mask)));
+    }
+    for (auto it = m_device.cbegin(); it != m_device.cend(); ++it) {
+        if (!it.value())
+            continue;
+        QVariantMap map = entry(NoResource, it.value(), {});
+        map.insert(u"resource"_s, it.key().second);
+        map.insert(u"name"_s, it.key().second);
+        map.insert(u"deviceId"_s, it.key().first);
+        map.insert(u"deviceName"_s, it.value()->deviceName());
+        list.append(map);
     }
     return list;
 }

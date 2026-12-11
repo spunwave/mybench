@@ -3,9 +3,12 @@ import QtQuick
 import QtQuick.Controls
 import MyBench.Controls
 
-// The measurement strip under the display: one card per cursor pair while cursors are on, then the
-// measurements grouped by trace (value plus min / max / mean / σ statistics), and an Add card.
-// Same model API as a MeasurementTable (see ScopeMeasurements).
+// The measurement strip under the display (a MeasurementStrip): first one card per cursor pair while
+// it is on (C1–C2: Δt, 1/Δt, ΔV, C1, C2; H1–H2: ΔV), then the measurements grouped by trace (CH0, CH1,
+// Math), within a trace in the order they were added — the value, then min / max / mean / σ over the
+// last 100 records or all records —, and Add last: its menu lists every measurement (checked = shown)
+// and the Measure panel. Same model API as a MeasurementTable (ScopeMeasurements: columns, rows,
+// available, add/remove requests), so the cards and the Measure panel write the same measurement set.
 MeasurementStrip {
     id: strip
 

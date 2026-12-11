@@ -10,6 +10,7 @@ T.ScrollView {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              contentHeight + topPadding + bottomPadding)
 
+    // Native wheel/touchpad scrolling and no rubber band on the Flickable inside (WheelScroll).
     WheelScroll {
         flickable: control.contentItem as Flickable
         enabled: flickable !== null

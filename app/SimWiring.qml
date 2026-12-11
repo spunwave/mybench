@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import MyBench.Framework
 import MyBench.Controls
 
-// The simulated myDAQ's wiring (core/src/sim/sim_core.cpp): AO 0 drives AI 0 directly and AI 1
+// The simulated myDAQ's wiring (the mybench-ni plugin, sim/sim_core.cpp): AO 0 drives AI 0 directly and AI 1
 // through an RC low-pass (corner = DeviceHub.simulatorRcCutoff); AO 1 is not connected. An input
 // no output drives shows its test signal (Simulator pane). `showAudio` adds Audio Out → Audio In.
 GridLayout {

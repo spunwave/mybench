@@ -6,10 +6,12 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// Bode Analyzer panel: the header holds Sweep, the Start / Stop / Amplitude knobs, Keep as
-// Reference and the plot view; the display is the gain and phase plots sharing one frequency axis;
-// the Sweep card is the control; tools are Graph, Cursors, References and Wiring; the strip holds
-// the cursor readout and the results. State and logic live in BodeController.
+// Bode Analyzer panel (docs/instruments/bode.md), declared for the shared InstrumentPanel: the
+// header holds Sweep, the Start / Stop / Amplitude knobs, Keep as Reference and the plot view;
+// the display is the gain and phase plots sharing one frequency axis (one plot at a time when the
+// display is too short for two); the Sweep card is the control; the tools are Graph, Cursors,
+// References and Wiring; the strip holds the cursor readout and the results. All state and logic
+// live in BodeController.
 Item {
     id: root
 

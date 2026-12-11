@@ -111,6 +111,7 @@ Item {
             const ranged = createTemporaryObject(fieldComponent, root, { unit: "V", from: 0 })
             verify(ranged.effectiveToolTip.startsWith("At least"))
         }
+        // gen request: trimZeros display ("100 Hz", "1 kHz") and a step list (1-2-5 rates).
         function test_trimZeros() {
             const field = createTemporaryObject(fieldComponent, root, { unit: "Hz", value: 100, trimZeros: true })
             compare(field.text, Units.format(100, "Hz", 4, true))
@@ -118,7 +119,7 @@ Item {
             const plain = createTemporaryObject(fieldComponent, root, { unit: "Hz", value: 100 })
             compare(plain.text, Units.format(100, "Hz", 4, false))
         }
-        function test_trimZerosFixed() {
+        function test_trimZerosFixed() {   // par1 #2: scope Vertical Position / Level
             const field = createTemporaryObject(fieldComponent, root, { engineering: false, decimals: 2, trimZeros: true, value: 0 })
             compare(field.text, "0")
             field.value = -1.5
@@ -128,7 +129,7 @@ Item {
             field.unit = "V"
             compare(field.text, "0.25 V")
         }
-        function test_prefixDecimals() {
+        function test_prefixDecimals() {   // par1 #3: bode Start/Stop "100.00", "1.50k", "10.00k"
             const field = createTemporaryObject(fieldComponent, root, { unit: "Hz", prefixDecimals: 2, value: 100 })
             compare(field.text, "100.00")
             field.value = 1500
@@ -137,6 +138,7 @@ Item {
             compare(field.text, "10.00k")
             field.value = 0.5
             compare(field.text, "500.00m")
+            // Typed text still parses with the unit implied.
             compare(field.parseText("2.5k"), 2500)
         }
         function test_stepList() {
@@ -187,6 +189,7 @@ Item {
         }
     }
 
+    // Workspace tab moves (app/WorkspaceState.qml; the functions come from row 25).
     TestCase {
         name: "WorkspaceTabs"
 

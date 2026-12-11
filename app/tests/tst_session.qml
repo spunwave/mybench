@@ -5,7 +5,7 @@ import MyBench.Framework
 import MyBench.App
 
 // SessionGuard: Open / Open Recent / Quit ask to save a modified named session first; the titles
-// show the session name and "— Edited" while it is modified.
+// show the session name and "— Edited" while it is modified (docs/UI.md §7).
 // ShellKeys: Space runs/stops the focused instrument unless a control uses Space itself.
 Item {
     id: host

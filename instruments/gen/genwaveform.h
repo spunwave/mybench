@@ -1,5 +1,5 @@
-// Waveform documents of the Waveform Editor and their renderer. UI-free (QtCore only): used by the editor,
-// the Arbitrary channels (.mbw files) and the unit tests.
+// Waveform documents of the Waveform Editor and their renderer (docs/instruments/gen.md 4.3). UI-free (QtCore only): used by the editor, by the
+// Arbitrary channels (.mbw files) and by the unit tests.
 //
 // A document is a sequence of segments; each segment has a duration and a list of components
 // combined left to right with an operator (+, -, x, /, FM). A component is a Library function (the
@@ -140,7 +140,7 @@ bool componentAliases(const Component& component, double rate);
 // (the edited parameter gives way). Other parameters: `value` unchanged.
 double coercePercentParam(const Component& component, const char* key, double value);
 
-// --- .mbw files (JSON) --------------------------------------------------------------------
+// --- .mbw files (JSON, docs/instruments/gen.md 4.3.10) -----------------------------------------
 
 QJsonObject toJson(const Document& document);
 std::optional<Document> fromJson(const QJsonObject& json, QString* error = nullptr);

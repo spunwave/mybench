@@ -37,7 +37,7 @@ class PlotElement : public QObject, public QQmlParserStatus
     Q_PROPERTY(double z READ z WRITE setZ NOTIFY zChanged FINAL)
 
 public:
-    enum LineStyle { Solid, Dash, Dot, DashDot, DashDotDot };
+    enum LineStyle : int { Solid, Dash, Dot, DashDot, DashDotDot };
     Q_ENUM(LineStyle)
     enum Orientation { Vertical, Horizontal };
     Q_ENUM(Orientation)
@@ -107,10 +107,10 @@ public:
     // How samples are joined. Step: hold each value until the next sample (= `step: true`);
     // StepVertical: jump at the previous sample; CenterStep: jump halfway between samples;
     // CenterStepVertical: horizontal at the mean of two samples, vertical at the samples.
-    enum Interpolation { Linear, Step, StepVertical, CenterStep, CenterStepVertical };
+    enum Interpolation : int { Linear, Step, StepVertical, CenterStep, CenterStepVertical };
     Q_ENUM(Interpolation)
     // Point markers (pointsVisible). Cross: bold "+"; Plus: thin "+"; X: thin "×".
-    enum PointShape { FilledCircle, Circle, Square, FilledSquare, Diamond, FilledDiamond, Cross, Plus, X };
+    enum PointShape : int { FilledCircle, Circle, Square, FilledSquare, Diamond, FilledDiamond, Cross, Plus, X };
     Q_ENUM(PointShape)
 
     // The resolved look (the trace's properties, overridden by its userStyle when set).

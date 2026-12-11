@@ -3,13 +3,23 @@ import QtQuick.Controls
 import QtQuick.Templates as T
 import MyBench.Framework
 
-// Numeric entry in engineering units: shows the value with an SI prefix and unit ("1.000 kHz") and
-// accepts typed prefixes ("1.5k", "4,7 k", "1e3"). Up/Down tune the digit left of the cursor; the
-// wheel and the arrows step. Out-of-range values are clamped and the clamp is announced in the tooltip.
-// `scrubbable`: dragging the FormRow label scrubs the value (Shift = fine). Without a `toolTip`, the
-// tooltip shows the range and unit. Controlled: bind `value` and apply valueModified(value).
-//     SiField { unit: "Hz"; from: 0.2; to: 20e3; value: ctl.frequency
-//               onValueModified: v => ctl.frequency = v }
+// Numeric entry in engineering units, like a bench instrument (docs/UI.md §6, §13.8).
+//
+// - Shows the value with an SI prefix and unit ("1.000 kHz"); accepts typed prefixes ("1.5k",
+//   "20m", "4,7 k", "1e3") — Enter or focus loss commits, Escape reverts.
+// - Per-digit tuning: Up/Down change the digit left of the cursor (highlighted), Left/Right pick
+//   the digit, PageUp/PageDown step ten times; the wheel over a digit changes that digit when the field has focus or the
+//   wheel gesture starts over it (a scroll passing over keeps scrolling the view, WheelGuard); the small arrows step by `stepSize` (or the selected digit).
+// - `label` is the control's name (accessible name, app.md 7.4). Without a `toolTip`, the tooltip
+//   is "<label> (from <from> to <to>)" built from the range and unit (app.md 7.1).
+// - `steppers` (v1 `showArrows`): the ▲/▼ buttons at the right edge; `scrubbable` (default =
+//   steppers): dragging the FormRow label scrubs the value (Shift = fine).
+// - Invalid text gets a `negative` border and a tooltip (`invalid`); Esc reverts. Out-of-range
+//   values are clamped to [from, to] and the clamp is announced in the tooltip ("Limited to 20 kHz"),
+//   never applied silently.
+// - Controlled component: bind `value` and apply valueModified(value):
+//       SiField { unit: "Hz"; from: 0.2; to: 20e3; value: ctl.frequency
+//                 onValueModified: v => ctl.frequency = v }
 T.TextField {
     id: control
 
@@ -31,7 +41,7 @@ T.TextField {
     property real stepSize: 0            // arrows / keys without a selected digit; 0 = digit
     property real resolution: 0          // smallest tuning step (0 = none)
     property bool steppers: true
-    property alias showArrows: control.steppers
+    property alias showArrows: control.steppers          // v1 name
     property bool scrubbable: steppers
     readonly property bool scrubbing: scrubState.active
     property color accentColor: Theme.accent
@@ -337,6 +347,7 @@ T.TextField {
         }
     }
     WheelHandler {
+        // native etiquette: a scroll passing over the field keeps scrolling its view
         enabled: (control.hovered || control.activeFocus) && control.enabled && !control.readOnly
                  && (control.activeFocus || WheelGuard.freshGesture || control.wheelOwner)
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -383,6 +394,7 @@ T.TextField {
                     : control.activeFocus ? control.accentColor : Theme.controlBorder
         FocusRing { shown: control.activeFocus && (control.focusReason === Qt.TabFocusReason || control.focusReason === Qt.BacktabFocusReason); ringColor: control.invalid ? Theme.negative : Theme.focusRing }
 
+        // Tuned-digit marker.
         Rectangle {
             readonly property int digit: control.activeFocus && !control.dirty && !control.readOnly ? control.activeDigit() : -1
             readonly property rect first: digit >= 0 ? control.positionToRectangle(digit) : Qt.rect(0, 0, 0, 0)
@@ -397,6 +409,7 @@ T.TextField {
 
     }
 
+    // Steppers (above the text input, so they take their own clicks).
     Column {
         z: 1
         visible: control.steppers

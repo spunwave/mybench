@@ -1,5 +1,6 @@
-// TraceStyle: the user-editable look of one trace: line color and width, line style, point style,
-// interpolation and fill, with JSON persistence for the controllers' saved settings.
+// TraceStyle: the user-editable look of one trace (ELVISmx "Graph Properties > Plots" / plot legend
+// menu equivalent, app.md 8.5): line color and width, line style, point style, interpolation and
+// fill, with JSON persistence for the controllers' saved settings.
 //
 //     TraceStyle { id: ch0Style }                                   // declared values = defaults
 //     PlotTrace { buffer: c.ch0; color: Theme.ch0; userStyle: ch0Style }
@@ -26,7 +27,7 @@ class TraceStyle : public QObject, public QQmlParserStatus
     QML_ELEMENT
     // Invalid (unset, `undefined` in QML) = the trace's own color.
     Q_PROPERTY(QColor lineColor READ lineColor WRITE setLineColor RESET resetLineColor NOTIFY changed FINAL)
-    // Point and fill color; invalid = the line color.
+    // Point and fill color ("Point/Fill" in ELVISmx); invalid = the line color.
     Q_PROPERTY(QColor fillColor READ fillColor WRITE setFillColor RESET resetFillColor NOTIFY changed FINAL)
     // px, 0 = no line (points only); clamped to [0, 10].
     Q_PROPERTY(double lineWidth READ lineWidth WRITE setLineWidth NOTIFY changed FINAL)
@@ -38,18 +39,18 @@ class TraceStyle : public QObject, public QQmlParserStatus
 
 public:
     // Same order as PlotElement::LineStyle.
-    enum LineStyle { Solid, Dash, Dot, DashDot, DashDotDot };
+    enum LineStyle : int { Solid, Dash, Dot, DashDot, DashDotDot };
     Q_ENUM(LineStyle)
     // Cross: bold "+" (✚); Plus: thin "+"; X: thin "×".
-    enum PointStyle { NoPoints, Circle, FilledCircle, Square, FilledSquare, Diamond, FilledDiamond, Cross, Plus, X };
+    enum PointStyle : int { NoPoints, Circle, FilledCircle, Square, FilledSquare, Diamond, FilledDiamond, Cross, Plus, X };
     Q_ENUM(PointStyle)
-    // Interpolation. Step: hold each value until the next sample (horizontal then
+    // ELVISmx interpolation palette. Step: hold each value until the next sample (horizontal then
     // vertical); StepVertical: vertical then horizontal; CenterStep: the jump halfway between
     // samples; CenterStepVertical: horizontal at the mean of neighbours, vertical at the samples.
-    enum Interpolation { PointsOnly, Linear, Step, StepVertical, CenterStep, CenterStepVertical };
+    enum Interpolation : int { PointsOnly, Linear, Step, StepVertical, CenterStep, CenterStepVertical };
     Q_ENUM(Interpolation)
     // Fill between the trace and zero, the bottom (-∞) or the top (+∞) of the plot, 50 % alpha.
-    enum FillTo { NoFill, Zero, MinusInfinity, PlusInfinity };
+    enum FillTo : int { NoFill, Zero, MinusInfinity, PlusInfinity };
     Q_ENUM(FillTo)
 
     explicit TraceStyle(QObject *parent = nullptr);

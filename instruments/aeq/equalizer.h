@@ -1,6 +1,12 @@
-// Audio Equalizer DSP (no Qt objects): Bessel IIR filter design as cascades of second-order
-// sections, the three-band equalizer (output = volume x sum(10^(dB/20) x band)), fractional-octave
-// band analysis of a power spectrum and level meters.
+// Audio Equalizer DSP (no Qt objects; unit-tested in tests/tst_aeq.cpp):
+//   - Bessel IIR filter design (analog prototype normalized to -3 dB at the cutoff, lowpass and
+//     lowpass-to-bandpass transforms, bilinear transform with prewarped band edges), realized
+//     as cascades of second-order sections;
+//   - the three-band equalizer of the ELVISmx "Audio Equalizer" featured application: Bass =
+//     4th-order Bessel lowpass 320 Hz, Midtone = 4th-order Bessel bandpass 320-2560 Hz, Treble =
+//     4th-order Bessel bandpass 2560-20 840 Hz, output = volume x sum(10^(dB/20) x band);
+//   - fractional-octave band analysis of a power spectrum (the 1/24-octave display) and level
+//     meters.
 #pragma once
 
 #include <array>
@@ -56,7 +62,7 @@ std::vector<Complex> besselPrototypePoles(int order);
 Cascade besselLowpass(int order, double cutoff, double sampleRate);
 Cascade besselBandpass(int order, double low, double high, double sampleRate);
 
-// Band definitions (matching ELVISmx).
+// Band definitions matching ELVISmx (docs/instruments/aeq.md).
 constexpr int kFilterOrder = 4;
 constexpr double kBassCutoff = 320.0;
 constexpr double kMidLow = 320.0;
@@ -115,8 +121,10 @@ OctaveBands octaveBands(int fraction, double lowest, double highest);
 std::vector<double> bandPowers(const OctaveBands& bands, std::span<const double> power, double df);
 
 // FFT length of the spectrum display for `filled` samples of history at sample rate `fs`: the
-// largest power of two that fits, at most 65536 points (a larger FFT made the 200 kS/s stream drop
-// out), and 0 until 0.3 s has been collected so the first spectrum appears quickly.
+// largest power of two that fits, at most the 1 s window capped at 65536 points (1.3 s at 50 kS/s,
+// resolves the 1/24-octave bands from 25 Hz; a 262144-point FFT every 100 ms made the 200 kS/s
+// stream drop out), and 0 until 0.3 s (the old, coarser window) has been collected
+// so the first spectrum appears quickly and sharpens as the history grows.
 size_t analysisLength(size_t filled, double fs);
 size_t maximumAnalysisLength(double fs);   // the 1 s window, at most 65536 points
 

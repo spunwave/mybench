@@ -1,5 +1,6 @@
-// Audio Equalizer panel QML in an offscreen window: layout, routing choices per kind, and the
-// faders as the only editors of the bands and the volume.
+// Audio Equalizer panel QML in an offscreen window: PicoScope-7 layout (no inspector, Run / Bypass /
+// Flat bar, Routing card and tools in the right column), the routing kind limits the per-side
+// choices, and the console faders are the only editors of the bands and the volume.
 #include "aeqcontroller.h"
 #include "panellayoutcheck.h"
 
@@ -46,7 +47,8 @@ private slots:
         mybench::InstrumentController::setRestoreSavedSettings(false);
     }
 
-    // The seven target windows: display size, a knob in every row, no clipped value, no sideways scrolling.
+    // LAYOUT.md section 2: the seven target windows (aspect rule's choice, display size, a knob in
+    // every row, no clipped value, no sideways scrolling).
     void targetWindows_data()
     {
         QTest::addColumn<int>("index");
@@ -118,8 +120,8 @@ private slots:
         auto* column = root->findChild<QQuickItem*>(u"instrumentColumn"_s);
         QVERIFY(column);
 
-        // Bass / midtone / treble have their own colors, distinct from each other, from the cursor pair
-        // and from the accent of the After trace.
+        // Bass / midtone / treble have their own colors — distinct from each other, from
+        // the cursor pair (treble was Theme.cursor2) and from the accent of the After trace.
         {
             const QColor bass = root->property("bassColor").value<QColor>();
             const QColor mid = root->property("midColor").value<QColor>();

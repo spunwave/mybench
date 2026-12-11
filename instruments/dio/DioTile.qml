@@ -4,9 +4,10 @@ import QtQuick.Layouts
 import MyBench.Controls
 import MyBench.Plot
 
-// Overview tile content: eight LEDs (DIO 7 ... DIO 0; inputs green, outputs orange), the input and
-// output values and, while running, a bare mini timeline. With the Manual pattern, clicking an OUT
-// LED flips it.
+// Overview tile of the Digital I/O (content only; the shell draws title, state and Run/Stop): eight
+// LEDs (DIO 7 ... DIO 0; inputs green, outputs orange, like the timeline), the input and output
+// values and, while running, a bare mini timeline. With the Manual pattern, clicking an OUT LED
+// flips it.
 Item {
     id: root
 

@@ -1,6 +1,6 @@
 // SessionManager: session files (.mybench) and the persisted workspace layout.
 //
-// A session is JSON:
+// A session is JSON (docs/instruments/app.md, "Sessions"):
 //     { "format": "mybench-session", "version": 1,
 //       "app": { "name": "mybench", "version": "0.1.0" },
 //       "savedAt": "2026-09-28T10:15:00+02:00",
@@ -43,11 +43,14 @@ class SessionManager : public QObject
     Q_PROPERTY(bool modified READ isModified NOTIFY modifiedChanged)              // since last save/load
     // [{ file: url, path: string, name: string, opened: Date }], most recent first (max 10).
     Q_PROPERTY(QVariantList recentSessions READ recentSessions NOTIFY recentSessionsChanged)
+    // The lab presets shipped with the app (presets/*.mybench, embedded as :/mybench/presets):
+    // [{ id, title, course, description }], in file name order. loadPreset(id) applies one.
+    Q_PROPERTY(QVariantList labPresets READ labPresets CONSTANT)
     // Layout of the shell (opaque to the framework). Persisted in QSettings when set.
     Q_PROPERTY(QVariantMap workspace READ workspace WRITE setWorkspace NOTIFY workspaceChanged)
     // View state of the panels ("view" in the session): collapsed inspector sections
     // ("section/<paneId>/<sectionId>": true), measurement strips ("measurements/<paneId>")...
-    // Persisted like the layout. Legacy "collapsed/<instrument>/<translated title>" keys are
+    // Persisted like the layout. The v1 keys "collapsed/<instrument>/<translated title>" are
     // pruned once (QSettings at startup, a session file without "viewVersion" 2 on load).
     Q_PROPERTY(QVariantMap viewState READ viewState NOTIFY viewStateChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
@@ -66,6 +69,9 @@ public:
     Q_INVOKABLE bool save(const QUrl& file);
     Q_INVOKABLE bool saveCurrent();   // to currentFile (false if none: use save() with a dialog)
     Q_INVOKABLE bool load(const QUrl& file);
+    // Applies a shipped lab preset like an opened session, but unnamed: Save asks for a file name,
+    // so the shipped file is never overwritten. False (and lastError) for an unknown id.
+    Q_INVOKABLE bool loadPreset(const QString& id);
     // New, untitled session: every instrument back to its defaults, default layout.
     Q_INVOKABLE void newSession();
     // Every instrument back to its defaults (layout kept).
@@ -78,6 +84,7 @@ public:
     QString currentName() const;
     bool isModified() const { return m_modified; }
     QVariantList recentSessions() const;
+    QVariantList labPresets() const;
     QVariantMap workspace() const { return m_workspace; }
     QVariantMap viewState() const { return m_viewState; }
     Q_INVOKABLE QVariant viewValue(const QString& key, const QVariant& fallback = QVariant()) const
@@ -93,7 +100,7 @@ public:
 
     // Version of the view-state keys written by this build (2: "section/<paneId>/<sectionId>").
     static constexpr int kViewStateVersion = 2;
-    // Removes the legacy view-state keys ("collapsed/..."); returns how many were removed.
+    // Removes the v1 view-state keys ("collapsed/..."); returns how many were removed.
     static int pruneLegacyViewKeys(QVariantMap& viewState);
 
 signals:

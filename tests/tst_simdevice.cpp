@@ -165,7 +165,8 @@ private slots:
         task.reset();
         QCOMPARE(errorOf([&] { dev.aoWriteStatic(AoChannel::AO1, 1.0); }), kNoError);
         QCOMPARE(errorOf([&] { dev.aoWriteStatic(AoChannel::AO1, 10.5); }), int(DeviceError::InvalidConfig));
-        QCOMPARE(errorOf([&] { dev.aoWriteStatic(AoChannel::AudioOutLeft, 2.5); }), int(DeviceError::InvalidConfig));
+        // Audio has no static writes (it needs a sample clock), simulated or real.
+        QCOMPARE(errorOf([&] { dev.aoWriteStatic(AoChannel::AudioOutLeft, 1.0); }), int(DeviceError::NotSupported));
 
         const auto invalid = [&](const AoConfig& c) {
             return errorOf([&] { dev.createAoTask(c); }) == int(DeviceError::InvalidConfig);
@@ -245,10 +246,11 @@ private slots:
             QCOMPARE(task->read(1000, 2000)[0].size(), size_t(1000));
         QVERIFY2(timer.elapsed() >= 280 && timer.elapsed() < 600, qPrintable(QString::number(timer.elapsed())));
         QVERIFY(task->isRunning());
-        QCOMPARE(errorOf([&] { task->read(20000, 100); }), int(DeviceError::InvalidConfig));   // > 1 s buffer
+        // More than the driver's buffer is assembled from several reads: here it just times out.
+        QCOMPARE(errorOf([&] { task->read(20000, 100); }), int(DeviceError::Timeout));
         // Buffer = max(samplesPerChannel, 1 s) = 10000 samples: falling 1.15 s behind overflows.
         QThread::msleep(1150);
-        QCOMPARE(task->available(), int64_t(10000));
+        QVERIFY(task->available() >= 10000);   // the full buffer, plus what the timed-out read kept
         QCOMPARE(errorOf([&] { task->read(1000, 1000); }), int(DeviceError::Overflow));
         QVERIFY(!task->isRunning());
         task->start();

@@ -1,6 +1,7 @@
-// One output channel of the generator (AO 0 / AO 1, or AudioOutput Left / Right): its mode (Off,
-// Function, Arbitrary, DC), the settings of each mode, its waveform, state and previews. Owned by
-// GenController, which persists the settings and runs the engine.
+// GenChannel: one output channel of the Waveform Generator (AO 0 / AO 1, or AudioOutput Left /
+// Right): its mode (Off, Function, Arbitrary, DC), the settings of each mode (ELVISmx FGEN, ARB and
+// DC Level), its arbitrary waveform, its generation state and its previews. Owned by
+// GenController, which persists the settings (saveExtraSettings) and runs the engine.
 #pragma once
 
 #include "genengine.h"
@@ -218,8 +219,9 @@ public:
     void appendHistory(double t);   // DC chart: current level at time t (s)
     void clearHistory();
     void updatePreview();
-    // Time span this channel's own preview needs (two periods or one pass of the waveform; 0 for DC
-    // and Off). The controller gives every channel the longest span as its shared window.
+    // Time span this channel's own preview needs (two periods, one pass of the waveform; 0 for DC
+    // and Off). The controller shows both channels on one time axis: it gives every channel the
+    // longest natural span as its window (0 = own span).
     double naturalSpan() const;
     void setPreviewWindow(double seconds);
     double previewWindow() const { return m_previewWindow; }

@@ -3,9 +3,12 @@ import QtQuick.Shapes
 import QtQuick.Templates as T
 
 // Checkable picture button: a small pictogram above a label, for choices that read better as
-// pictures than as a dropdown (measurement types, trigger types, waveform shapes). The pictogram is
-// `glyph` (an SVG path on a 32 × 18 box) or `iconName`. Controlled: bind `checked` and change the state
-// in onClicked (a click never touches `checked`); `autoToggle: true` makes it a normal checkable button.
+// pictures than as a dropdown (measurement types, trigger types, waveform shapes). The pictogram
+// is `glyph` (an SVG path on a 32 × 18 box, stroked with the text color) or `iconName` (an icon
+// of assets/icons). Checked = accent border and soft accent fill (never a channel colour). Controlled: bind `checked` to the
+// state and change the state in onClicked; a click never touches `checked`, so the binding holds.
+// `autoToggle: true` makes it a standard checkable button (a click flips `checked`, toggled()).
+// Without a glyph or icon it is a compact text button (no empty picture slot above the label).
 //     PictureButton { text: qsTr("RMS"); glyph: "M3 9c3-7 5-7 8 0s5 7 8 0"
 //                     checked: ctl.kind === 2; onClicked: ctl.kind = 2 }
 T.AbstractButton {
@@ -13,7 +16,7 @@ T.AbstractButton {
 
     property string glyph
     property string iconName
-    property color accentColor: Theme.accent    // legacy, ignored: selection always uses the accent
+    property color accentColor: Theme.accent    // v1, ignored: selection always uses the accent
     property bool autoToggle: false
     // The picture left of the label on one control-height row (a dense dock card), not above it.
     property bool inline: false
@@ -24,6 +27,7 @@ T.AbstractButton {
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     implicitWidth: Math.max(Theme.pictureCellWidth, implicitContentWidth + 8)
+    // One size for every picture button: a picture over a one-line label.
     implicitHeight: hasPicture && !inline ? Theme.pictureCellHeight : Theme.controlHeight
     padding: 4
     horizontalPadding: 3      // narrow grids (5 per row in a 250 px card) keep their labels
@@ -69,6 +73,7 @@ T.AbstractButton {
             y: control.inline ? Math.round((parent.height - height) / 2)
                               : Math.round((parent.height - parent.pictureSpace - label.implicitHeight) / 2)
             Shape {
+                // The glyph's 32 x 18 box, scaled to the 36 x 20 pictogram.
                 width: 32
                 height: 18
                 scale: 36 / 32

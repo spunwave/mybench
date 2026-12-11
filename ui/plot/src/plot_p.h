@@ -143,6 +143,7 @@ struct PlotPrivate {
     bool overlayDirty = true;
     quint64 ghostCounter = 0;
     bool ghostsActive = false;
+    bool autoScaling = false;   // applyAutoScale() inside updatePolish(): its range changes need no new polish
 
     // Text layout cache (reused across frames while the text stays the same).
     QHash<QString, std::shared_ptr<QTextLayout>> layoutCache;

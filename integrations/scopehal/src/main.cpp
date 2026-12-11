@@ -1,4 +1,4 @@
-// mybench-scopehal-bridge: the NI myDAQ as an oscilloscope in ngscopeclient.
+// mybench-scopehal-bridge: the NI myDAQ as an oscilloscope in ngscopeclient (README.md).
 //
 // Speaks the protocol of scopehal's "digilent" driver over the "twinlan" transport, so
 // ngscopeclient connects with driver "digilent", transport "twinlan", path host:port:dataport.

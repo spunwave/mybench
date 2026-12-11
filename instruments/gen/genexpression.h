@@ -1,4 +1,5 @@
-// Mathematical expressions of one variable for the Waveform Editor's Expression components.
+// Mathematical expressions of one variable for the Waveform Editor's Expression components
+// (docs/instruments/gen.md 4.3.5).
 //
 // Grammar: numbers (1, 2.5, 1e-3), the variable x, constants pi and e, binary + - * / ^ (^ is
 // right-associative and binds tighter than unary minus: -x^2 = -(x^2)), unary + and -, parentheses,

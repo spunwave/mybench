@@ -1,4 +1,4 @@
-// MCP remote control against the simulated myDAQ: access levels, settings through the
+// MCP remote control (docs/mcp.md) against the simulated myDAQ: access levels, settings through the
 // instruments' setters (clamping, refused file settings), generator -> scope / spectrum, a Bode
 // sweep of the simulated RC filter, traces, screenshot; then the mybench-mcp bridge as a separate
 // process speaking MCP on stdio, with and without a running app.
@@ -10,6 +10,7 @@
 
 #include <QGuiApplication>
 #include <QImage>
+#include <QLocalSocket>
 #include <QJsonDocument>
 #include <QProcess>
 #include <QQuickItem>
@@ -392,6 +393,79 @@ private slots:
         ControlServer second(RemoteControl::Observe);
         QVERIFY(!second.listen(name));
         QVERIFY(second.errorString().contains(u"another mybench"_s));
+    }
+
+    // The Preferences switch (RemoteSettings): off by default, and while it is off nothing listens.
+    void remoteSwitchControlsTheSocket()
+    {
+        auto reachable = [](const QString& name) {
+            QLocalSocket socket;
+            socket.connectToServer(name);
+            return socket.waitForConnected(500);
+        };
+        RemoteSettings* settings = RemoteSettings::instance();
+        QCOMPARE(settings->mode(), u"off"_s);   // the default of a fresh settings file
+        QVERIFY(!settings->enabled());
+        const QString name = uniqueSocket();
+        auto* host = new RemoteHost(name, this);
+        QVERIFY(settings->available());
+        QVERIFY(!host->server());
+        QVERIFY2(!reachable(name), "something listens while remote control is off");
+        QVERIFY(!QFile::exists(name));
+        QVERIFY(settings->status().isEmpty());
+
+        settings->setEnabled(true);   // the switch: read only first
+        QCOMPARE(settings->mode(), u"observe"_s);
+        QVERIFY(host->server());
+        QVERIFY(reachable(name));
+        QVERIFY(settings->status().startsWith(u"Listening"_s));
+        QCOMPARE(QSettings().value(u"remote/mcp"_s).toString(), u"observe"_s);   // persisted
+
+        settings->setCanControl(true);
+        QCOMPARE(settings->mode(), u"control"_s);
+        QCOMPARE(host->server()->control()->access(), RemoteControl::Control);
+        QVERIFY(reachable(name));
+
+        // A connected client is dropped when the switch goes off, and nothing accepts afterwards.
+        QLocalSocket client;
+        client.connectToServer(name);
+        QVERIFY(client.waitForConnected(1000));
+        settings->setEnabled(false);
+        QCOMPARE(settings->mode(), u"off"_s);
+        QVERIFY(!host->server());
+        QTRY_COMPARE(client.state(), QLocalSocket::UnconnectedState);
+        QVERIFY2(!reachable(name), "still listening after the switch went off");
+        QVERIFY(settings->status().isEmpty());
+        QCOMPARE(QSettings().value(u"remote/mcp"_s).toString(), u"off"_s);
+
+        settings->setEnabled(true);   // comes back at the level used last
+        QCOMPARE(settings->mode(), u"control"_s);
+        QVERIFY(reachable(name));
+
+        // A command-line mode decides this run only: the setting stays what the user chose.
+        settings->setMode(u"off"_s);
+        settings->applyStartup(u"observe"_s);
+        QVERIFY(reachable(name));
+        QCOMPARE(QSettings().value(u"remote/mcp"_s).toString(), u"off"_s);
+        settings->applyStartup(u"off"_s);
+        QVERIFY(!reachable(name));
+        delete host;
+        QCOMPARE(RemoteSettings::normalized(u"bogus"_s), u"off"_s);
+    }
+
+    void remoteSwitchReportsABusySocket()
+    {
+        RemoteSettings* settings = RemoteSettings::instance();
+        settings->setMode(u"off"_s);
+        const QString name = uniqueSocket();
+        ControlServer first(RemoteControl::Observe);
+        QVERIFY(first.listen(name));
+        RemoteHost host(name);
+        settings->setMode(u"observe"_s);
+        QVERIFY(!host.server());   // another mybench serves it: no remote control, and it says why
+        QVERIFY(settings->status().contains(u"another mybench"_s));
+        settings->setMode(u"off"_s);
+        QVERIFY(settings->status().isEmpty());
     }
 
     void bridgeWithoutApp()

@@ -4,13 +4,26 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import MyBench.Framework
 
-// Header of an instrument pane: icon, title and state, then the instrument bar in three groups
-// (1 Run/Stop and Single, 2 primary parameters as HeaderFields, 3 display mode and the panel's own
-// buttons), then Export, Reset, Help, Options and a close button. An item picks its group with
-// `property int headerGroup: 1..3`. The bar shares row 1 when it fits, else it wraps below it.
-// InstrumentPanel creates it; panels fill it through InstrumentPanel's headerControls, headerContent,
-// headerSettings, displayTools and menuItems.
-//     PaneHeader { controller: root.controller; settings: [ HeaderField { toolTip: qsTr("Timebase"); ... } ] }
+// Header of an instrument pane (docs/UI.md, LAYOUT.md "Pane header"). The same items in the same
+// order for every instrument:
+//     icon, title, state | Run/Stop, Single | primary parameters | display mode, own buttons | Export,
+//     Reset, Help, Options, ×
+// The bar has three groups separated by a hairline: (1) Run / Stop and Single (2) the primary
+// parameters (HeaderField) (3) the view: display mode, then the panel's own buttons. An item says
+// which group it belongs to with `property int headerGroup: 1..3`; without it, run controls
+// (RunButton, Single) are group 1, HeaderFields group 2, everything else group 3.
+// Row 1 holds the icon, the title, the state word (a short fact such as the sample rate may follow
+// and goes first) and, at the right edge, the action group: one fixed block that nothing else is
+// placed in or over. The instrument bar (everything the panel declares) shares row 1 when the WHOLE
+// bar fits between the state and the action group; otherwise the whole bar goes below and wraps
+// onto rows of Theme.paneHeaderHeight. The header is that height times the rows it needs, at every pane width: no overflow
+// menu, nothing hidden, nothing clipped. InstrumentPanel creates it; panels fill it through the
+// InstrumentPanel properties (headerContent, headerSettings, displayTools, menuItems).
+//     PaneHeader {
+//         controller: root.controller
+//         settings: [ HeaderField { toolTip: qsTr("Timebase"); ... } ]
+//         onExportDataRequested: ...
+//     }
 Rectangle {
     id: header
 
@@ -42,7 +55,7 @@ Rectangle {
     readonly property bool twoRows: rows > 1
     readonly property bool narrow: twoRows
 
-    // Run options (the names of the legacy RunBar).
+    // Run options (the names of the v1 RunBar).
     property string runText: qsTr("Run")
     property string stopText: qsTr("Stop")
     property string resumeText: qsTr("Resume")
@@ -60,8 +73,8 @@ Rectangle {
 
     // What the panel puts in the instrument bar, in this order after Run / Stop, Single and
     // Release: `content` (the panel's own run controls), `settings` (primary parameters:
-    // HeaderField), `extras` and `actions` (buttons), `extraControls` (legacy name), `displayTools`
-    // (the display-mode selector, last).
+    // HeaderField), `extras` and `actions` (buttons), `extraControls` (v1 name), `displayTools`
+    // (the display-mode selector, last). Items are moved into the bar once the header is built.
     property list<QtObject> settings
     default property list<QtObject> actions
     property list<QtObject> extras
@@ -93,6 +106,7 @@ Rectangle {
     signal inspectorToggleRequested()
     // The × of a closable header (the shell closes the split pane).
     signal closeRequested()
+    // (alias) Split-pane header of the old app shell.
     signal popOutRequested()
 
     readonly property bool running: controller !== null && controller.running
@@ -111,7 +125,7 @@ Rectangle {
             return "error"
         return "stopped"
     }
-    // The derived state text (legacy RunBar.statusText).
+    // The derived state text (v1 RunBar.statusText).
     readonly property string statusText: {
         const c = controller
         if (!c)
@@ -129,7 +143,7 @@ Rectangle {
         default:
             if (c.hasError)
                 return qsTr("Error")
-            if (!DeviceHub.connected)
+            if (!c.deviceConnected)
                 return qsTr("No device")
             return c.statusText.length > 0 ? c.statusText : c.hasData ? qsTr("Stopped") : qsTr("Ready")
         }
@@ -154,7 +168,7 @@ Rectangle {
     implicitWidth: 440
     color: Theme.window
 
-    // "Starting…" only for a start slower than 300 ms.
+    // "Starting…" only for a start slower than 300 ms (docs/UI.md §11).
     Timer {
         id: startingTimer
         property bool slow: false
@@ -164,6 +178,7 @@ Rectangle {
         onTriggered: slow = true
     }
 
+    // Bottom edge: a hairline.
     Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
@@ -205,6 +220,7 @@ Rectangle {
             objectName: "paneTitle"
             anchors.verticalCenter: parent.verticalCenter
             text: header.title
+            // The focused pane's title is primary text; the other pane of a split is secondary.
             color: !header.closable || header.focused ? Theme.text : Theme.textSecondary
             font.pixelSize: Theme.fontSizeTitle
             font.weight: Font.DemiBold
@@ -221,6 +237,7 @@ Rectangle {
         }
     }
 
+    // State: a dot (when it carries a state colour) and one word.
     Row {
         id: stateArea
         objectName: "paneStateArea"
@@ -230,6 +247,7 @@ Rectangle {
         spacing: 6
         Rectangle {
             id: stateDot
+            // The dot goes first when the title and the state word leave no room for it.
             visible: header.status !== "stopped" && !header.leadTight
             anchors.verticalCenter: parent.verticalCenter
             width: 6
@@ -311,6 +329,7 @@ Rectangle {
             shortcutText: "F1"
             onClicked: header.helpRequested()
         }
+        // What is left of the instrument's commands (trace style, measurements, its own entries).
         IconButton {
             size: 32
             iconSize: Theme.iconSizeL
@@ -440,6 +459,40 @@ Rectangle {
             ToolTip.delay: Theme.toolTipDelay
             ToolTip.text: header.singleToolTip + "   " + Theme.keys("Shift+Space")
         }
+        // Which device the instrument runs on: only when two or more could (a second PPK2, a simulator
+        // beside the real one). One candidate binds by itself. The choice is saved in the session.
+        Button {
+            id: devicePicker
+            objectName: "devicePicker"
+            property int headerGroup: 3
+            readonly property var candidates: header.controller && header.controller.usesLmbDevice
+                                              ? header.controller.deviceCandidates : []
+            visible: candidates.length > 1
+            text: header.controller ? (header.controller.deviceName || qsTr("Choose device")) : ""
+            icon.source: Theme.icon("device")
+            focusPolicy: Qt.TabFocus
+            enabled: header.controller !== null
+            Accessible.name: qsTr("Device: %1").arg(text)
+            ToolTip.visible: hovered && !pickerMenu.visible
+            ToolTip.delay: Theme.toolTipDelay
+            ToolTip.text: qsTr("Device this instrument runs on")
+            onClicked: pickerMenu.popup(devicePicker, 0, devicePicker.height)
+            Menu {
+                id: pickerMenu
+                objectName: "devicePickerMenu"
+                Repeater {
+                    model: devicePicker.candidates
+                    delegate: MenuItem {
+                        required property var modelData
+                        text: modelData.connected ? modelData.name : qsTr("%1 (disconnected)").arg(modelData.name)
+                        checkable: true
+                        checked: header.controller !== null && modelData.deviceId === header.controller.deviceId
+                        enabled: modelData.connected
+                        onTriggered: header.controller.boundDeviceId = modelData.deviceId
+                    }
+                }
+            }
+        }
         Button {
             id: releaseButton
             objectName: "releaseButton"
@@ -504,6 +557,7 @@ Rectangle {
             if (isItem(content[i]) && !isRun(content[i]))
                 add(content[i], 3)
         }
+        add(devicePicker, 3)
         add(releaseButton, 3)
         const wanted = groups[0].concat(groups[1], groups[2])
         for (const it of wanted) {
@@ -519,14 +573,16 @@ Rectangle {
         barGroups = groups
     }
     // A size change caused by layoutBar() itself (setIconOnly toggling the buttons' labels while it
-    // measures) must not queue another pass: that was a busy loop whenever the bar wraps.
+    // measures) must not queue another pass: each pass toggles them again, a busy loop at ~9000
+    // passes a second whenever the bar wraps (Jupiter's Scope + Bode "hang").
     function scheduleLayout() {
         if (!laying)
             Qt.callLater(header.layoutBar)
     }
-    // Lays the visible groups out as a plain flow, item by item in order: an item goes on the
-    // current row when it fits, else it starts the next one. Two groups side by side on a row get a
-    // hairline between them; none at the start of a row.
+    // Lays the visible groups out as a plain flow, item by item in order: an item goes on the current
+    // row when it fits, else it starts the next one. Between two groups that end up side by side on
+    // a row there is a hairline with a gap on each side; at the start of a row there is none.
+    // Returns the number of rows; moves the items only when `apply` is set.
     function arrange(groups, limit, apply): int {
         const separatorItems = [0, 1].map(i => separatorRepeater.itemAt(i))
         if (apply) {
@@ -589,6 +645,7 @@ Rectangle {
         laying = true
         ++layoutPasses
         gather()
+        // Run / Stop, Single and the fields keep their labels; the others with a pictogram may not.
         compactable = barGroups[2].filter(it => it.visible !== undefined && it.display !== undefined
                                                 && it.icon !== undefined && it.icon.source.toString().length > 0
                                                 && it.text !== undefined && it.text.length > 0
@@ -670,7 +727,8 @@ Rectangle {
     }
 
     // Options menu: the controller's commands (that need no argument), Trace Style…, Show
-    // Measurements, then the panel's menuItems.
+    // Measurements, then the panel's menuItems. Rebuilt from the three lists whenever one changes
+    // (native menus ignore `visible`: entries are added and removed).
     property alias menu: optionsMenu
     Menu {
         id: optionsMenu

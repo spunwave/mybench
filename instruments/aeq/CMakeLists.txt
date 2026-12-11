@@ -1,5 +1,11 @@
-# MyBench.Instruments.Aeq: Audio Equalizer. Sources and assets of this directory are picked up
-# automatically; QML files starting with "pragma Singleton" become singletons.
+# MyBench.Instruments.Aeq — Audio Equalizer (spec: docs/instruments/aeq.md, help: docs/help/aeq.md;
+# from the ELVISmx "Audio Equalizer" featured application).
+# Self-contained: every *.cpp/*.h and *.qml of this directory (and assets/*) is picked up
+# automatically, so adding files needs no CMake change; QML files starting with
+# "pragma Singleton" become singletons. Targets:
+#   mybench_instrument_aeq (+ mybench_instrument_aeqplugin)  the QML module, linked by the app
+#   mybench-aeq                                             dev executable: this panel alone
+# See instruments/README.md.
 
 set(instrument_id aeq)
 set(instrument_name Aeq)

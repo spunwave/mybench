@@ -34,6 +34,7 @@ const QString kViewVersionKey = u"workspace/viewVersion"_s;   // QSettings
 const QString kSessionViewVersion = u"viewVersion"_s;         // session JSON
 const QString kRecentKey = u"session/recent"_s;
 const QString kCurrentKey = u"session/current"_s;
+const QString kPresetRoot = u":/mybench/presets"_s;
 
 QString localPath(const QUrl& file)
 {
@@ -54,7 +55,7 @@ SessionManager::SessionManager(QObject* parent) : QObject(parent)
     const QJsonDocument view = QJsonDocument::fromJson(settings.value(kViewKey).toByteArray());
     if (view.isObject())
         m_viewState = view.object().toVariantMap();
-    // Once: legacy section keys used the translated title; current ones use the section id.
+    // Once: the v1 section keys used the translated title (UI v2 keys them by section id).
     if (settings.value(kViewVersionKey, 1).toInt() < kViewStateVersion) {
         if (pruneLegacyViewKeys(m_viewState) > 0)
             settings.setValue(kViewKey, QJsonDocument(QJsonObject::fromVariantMap(m_viewState)).toJson(QJsonDocument::Compact));
@@ -176,7 +177,7 @@ bool SessionManager::fromJson(const QJsonObject& session)
                       .toObject().toVariantMap();
     m_viewState = session.value(u"view"_s).toObject().toVariantMap();
     if (session.value(kSessionViewVersion).toInt(1) < kViewStateVersion)
-        pruneLegacyViewKeys(m_viewState);   // a session saved with the legacy keys
+        pruneLegacyViewKeys(m_viewState);   // a session saved before UI v2
     m_workspaceSaveTimer.start();
     emit workspaceChanged();
     emit viewStateChanged();
@@ -184,7 +185,7 @@ bool SessionManager::fromJson(const QJsonObject& session)
     m_applying = false;
     setModified(false);
 
-    // Optionally restart what was running, never preempting anything.
+    // Optionally restart what was running, never preempting anything (app.md 5.2 rule 4).
     if (QSettings().value(u"preferences/resumeRunning"_s, false).toBool()) {
         for (InstrumentController* controller : std::as_const(wereRunning)) {
             if (ResourceArbiter::instance()->conflicts(controller).isEmpty())
@@ -260,6 +261,45 @@ bool SessionManager::load(const QUrl& file)
     setLastError({});
     emit sessionLoaded(loaded);
     Notifications::instance()->show(Notifications::Success, tr("Session loaded"), QFileInfo(path).fileName());
+    return true;
+}
+
+QVariantList SessionManager::labPresets() const
+{
+    QVariantList list;
+    const QStringList files = QDir(kPresetRoot).entryList({u"*.mybench"_s}, QDir::Files, QDir::Name);
+    for (const QString& file : files) {
+        QFile in(kPresetRoot + u'/' + file);
+        if (!in.open(QIODevice::ReadOnly))
+            continue;
+        const QJsonObject info = QJsonDocument::fromJson(in.readAll()).object().value(u"preset"_s).toObject();
+        const QString id = file.chopped(int(fileExtension().size()) + 1);
+        list.append(QVariantMap{{u"id"_s, id},
+                                {u"title"_s, info.value(u"title"_s).toString(id)},
+                                {u"course"_s, info.value(u"course"_s).toString()},
+                                {u"description"_s, info.value(u"description"_s).toString()}});
+    }
+    return list;
+}
+
+bool SessionManager::loadPreset(const QString& id)
+{
+    QFile in(kPresetRoot + u'/' + id + u'.' + fileExtension());
+    QJsonParseError error;
+    const QJsonDocument document = in.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(in.readAll(), &error) : QJsonDocument();
+    if (!document.isObject() || id.contains(u'/')) {
+        setLastError(tr("Lab preset %1 not found").arg(id));
+        Notifications::instance()->show(Notifications::Error, tr("Preset not loaded"), m_lastError);
+        return false;
+    }
+    if (!fromJson(document.object())) {
+        Notifications::instance()->show(Notifications::Error, tr("Preset not loaded"), m_lastError);
+        return false;
+    }
+    setCurrentFile({});   // unnamed: Save asks for a name
+    setLastError({});
+    Notifications::instance()->show(Notifications::Success, tr("Preset loaded"),
+                                    document.object().value(u"preset"_s).toObject().value(u"title"_s).toString(id));
     return true;
 }
 

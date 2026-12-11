@@ -1,4 +1,4 @@
-# Integrations with other tools:
+# Integrations with other tools (docs/integrations.md):
 #   scopehal/  mybench-scopehal-bridge: the myDAQ as an oscilloscope in ngscopeclient
 #   mcp/       mybench-mcp + the in-app control server: MCP clients drive the running app
 foreach(_dir scopehal mcp)

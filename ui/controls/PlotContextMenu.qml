@@ -3,9 +3,10 @@ import QtQuick
 import QtQuick.Controls
 import MyBench.Plot
 
-// The context menu of a plot (native outside screenshot/test mode): Autoscale, Reset View, Undo
-// Zoom, the autoscale locks, Show Cursors, Time Window ▸ and Clear (trends), Trace Style…, Copy
-// Image, Copy Data, Export Image…, Export Data….
+// The context menu of a plot (docs/UI.md §6 "Plots"; native outside screenshot/test mode):
+// Autoscale, Reset View, Undo Zoom, the autoscale locks, Show Cursors, Time Window ▸ and Clear
+// (trends), Trace Style…, Copy Image, Copy Data, Export Image…, Export Data…. BenchPlot opens it on
+// Plot.contextMenuRequested; the export, style, window and clear entries are signals.
 //     PlotContextMenu { id: menu; plot: thePlot; onExportDataRequested: ... }
 Menu {
     id: root
@@ -16,7 +17,7 @@ Menu {
     property bool traceStyleAvailable: false
     property bool exportAvailable: true
     property bool copyDataAvailable: false
-    property var timeWindows: []
+    property var timeWindows: []        // [{ text, seconds }]
     property int timeWindowIndex: -1
     property bool clearAvailable: false
     // Zoom and autoscale entries only for interactive plots (not for fixed previews).
@@ -30,6 +31,7 @@ Menu {
     signal timeWindowActivated(int index)
     signal clearRequested()
 
+    // Hidden entries take no room in the in-window rendering.
     component OptionalItem: MenuItem {
         height: visible ? implicitHeight : 0
     }

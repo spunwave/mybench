@@ -42,6 +42,16 @@ bool waitFor(const std::function<bool()>& pred, int timeoutMs)
     return true;
 }
 
+void releaseDioLines()
+{
+    try {
+        if (const mydaq::DevicePtr device = mybench::DeviceHub::instance()->device())
+            device->dioSetDirection(0xff, false);
+    } catch (const mydaq::DeviceError& error) {
+        report(QStringLiteral("DIO release"), QStringLiteral("skipped: %1").arg(error.message()));
+    }
+}
+
 qint64 stopAndWait(mybench::InstrumentController& c, int timeoutMs)
 {
     QElapsedTimer t;

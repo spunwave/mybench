@@ -1,5 +1,12 @@
-// The oscilloscope: two channels, software edge trigger, measurements, cursors, math, FFT, XY,
-// roll mode and persistence. Acquisition runs in a worker thread (scopecore.h).
+// ScopeController: the Oscilloscope (docs/instruments/scope.md).
+//
+// Two channels (AI 0 / AI 1 or AudioInput Left / Right), ELVISmx timebase and record policy,
+// software edge trigger with Auto / Normal / Clear timeout handling, RMS / Freq / Vp-p (+ extra)
+// measurements, cursors, ELVISmx autoscale, and the MYBENCH extensions: math trace (CH0 ± CH1, ×,
+// −), the FFT view of a channel, XY mode, roll mode, persistence, reference traces, long records,
+// trigger hysteresis and holdoff. The acquisition runs in the worker thread (scopecore.h: Acquirer,
+// Roller); traces reach MyBench.Plot through TraceBuffers. The pane-header state text
+// ("Triggered", "Waiting for trigger", "Timeout — free running") is the worker's statusText.
 #pragma once
 
 #include "scopecore.h"
@@ -24,7 +31,7 @@ class ScopeController : public InstrumentController
     QML_ELEMENT
     QML_UNCREATABLE("Created by the InstrumentRegistry")
 
-    // --- Settings groups (persisted) ----------------------------------------------------------
+    // --- Settings groups (persisted through saveExtraSettings) --------------------------------
     Q_PROPERTY(mybench::instruments::ScopeChannel* channel0 READ channel0 CONSTANT)
     Q_PROPERTY(mybench::instruments::ScopeChannel* channel1 READ channel1 CONSTANT)
     Q_PROPERTY(mybench::instruments::ScopeMath* math READ math CONSTANT)
@@ -46,13 +53,13 @@ class ScopeController : public InstrumentController
     Q_PROPERTY(double horizontalPosition READ horizontalPosition WRITE setHorizontalPosition NOTIFY horizontalPositionChanged)
     Q_PROPERTY(double triggerHysteresis READ triggerHysteresis WRITE setTriggerHysteresis NOTIFY triggerHysteresisChanged)
     Q_PROPERTY(NoTriggerMode noTriggerMode READ noTriggerMode WRITE setNoTriggerMode NOTIFY noTriggerModeChanged)
-    // FFT view of a channel under the graph.
+    // FFT view of a channel under the graph (the only spectrum path; math has no FFT).
     Q_PROPERTY(int averaging READ averaging WRITE setAveraging NOTIFY averagingChanged)   // records averaged: 1, 2, 4 … 64
     Q_PROPERTY(FftSource fftSource READ fftSource WRITE setFftSource NOTIFY fftSourceChanged)
     Q_PROPERTY(bool fftShown READ fftShown NOTIFY fftShownChanged STORED false)
     Q_PROPERTY(double triggerTimeout READ triggerTimeout WRITE setTriggerTimeout NOTIFY triggerTimeoutChanged)   // s, 0 = never
     Q_PROPERTY(double triggerHoldoff READ triggerHoldoff WRITE setTriggerHoldoff NOTIFY triggerHoldoffChanged)   // s
-    // Measurements / autoscale options (Advanced)
+    // Measurements / autoscale options (MYBENCH, Advanced)
     Q_PROPERTY(FrequencyMethod frequencyMethod READ frequencyMethod WRITE setFrequencyMethod NOTIFY frequencyMethodChanged)
     Q_PROPERTY(bool autoscaleSetsLevel READ autoscaleSetsLevel WRITE setAutoscaleSetsLevel NOTIFY autoscaleSetsLevelChanged)
     // Cursors
@@ -124,8 +131,9 @@ public:
     Q_ENUM(Slope)
     enum SamplingMode { Standard, HighResolution };
     Q_ENUM(SamplingMode)
-    // What an Edge acquisition without crossing shows after the trigger timeout: the last
-    // triggered trace (Normal), an empty graph (Clear, as ELVISmx) or the untriggered record (Auto).
+    // Trigger mode = what an Edge acquisition without crossing shows after the trigger timeout:
+    // the last triggered trace (Normal, default), an empty graph (Clear, as ELVISmx) or the
+    // untriggered record (Auto).
     enum NoTriggerMode { ClearGraph, KeepLastTrace, ShowUntriggered };
     Q_ENUM(NoTriggerMode)
     enum FftSource { FftOff, FftChannel0, FftChannel1 };
@@ -247,8 +255,9 @@ public:
     scope::Snapshot snapshot() const;
 
     // --- Actions from the UI ------------------------------------------------------------------
-    // AI and audio inputs cannot be mixed: choosing one kind switches the other channel too (toast).
-    // Disabling the last enabled channel while running is refused (returns false).
+    // Source with the ELVISmx rule: AI and audio inputs cannot be mixed, so choosing an audio
+    // (AI) source switches the other channel to an audio (AI) source too (toast). Enabled:
+    // disabling the last enabled channel while running is refused (returns false).
     Q_INVOKABLE bool setChannelSource(int channel, int source);
     Q_INVOKABLE bool setChannelEnabled(int channel, bool enabled);
     // Autoscale (works idle or running; idle: probe, then one acquisition).
@@ -266,9 +275,9 @@ public:
     Q_INVOKABLE double valueAt(int channel, double seconds) const;
     // Places the cursors at 25 % / 75 % of the screen.
     Q_INVOKABLE void resetCursors();
-    // Mouse wheel: `steps` entries along the Time/Div (positive = larger) or a channel's Volts/Div
-    // list; channelNearestTo() gives the enabled channel whose zero line is nearest to `divisions`
-    // (-5...5), or -1.
+    // Mouse wheel over the graph: `steps` entries along the Time/Div list (positive = larger
+    // Time/Div), along a channel's Volts/Div list, and the enabled channel whose zero line is
+    // nearest to `divisions` (vertical position on the graph, -5...5); -1 when none is enabled.
     Q_INVOKABLE void stepTimeDiv(int steps);
     Q_INVOKABLE void stepChannelScale(int channel, int steps);
     Q_INVOKABLE int channelNearestTo(double divisions) const;
@@ -351,7 +360,8 @@ private:
     double m_timePerDiv = 5e-3;
     SamplingMode m_samplingMode = Standard;
     bool m_rollMode = false;
-    // New sessions start in Auto so the trigger level is live.
+    // New sessions start in Auto (Edge, CH 0, rising, 0 V, untriggered record after the timeout)
+    // so the trigger level is live; a stored session keeps its own trigger settings.
     TriggerType m_triggerType = Edge;
     TriggerSource m_triggerSource = Chan0Source;
     Slope m_triggerSlope = Rising;

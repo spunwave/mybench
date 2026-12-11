@@ -6,8 +6,9 @@ import MyBench.Framework
 import MyBench.Controls
 import MyBench.Plot
 
-// 1/3-octave display of the Spectrum Analyzer: Settled indicator and Restart, band bar chart and
-// the latest time block (overall level and loudest band are the panel's cards).
+// 1/3-octave display of the Spectrum Analyzer (the ELVISmx "Octave Analyzer" featured app):
+// Settled indicator and Restart, band bar chart and the latest time block (overall level and
+// loudest band are the panel's cards).
 Item {
     id: root
 

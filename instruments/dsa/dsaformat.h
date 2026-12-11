@@ -1,6 +1,6 @@
-// Display conversions of the Spectrum Analyzer: unit labels, the fundamental-power indicator,
-// readout text and the Auto/Manual magnitude scale. Pure functions, used on the UI thread and in
-// the unit tests.
+// Display conversions of the Spectrum Analyzer: unit labels (dsa.md §3.2 table), the
+// fundamental-power indicator (§3.4), readout text and the Auto/Manual magnitude scale (§3.5).
+// Pure functions, used on the UI thread and in the unit tests.
 #pragma once
 
 #include <mydaq/dsp/spectrum.h>

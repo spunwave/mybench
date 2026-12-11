@@ -1,6 +1,6 @@
 import QtQuick
 
-// Deprecated (use StatusIndicator): a steady state dot (`pulse` is ignored: no pulsing).
+// v1 compatibility (use StatusIndicator): a steady state dot (`pulse` is ignored: no pulsing).
 //     StatusDot { color: Theme.positive }
 Rectangle {
     property bool pulse: false

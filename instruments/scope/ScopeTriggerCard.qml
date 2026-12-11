@@ -5,8 +5,11 @@ import QtQuick.Layouts
 import MyBench.Framework
 import MyBench.Controls
 
-// The trigger card: type (Immediate | Edge), and for Edge the mode, source with slope, and level.
-// The sliders button unfolds the less used settings (timeout, holdoff, hysteresis).
+// The trigger, always visible in the control column: type (Immediate | Edge picture buttons), and
+// for Edge the mode (Auto | Normal), the source channel with the slope (pictograms) and the level
+// knob. The sliders button in the header unfolds the less used settings: timeout, holdoff,
+// hysteresis and "clear while waiting". The horizontal (trigger) position is a knob in the
+// instrument bar, next to the timebase. Every setting has this one control.
 ChannelCard {
     id: card
 

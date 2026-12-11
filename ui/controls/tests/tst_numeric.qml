@@ -4,8 +4,8 @@ import QtTest
 import MyBench.Framework
 import MyBench.Controls
 
-// Numeric entry without knobs: SiField steppers, invalid state, clamping notice, scrubbing;
-// StepSelector arrows, keys, wheel, list.
+// Numeric entry without knobs (docs/UI.md §6): SiField steppers, invalid state, clamping notice,
+// scrubbing; StepSelector arrows, keys, wheel, list.
 Item {
     id: root
     width: 600
@@ -70,9 +70,10 @@ Item {
             verify(field.invalid)
             compare(field.background.border.color, Theme.negative)
             verify(field.notice.visible)
-            keyClick(Qt.Key_Escape)
+            keyClick(Qt.Key_Escape)                   // Esc reverts
             verify(!field.invalid)
             compare(field.value, 1)
+            // Committing invalid text keeps the value and flags the field for a moment.
             field.selectAll()
             keyClick(Qt.Key_X)
             keyClick(Qt.Key_Return)
@@ -102,7 +103,7 @@ Item {
             field.endScrub()
             verify(!field.scrubbing)
             field.scrubBy(1000, false)
-            compare(field.value, 10)
+            compare(field.value, 10)                  // clamped
         }
     }
 
@@ -118,9 +119,9 @@ Item {
             activatedSpy.target = s
             compare(s.currentText, Units.format(0.005, "s", 3, true))
             verify(s.implicitWidth > 2 * s.arrowWidth)
-            mouseClick(s, s.width - 5, s.height / 2)
+            mouseClick(s, s.width - 5, s.height / 2)          // ›
             compare(s.currentIndex, 3)
-            mouseClick(s, 5, s.height / 2)
+            mouseClick(s, 5, s.height / 2)                    // ‹
             mouseClick(s, 5, s.height / 2)
             compare(s.currentIndex, 1)
             compare(activatedSpy.count, 3)
@@ -157,12 +158,13 @@ Item {
             compare(s.currentIndex, 3)
             mouseWheel(s, s.width / 2, s.height / 2, 0, 120)  // same gesture: still its own
             compare(s.currentIndex, 4)
+            // A scroll that started elsewhere and passes over it leaves it alone.
             wait(WheelGuard.gestureGap + 100)
             mouseWheel(root, 5, 5, 0, -120)
             mouseWheel(s, s.width / 2, s.height / 2, 0, -120)
             compare(s.currentIndex, 4)
             s.forceActiveFocus()
-            mouseWheel(s, s.width / 2, s.height / 2, 0, -120)
+            mouseWheel(s, s.width / 2, s.height / 2, 0, -120)  // focused: always
             compare(s.currentIndex, 3)
         }
         // A gesture that started over the selector owns it only until the next gesture starts,
