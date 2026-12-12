@@ -4,6 +4,8 @@
 #include "mybench/notifications.h"
 
 #include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
 #include <QJSEngine>
 #include <QSettings>
 
@@ -83,6 +85,15 @@ LmbHub::LmbHub(QObject* parent) : QObject(parent), m_model(new LmbDeviceListMode
     if (qEnvironmentVariableIntValue("MYBENCH_NO_LMB") == 0) {
         try {
             m_context = bench::lmb::Context::shared();
+            // A plugin that does not load takes its devices with it, simulators included: say so.
+            for (const bench::lmb::PluginInfo& p : m_context->failedPlugins()) {
+                QString details = QDir::toNativeSeparators(p.path) + u": "_s + bench::lmb::statusMessage(p.status);
+                if (bench::lmb::statusToCode(p.status) == mydaq::DeviceError::UsbError)   // LMB_ERR_IO: the system refused it
+                    details += u' ' + tr("(a library it needs may be missing)");
+                EventLog::log(EventLog::Error, u"device"_s,
+                              tr("The device plugin %1 could not be loaded: its devices are missing")
+                                  .arg(QFileInfo(p.path).completeBaseName()), details);
+            }
         } catch (const mydaq::DeviceError& error) {
             EventLog::log(EventLog::Error, u"libmybench"_s, error.message());
         }

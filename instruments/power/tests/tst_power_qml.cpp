@@ -26,8 +26,10 @@ QStringList g_messages;
 QtMessageHandler g_previous = nullptr;
 void capture(QtMsgType type, const QMessageLogContext& context, const QString& message)
 {
-    // Offscreen Qt without a fonts folder (Qt installed by aqt, on Windows) says so once: not the panel's doing.
-    const bool environment = message.startsWith(u"QFontDatabase: Cannot find font directory"_s);
+    // Not the panel's doing: offscreen Qt without a fonts folder (Qt installed by aqt, on Windows), and
+    // Windows without a desktop theme (GitHub's runners).
+    const bool environment = message.startsWith(u"QFontDatabase: Cannot find font directory"_s)
+                             || message.startsWith(u"OpenThemeData() failed"_s);
     if ((type == QtWarningMsg || type == QtCriticalMsg) && !environment)
         g_messages << message;
     if (g_previous)

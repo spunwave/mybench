@@ -51,8 +51,11 @@ endif()
 
 target_link_libraries(mydaq_core PUBLIC libmybench::core PRIVATE libmybench::builtin libmybench::ppk2)
 target_compile_definitions(mydaq_core PUBLIC MYBENCH_HAVE_LMB=1)
-# A build run in place finds the plugins it built (bench::lmb::Context::pluginDirs()).
-target_compile_definitions(mydaq_core PRIVATE MYBENCH_BUILD_PLUGIN_DIR="${MYBENCH_BUILD_PLUGIN_DIR}")
+# A build run in place finds the plugins it built (bench::lmb::Context::pluginDirs()). Not in the
+# release packages (MYBENCH_LMB_PLUGINS: they ship prebuilt plugins): no path of the build machine there.
+if(NOT MYBENCH_LMB_PLUGINS)
+    target_compile_definitions(mydaq_core PRIVATE MYBENCH_BUILD_DIR="${CMAKE_BINARY_DIR}")
+endif()
 # Every target that uses devices needs the plugins built.
 add_dependencies(mydaq_core mybench_plugins)
 

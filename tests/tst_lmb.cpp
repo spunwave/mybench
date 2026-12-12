@@ -5,7 +5,10 @@
 
 #include <libmybench/device.h>
 
+#include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include <algorithm>
@@ -32,6 +35,59 @@ class TestLmb : public QObject
     }
 
 private slots:
+    // The build tree's plugins are for executables of that tree only: an installed app must never
+    // load a library from the path its build machine happened to use.
+    void buildTreePluginsOnlyInsideTheTree()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QDir dir(root.path());
+        for (const char* d : {"build/plugins", "build/app", "build-2/app", "installed/bin", "empty/app"})
+            QVERIFY(dir.mkpath(QString::fromLatin1(d)));
+        const QString build = dir.filePath(u"build"_s);
+        const QString plugins = QDir::toNativeSeparators(QDir(build).canonicalPath() + u"/plugins"_s);
+        QCOMPARE(Context::pluginDirOfBuild(dir.filePath(u"build/app"_s), build), plugins);
+        QCOMPARE(Context::pluginDirOfBuild(build, build), plugins);
+        QCOMPARE(Context::pluginDirOfBuild(dir.filePath(u"installed/bin"_s), build), QString());
+        QCOMPARE(Context::pluginDirOfBuild(dir.filePath(u"build-2/app"_s), build), QString());   // same prefix
+        QCOMPARE(Context::pluginDirOfBuild(root.path(), build), QString());                      // its parent
+        QCOMPARE(Context::pluginDirOfBuild(QString(), build), QString());
+        QCOMPARE(Context::pluginDirOfBuild(dir.filePath(u"build/app"_s), dir.filePath(u"gone"_s)), QString());
+        QCOMPARE(Context::pluginDirOfBuild(dir.filePath(u"empty/app"_s), dir.filePath(u"empty"_s)), QString());
+        // This test runs from its build tree.
+        QVERIFY(!Context::pluginDirs().isEmpty());
+    }
+
+    void pluginThatDoesNotLoadIsReported()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+#if defined(Q_OS_WIN)
+        const QString suffix = u".dll"_s;
+#else
+        const QString suffix = u".so"_s;
+#endif
+        // Not libraries at all; the second is no plugin by its name (as libusb-1.0.dll next to one).
+        // Nor is a broken copy of a plugin that loads from another folder a failure.
+        for (const QString& name : {u"lmb-broken"_s, u"other"_s, u"lmb-ppk2"_s}) {
+            QFile file(root.filePath(name + suffix));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("not a library");
+        }
+        const QByteArray before = qgetenv("LMB_PLUGIN_PATH");
+        qputenv("LMB_PLUGIN_PATH", QDir::toNativeSeparators(root.path()).toUtf8());
+        Context context;
+        if (before.isEmpty())
+            qunsetenv("LMB_PLUGIN_PATH");
+        else
+            qputenv("LMB_PLUGIN_PATH", before);
+        const auto failed = context.failedPlugins();
+        QCOMPARE(failed.size(), 1);
+        QVERIFY(failed.first().path.endsWith(u"lmb-broken"_s + suffix));
+        QVERIFY(failed.first().status < 0);
+        QVERIFY(context.loadedPlugin(u"ppk2"_s));   // the others still load
+    }
+
     void enumerateListsTheSimulator()
     {
         Context context;

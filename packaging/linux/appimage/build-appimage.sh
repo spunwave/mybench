@@ -67,7 +67,16 @@ extra=""
 for helper in mybench-mcp mybench-scopehal-bridge; do
     [ -x "$appdir/usr/bin/$helper" ] && extra="$extra --executable $appdir/usr/bin/$helper"
 done
-# libmybench plugins: loaded at run time, so linuxdeploy only bundles what they need (libusb).
+# libusb, for lmb-mybench-ni: linuxdeploy never bundles it by itself (it is on the AppImage exclude
+# list), and without it the plugin does not load: no myDAQ, real or simulated. Named with --library
+# it is deployed all the same.
+ni_plugin="$appdir/usr/lib/libmybench/plugins/lmb-mybench-ni.so"
+if [ -e "$ni_plugin" ]; then
+    [ -e "$build/libusb/lib/libusb-1.0.so.0" ] || "$here/../build-libusb.sh" "$build/libusb"
+    extra="$extra --library $build/libusb/lib/libusb-1.0.so.0"
+    install -Dm644 "$build/libusb/share/doc/libusb/COPYING" "$appdir/usr/share/doc/mybench/LICENSE-libusb"
+fi
+# libmybench plugins: loaded at run time, so linuxdeploy only bundles the other libraries they need.
 for plugin in "$appdir"/usr/lib/libmybench/plugins/*.so; do
     [ -e "$plugin" ] && extra="$extra --deploy-deps-only $plugin"
 done
@@ -78,6 +87,15 @@ done
     --icon-file "$appdir/usr/share/icons/hicolor/256x256/apps/$app_id.png" \
     --plugin qt
 rm -rf "$appdir/usr/qml/MyBench"
+# The plugin must use the libusb of the AppImage, not one that happens to be on this machine.
+if [ -e "$ni_plugin" ]; then
+    used=$(env -u LD_LIBRARY_PATH ldd "$ni_plugin" | sed -n 's/.*libusb-1\.0\.so\.0 => \([^ ]*\) .*/\1/p')
+    [ -n "$used" ] && used=$(readlink -f "$used")
+    case "$used" in
+        "$(readlink -f "$appdir")"/*) ;;
+        *) echo "lmb-mybench-ni would use libusb from '${used:-nowhere}', not from the AppImage" >&2; exit 1 ;;
+    esac
+fi
 "$tools/linuxdeploy-$arch.AppImage" --appdir "$appdir" --output appimage
 
 # Smoke test: the AppImage starts and renders Home offscreen, simulator only.

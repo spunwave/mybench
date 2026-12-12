@@ -274,9 +274,13 @@ public:
 
     // The app's context, made on first use (thread-safe) and never destroyed.
     static std::shared_ptr<Context> shared();
-    // Folders searched before libmybench's own ones: the build tree's plugins (a build that is run
-    // in place, its tests), in libmybench's separator syntax. Empty in an installed app.
+    // Folders searched before libmybench's own ones, in libmybench's separator syntax: the build
+    // tree's plugins when the running executable is in that build tree (a build run in place, its
+    // tests). Empty for any other executable (an installed app) and without a QCoreApplication.
     static QString pluginDirs();
+    // The plugins folder of the build tree `buildDir` for an executable in `executableDir`, or empty
+    // when that executable is not inside the tree.
+    static QString pluginDirOfBuild(const QString& executableDir, const QString& buildDir);
 
     // Devices present now. A family that cannot list is skipped.
     QList<DeviceInfo> enumerate(Listing listing = Listing::All) const;
@@ -291,6 +295,9 @@ public:
     QList<Problem> problems() const;
     // The plugins tried, loaded or not.
     QList<PluginInfo> plugins() const;
+    // Plugin files (lmb-*) that were found but could not be used, with the reason in `status`. Not
+    // those of which another copy did load.
+    QList<PluginInfo> failedPlugins() const;
     // The loaded plugin of this name ("mybench-ni", "ppk2"), or nullopt.
     std::optional<PluginInfo> loadedPlugin(const QString& name) const;
 

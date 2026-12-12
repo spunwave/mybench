@@ -6,6 +6,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
 #include <QHash>
 #include <QMutex>
 
@@ -485,14 +486,28 @@ std::shared_ptr<Context> Context::shared()
 
 QString Context::pluginDirs()
 {
-#ifdef MYBENCH_BUILD_PLUGIN_DIR
-    // A build run in place (its tests, a developer's run): the plugins built next to it. Not in an
-    // installed app, which finds them next to its executable.
-    const QString dir = QStringLiteral(MYBENCH_BUILD_PLUGIN_DIR);
-    if (QDir(dir).exists())
-        return QDir::toNativeSeparators(dir);
+#ifdef MYBENCH_BUILD_DIR
+    if (QCoreApplication::instance())
+        return pluginDirOfBuild(QCoreApplication::applicationDirPath(), QStringLiteral(MYBENCH_BUILD_DIR));
 #endif
     return {};
+}
+
+// The path of the build tree means nothing on another computer, where anyone may be able to create
+// that folder and put a library in it: it counts only for an executable that is itself in the tree.
+QString Context::pluginDirOfBuild(const QString& executableDir, const QString& buildDir)
+{
+    if (executableDir.isEmpty() || buildDir.isEmpty())
+        return {};
+    const QString exe = QDir(executableDir).canonicalPath();   // empty if it does not exist
+    const QString build = QDir(buildDir).canonicalPath();
+    if (exe.isEmpty() || build.isEmpty())
+        return {};
+    const QString relative = QDir(build).relativeFilePath(exe);
+    if (relative == u".."_s || relative.startsWith(u"../"_s) || QDir::isAbsolutePath(relative))
+        return {};
+    const QString plugins = build + u"/plugins"_s;
+    return QDir(plugins).exists() ? QDir::toNativeSeparators(plugins) : QString();
 }
 
 QList<DeviceInfo> Context::enumerate(Listing listing) const
@@ -600,6 +615,26 @@ QList<PluginInfo> Context::plugins() const
         const lmb_plugin_info& r = raw[i];
         out.append({text(r.name, sizeof r.name), text(r.version, sizeof r.version), text(r.licence, sizeof r.licence),
                     text(r.path, sizeof r.path), r.status, int(r.families)});
+    }
+    return out;
+}
+
+QList<PluginInfo> Context::failedPlugins() const
+{
+    const QList<PluginInfo> all = plugins();
+    const auto baseName = [](const PluginInfo& p) { return QFileInfo(p.path).completeBaseName(); };
+    QStringList loaded;
+    for (const PluginInfo& p : all) {
+        if (p.status == LMB_OK)
+            loaded.append(baseName(p));
+    }
+    QList<PluginInfo> out;
+    for (const PluginInfo& p : all) {
+        // LMB_ERR_EXISTS: a second copy. Other names than lmb-* are libraries next to a plugin
+        // (libusb-1.0.dll), not plugins.
+        if (p.status < 0 && p.status != LMB_ERR_EXISTS && baseName(p).startsWith(u"lmb-"_s)
+            && !loaded.contains(baseName(p)))
+            out.append(p);
     }
     return out;
 }
