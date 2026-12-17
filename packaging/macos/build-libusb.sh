@@ -8,6 +8,7 @@
 # Environment: MACOSX_DEPLOYMENT_TARGET (default 13.0), ARCHS (default "arm64 x86_64").
 # Afterwards: PKG_CONFIG_PATH=<prefix>/lib/pkgconfig cmake ...
 set -eu
+here=$(cd "$(dirname "$0")" && pwd)
 prefix=${1:?usage: build-libusb.sh <install-prefix> [version]}
 version=${2:-1.0.30}
 : "${MACOSX_DEPLOYMENT_TARGET:=13.0}"
@@ -25,9 +26,17 @@ arch_flags=
 for a in $ARCHS; do arch_flags="$arch_flags -arch $a"; done
 # Universal build in one pass (clang accepts several -arch; libusb has no arch-specific code
 # paths on macOS). --disable-dependency-tracking is required with multiple -arch flags.
+#
+# ac_cv_func_pipe2=no: configure only checks that pipe2() links, not that the deployment target
+# has it. The macOS 27 SDK declares pipe2() (macOS 27 and later), so libusb then calls it without
+# a run-time check, and libusb_init() jumps to address 0 on macOS 14 to 26 (libusb issue #1985).
+# Without it libusb uses pipe() + fcntl(FD_CLOEXEC), as with every earlier SDK.
+# -Werror=unguarded-availability-new turns any other such call into a build error.
 ./configure --prefix="$prefix" --disable-static --disable-dependency-tracking \
-    CFLAGS="-O2 $arch_flags -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET" \
+    ac_cv_func_pipe2=no \
+    CFLAGS="-O2 $arch_flags -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET -Werror=unguarded-availability-new" \
     LDFLAGS="$arch_flags -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET"
 make -j"$(sysctl -n hw.ncpu)"
 make install
 lipo -info "$prefix/lib/libusb-1.0.0.dylib"
+"$here/check-weak-imports.sh" "$prefix/lib/libusb-1.0.0.dylib"
