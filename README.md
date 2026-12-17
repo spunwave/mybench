@@ -24,7 +24,8 @@ cmake --build mybench/build
 ```
 
 Devices come from [libmybench](https://github.com/spunwave/libmybench) plugins loaded at run time. The
-PPK2 plugin is open and builds here. The myDAQ plugin (mybench-ni, real and simulated myDAQ) is closed
+PPK2 plugin is open ([mybench-ppk2](https://github.com/spunwave/mybench-ppk2), a submodule here) and
+builds here. The myDAQ plugin (mybench-ni, real and simulated myDAQ) is closed
 and not part of this repository: without it a build from source has no myDAQ. The packages on the
 website include it.
 

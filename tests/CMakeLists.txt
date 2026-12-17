@@ -54,7 +54,7 @@ add_subdirectory(stability)
 # The libmybench adapter (bench::lmb) against the simulated PPK2 (sim:ppk2, the lmb-ppk2 plugin): no hardware.
 if(TRUE)
     add_executable(tst_lmb tst_lmb.cpp)
-    target_link_libraries(tst_lmb PRIVATE mydaq_core libmybench::builtin libmybench::ppk2 Qt6::Test)
+    target_link_libraries(tst_lmb PRIVATE mydaq_core libmybench::builtin mybench_ppk2::ppk2 Qt6::Test)
     if(MSVC)
         target_compile_options(tst_lmb PRIVATE /W4)
     else()

@@ -2,7 +2,7 @@
 # (sim:ppk2, no hardware), and the panel QML in an offscreen window.
 foreach(name powermath powercontroller)
     add_executable(tst_${name} tst_${name}.cpp)
-    target_link_libraries(tst_${name} PRIVATE mybench_instrument_power libmybench::builtin libmybench::ppk2 Qt6::Test)
+    target_link_libraries(tst_${name} PRIVATE mybench_instrument_power libmybench::builtin mybench_ppk2::ppk2 Qt6::Test)
     if(MSVC)
         target_compile_options(tst_${name} PRIVATE /W4)
     else()
@@ -15,7 +15,7 @@ endforeach()
 
 add_executable(tst_power_qml tst_power_qml.cpp)
 target_link_libraries(tst_power_qml PRIVATE mybench_instrument_power mybench_instrument_powerplugin mybench_offscreen
-                                            libmybench::builtin libmybench::ppk2 Qt6::Test Qt6::Quick)
+                                            libmybench::builtin mybench_ppk2::ppk2 Qt6::Test Qt6::Quick)
 target_compile_definitions(tst_power_qml PRIVATE MYBENCH_QML_DIR="${CMAKE_BINARY_DIR}/qml")
 target_include_directories(tst_power_qml PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 if(MSVC)

@@ -25,7 +25,7 @@ find_package(Qt6 QUIET COMPONENTS Multimedia)
 enable_testing()
 
 # Devices: the app is a shell over libmybench (cmake/libmybench.cmake, required). Every device comes
-# from a plugin loaded at run time: lmb-ppk2 (libmybench) and lmb-mybench-ni, the closed myDAQ
+# from a plugin loaded at run time: lmb-ppk2 (mybench-ppk2) and lmb-mybench-ni, the closed myDAQ
 # driver (cmake/mybench-ni.cmake, optional: without it there is no myDAQ, real or simulated).
 include(cmake/libmybench.cmake)
 include(cmake/mybench-ni.cmake)

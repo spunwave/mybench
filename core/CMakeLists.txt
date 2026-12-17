@@ -49,7 +49,7 @@ else()
     target_compile_options(mydaq_core PRIVATE -Wall -Wextra)
 endif()
 
-target_link_libraries(mydaq_core PUBLIC libmybench::core PRIVATE libmybench::builtin libmybench::ppk2)
+target_link_libraries(mydaq_core PUBLIC libmybench::core PRIVATE libmybench::builtin mybench_ppk2::ppk2)
 target_compile_definitions(mydaq_core PUBLIC MYBENCH_HAVE_LMB=1)
 # A build run in place finds the plugins it built (bench::lmb::Context::pluginDirs()). Not in the
 # release packages (MYBENCH_LMB_PLUGINS: they ship prebuilt plugins): no path of the build machine there.

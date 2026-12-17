@@ -2,3 +2,7 @@
 [submodule "libmybench"]
 	path = libmybench
 	url = https://github.com/spunwave/libmybench.git
+# mybench-ppk2: the PPK2 plugin lmb-ppk2 (MPL-2.0), public; built after libmybench.
+[submodule "mybench-ppk2"]
+	path = mybench-ppk2
+	url = https://github.com/spunwave/mybench-ppk2.git

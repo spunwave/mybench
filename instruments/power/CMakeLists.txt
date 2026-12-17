@@ -46,7 +46,7 @@ qt_add_executable(mybench-${instrument_id} dev/main.cpp)
 target_link_libraries(mybench-${instrument_id} PRIVATE ${instrument_target} ${instrument_target}plugin)
 target_include_directories(mybench-${instrument_id} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # Only for the demo load of the simulator (MYBENCH_POWER_DEMO=1): its controls are the PPK2 family's.
-target_link_libraries(mybench-${instrument_id} PRIVATE libmybench::builtin libmybench::ppk2)
+target_link_libraries(mybench-${instrument_id} PRIVATE libmybench::builtin mybench_ppk2::ppk2)
 
 # Unit tests (statistics, controller against the simulated PPK2).
 add_subdirectory(tests)
