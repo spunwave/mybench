@@ -23,10 +23,13 @@ cmake -S mybench -B mybench/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build mybench/build
 ```
 
-Devices come from [libmybench](https://github.com/spunwave/libmybench) plugins loaded at run time. The
-PPK2 plugin is open ([mybench-ppk2](https://github.com/spunwave/mybench-ppk2), a submodule here) and
-builds here. The myDAQ plugin (mybench-ni, real and simulated myDAQ) is closed
-and not part of this repository: without it a build from source has no myDAQ. The packages on the
-website include it.
+Devices come from [libmybench](https://github.com/spunwave/libmybench) plugins loaded at run time.
+The plugins have their own repositories and releases: the PPK2 plugin is open
+([mybench-ppk2](https://github.com/spunwave/mybench-ppk2)), the myDAQ plugin (mybench-ni, real and
+simulated myDAQ) is closed. The configure step downloads the released plugins pinned in
+[`release/components.toml`](release/components.toml) from
+[spunwave.com/downloads](https://spunwave.com/downloads/) into `build/plugins/` (checked against
+their SHA-256 sums), the same plugins the packages on the website ship. On Linux the myDAQ plugin
+uses the system's libusb-1.0. An offline build (`-DMYBENCH_PLUGINS=`) has no device.
 
 Licensed under GPL-3.0-or-later ([LICENSE](LICENSE)), with a linking exception ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)).

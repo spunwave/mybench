@@ -18,10 +18,14 @@ tools="$build/appimage-tools"
 appdir="$build/AppDir"
 
 # MYBENCH_LMB_PLUGINS (environment, ;-separated): libmybench plugin files to ship (packaging/CMakeLists.txt);
-# the build then does not build mybench-ni's plugin itself. Without it, the plugins built here ship.
+# the build then fetches no plugin itself. Without it, the plugins of <build>/plugins ship (the
+# released ones, cmake/plugins.cmake). MYBENCH_CMAKE_ARGS (environment): more CMake arguments
+# (release/linux/build.sh; split on spaces).
+# shellcheck disable=SC2086
 cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     ${QT_PREFIX:+-DCMAKE_PREFIX_PATH="$QT_PREFIX"} \
-    ${MYBENCH_LMB_PLUGINS:+"-DMYBENCH_LMB_PLUGINS=$MYBENCH_LMB_PLUGINS" -DMYBENCH_WITH_MYDAQ=OFF}
+    ${MYBENCH_LMB_PLUGINS:+"-DMYBENCH_LMB_PLUGINS=$MYBENCH_LMB_PLUGINS" -DMYBENCH_PLUGINS=} \
+    ${MYBENCH_CMAKE_ARGS:-}
 cmake --build "$build" --target mybench
 rm -rf "$appdir"
 DESTDIR="$appdir" cmake --install "$build" --component app

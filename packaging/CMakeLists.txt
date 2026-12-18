@@ -150,11 +150,10 @@ endforeach()
 set(MYBENCH_BUNDLED_LIBS "")
 
 # libmybench plugins shipped with the application (mybench-full): the files given in
-# MYBENCH_LMB_PLUGINS (a list; the release builds them once with
-# packaging/release/build-components.sh, so the app ships the same files as the plugin downloads),
-# else the plugins this build made (lmb-ppk2, and lmb-mybench-ni when its sources are there). The
-# app has no device without them. They go where libmybench's lmb_load_plugins looks next to the
-# executable:
+# MYBENCH_LMB_PLUGINS (a list; the release builds them once, so the app ships the same files as the
+# plugin downloads), else the plugins of <build>/plugins
+# (cmake/plugins.cmake: the released ones pinned in release/components.toml). The app has no device
+# without them. They go where libmybench's lmb_load_plugins looks next to the executable:
 #   macOS    mybench.app/Contents/PlugIns/libmybench/   (macdeployqt points their libusb into the bundle)
 #   Windows  bin/plugins/                               (libusb-1.0.dll: the one next to mybench.exe)
 #   Linux    lib/libmybench/plugins/                    (the AppImage deploys their dependencies)
@@ -184,14 +183,15 @@ if(MYBENCH_LMB_PLUGINS)
         message(STATUS "Shipping libmybench plugin ${_plugin_name} in ${_plugin_dir}")
     endforeach()
 else()
-    foreach(_plugin IN LISTS MYBENCH_BUILT_PLUGINS)
-        install(FILES "$<TARGET_FILE:${_plugin}>" DESTINATION "${_plugin_dir}" ${_plugin_permissions} COMPONENT app)
-        list(APPEND MYBENCH_BUNDLED_PLUGINS "PlugIns/libmybench/$<TARGET_FILE_NAME:${_plugin}>")
-        if(_plugin STREQUAL "mybench_ni_plugin")
+    foreach(_plugin IN LISTS MYBENCH_BUILD_PLUGINS)
+        get_filename_component(_plugin_name "${_plugin}" NAME)
+        install(FILES "${_plugin}" DESTINATION "${_plugin_dir}" ${_plugin_permissions} COMPONENT app)
+        list(APPEND MYBENCH_BUNDLED_PLUGINS "PlugIns/libmybench/${_plugin_name}")
+        if(_plugin_name MATCHES "mybench-ni")
             set(_ship_mydaq ON)
         endif()
     endforeach()
-    message(STATUS "Shipping the libmybench plugins built here: ${MYBENCH_BUILT_PLUGINS}")
+    message(STATUS "Shipping the libmybench plugins of ${MYBENCH_BUILD_PLUGIN_DIR}: ${MYBENCH_BUILD_PLUGINS}")
 endif()
 
 # The helpers load the same driver and Qt libraries as the app: the same run-time search path.
@@ -253,22 +253,22 @@ if(APPLE)
         include(\"${CMAKE_CURRENT_SOURCE_DIR}/macos/finalize-bundle.cmake\")
     " COMPONENT app)
 elseif(WIN32)
-    # libusb-1.0.dll (for lmb-mybench-ni) next to the executable (windeployqt only copies Qt). Found
-    # next to the import library (vcpkg: lib/ -> bin/) whether libusb came from pkg-config or the
-    # fallback search, or in LIBUSB_PREFIX.
+    # libusb-1.0.dll (for lmb-mybench-ni) next to the executable (windeployqt only copies Qt): the
+    # one next to the shipped plugin (the mybench-ni package carries it), else LIBUSB_PREFIX/bin
+    # (environment; the release's vcpkg or libusb binaries) or a CMAKE_PREFIX_PATH entry's bin/.
     if(_ship_mydaq)
         set(_libusb_hints "")
-        foreach(dir IN LISTS LIBUSB_LIBRARY_DIRS LIBUSB_LIBDIR)
-            list(APPEND _libusb_hints "${dir}" "${dir}/../bin")
+        foreach(_plugin IN LISTS MYBENCH_LMB_PLUGINS MYBENCH_BUILD_PLUGINS)
+            get_filename_component(_plugin_dir_of "${_plugin}" DIRECTORY)
+            list(APPEND _libusb_hints "${_plugin_dir_of}")
         endforeach()
-        if(LIBUSB_LIBRARY)
-            get_filename_component(_libusb_dir "${LIBUSB_LIBRARY}" DIRECTORY)
-            list(APPEND _libusb_hints "${_libusb_dir}" "${_libusb_dir}/../bin")
+        if(DEFINED ENV{LIBUSB_PREFIX})
+            list(APPEND _libusb_hints "$ENV{LIBUSB_PREFIX}/bin" "$ENV{LIBUSB_PREFIX}")
         endif()
-        if(LIBUSB_PREFIX)
-            list(APPEND _libusb_hints "${LIBUSB_PREFIX}/bin")
-        endif()
-        find_file(MYBENCH_LIBUSB_DLL libusb-1.0.dll HINTS ${_libusb_hints} PATH_SUFFIXES bin)
+        foreach(_prefix IN LISTS CMAKE_PREFIX_PATH)
+            list(APPEND _libusb_hints "${_prefix}/bin")
+        endforeach()
+        find_file(MYBENCH_LIBUSB_DLL libusb-1.0.dll HINTS ${_libusb_hints} PATH_SUFFIXES VS2022/MS64/dll MS64/dll)
         if(MYBENCH_LIBUSB_DLL)
             install(FILES ${MYBENCH_LIBUSB_DLL} DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT app)
         else()
@@ -329,9 +329,13 @@ else()
 endif()
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE ${PROJECT_SOURCE_DIR}/LICENSE-EXCEPTION.md
         DESTINATION ${_mybench_licence_dir} COMPONENT app)
-if(_ship_mydaq AND EXISTS "${MYBENCH_NI_SOURCE_DIR}/LICENSE.md")
-    install(FILES "${MYBENCH_NI_SOURCE_DIR}/LICENSE.md" DESTINATION ${_mybench_licence_dir}
+if(_ship_mydaq AND EXISTS "${MYBENCH_NI_LICENSE_FILE}")
+    install(FILES "${MYBENCH_NI_LICENSE_FILE}" DESTINATION ${_mybench_licence_dir}
             RENAME LICENSE-mybench-ni.md COMPONENT app)
+elseif(_ship_mydaq AND MYBENCH_LMB_PLUGINS)   # a release: never without it
+    message(FATAL_ERROR "lmb-mybench-ni is shipped without its licence: set MYBENCH_NI_LICENSE_FILE (mybench-ni's LICENSE.md)")
+elseif(_ship_mydaq)
+    message(WARNING "lmb-mybench-ni is installed without its licence (MYBENCH_NI_LICENSE_FILE)")
 endif()
 
 # --- CPack -----------------------------------------------------------------------------------

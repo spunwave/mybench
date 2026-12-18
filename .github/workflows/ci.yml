@@ -1,6 +1,9 @@
 # Build and test mybench on macOS, Linux and Windows. Tests never touch hardware: MYBENCH_NO_USB=1
-# (simulators only). The myDAQ plugin is not part of this repository, so these builds have no myDAQ;
-# the tests that need it are disabled.
+# (simulators only). The devices are the released plugins pinned in release/components.toml (lmb-ppk2,
+# lmb-mybench-ni with the simulated myDAQ), which the configure step downloads from
+# spunwave.com/downloads (cmake/plugins.cmake); the plugins' own tests run in their repositories.
+# MYBENCH_PLUGINS_REQUIRED makes a missing plugin an error. The "without plugins" job checks that a
+# build without any plugin (offline) stays green.
 name: CI
 
 on:
@@ -26,6 +29,7 @@ env:
   MYBENCH_NO_USB: "1"
   QT_QPA_PLATFORM: offscreen
   CTEST_OUTPUT_ON_FAILURE: "1"
+  MYBENCH_PLUGINS_REQUIRED: "1"
 
 jobs:
   build:
@@ -70,17 +74,19 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config \
+          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config libusb-1.0-0 \
             libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1-dev \
             libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
             libxcb-randr0 libxcb-render-util0 libxcb-image0 libpulse0 libvulkan-dev xvfb \
             desktop-file-utils appstream
+          # libusb-1.0-0: lmb-mybench-ni uses the system's (the macOS and Windows packages carry their own).
           # appstream is not needed to build; used by the packaging checks below
 
       - name: Dependencies (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          # (libusb-1.0.dll comes with the mybench-ni package, next to the plugin in build/plugins)
           # Qt messages to stderr even without a console (the runner shows no test output otherwise)
           "QT_FORCE_STDERR_LOGGING=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "QT_ASSUME_STDERR_HAS_CONSOLE=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -93,11 +99,10 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          prefix="$QT_ROOT_DIR"
           # Windows: every tst_* test also writes build/test-logs/<name>.txt (the runner shows no test output).
           logs=""
           [ "$RUNNER_OS" = Windows ] && logs="-DMYBENCH_TEST_LOG_DIR=${GITHUB_WORKSPACE//\\//}/build/test-logs"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$prefix" $logs
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" $logs
 
       - name: Build
         run: cmake --build build --parallel
@@ -202,8 +207,43 @@ jobs:
           cache: true
       - run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config \
+          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config libusb-1.0-0 \
             libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libfontconfig1-dev libxcb-cursor0 xvfb
       - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
       - run: cmake --build build --parallel
       - run: xvfb-run -a ctest --test-dir build --label-exclude hw --parallel 4 --timeout 300
+
+  # A build without any plugin (offline, -DMYBENCH_PLUGINS=): no device, real or simulated. The app
+  # and every test that needs no simulator build and pass (the others are disabled:
+  # MYBENCH_MYDAQ_TESTS, MYBENCH_PPK2_TESTS in CMakeLists.txt).
+  without-plugins:
+    name: Linux (without plugins)
+    runs-on: ubuntu-24.04
+    env:
+      MYBENCH_PLUGINS_REQUIRED: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true   # libmybench
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.11.3"
+          arch: linux_gcc_64
+          modules: qtshadertools qtmultimedia
+          cache: true
+      - name: Dependencies (no libusb, no plugin uses it here)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build spirv-tools pkg-config \
+            libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1-dev \
+            libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
+            libxcb-randr0 libxcb-render-util0 libxcb-image0 libpulse0 libvulkan-dev xvfb
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" "-DMYBENCH_PLUGINS="
+          test -z "$(ls -A build/plugins)"   # really without plugins
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: xvfb-run -a ctest --test-dir build --label-exclude hw --parallel 4 --timeout 300

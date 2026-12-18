@@ -32,6 +32,11 @@ modules:
 
   - name: mybench
     buildsystem: simple
+    # The configure step clones mybench-ppk2 (the .ppk2 file library) and downloads the released
+    # plugins pinned in release/components.toml (docs/BUILDING.md, "Plugins"): it needs the network.
+    build-options:
+      build-args:
+        - --share=network
     build-commands:
       - cmake -S . -B _build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/app
         -DMYBENCH_APP_ID=com.spunwave.mybench -DMYBENCH_INTEGRATIONS=OFF

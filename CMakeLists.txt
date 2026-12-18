@@ -25,16 +25,18 @@ find_package(Qt6 QUIET COMPONENTS Multimedia)
 enable_testing()
 
 # Devices: the app is a shell over libmybench (cmake/libmybench.cmake, required). Every device comes
-# from a plugin loaded at run time: lmb-ppk2 (mybench-ppk2) and lmb-mybench-ni, the closed myDAQ
-# driver (cmake/mybench-ni.cmake, optional: without it there is no myDAQ, real or simulated).
+# from a plugin loaded at run time, from its own repository: lmb-ppk2 (mybench-ppk2) and
+# lmb-mybench-ni, the closed myDAQ driver. A build takes their released binaries at the versions
+# pinned in release/components.toml (cmake/plugins.cmake); their simulators are what the tests use.
+include(cmake/components.cmake)
 include(cmake/libmybench.cmake)
-include(cmake/mybench-ni.cmake)
-mybench_plugins_target()
+include(cmake/plugins.cmake)
 
 # add_test() is wrapped (before the add_subdirectory calls):
-# - Tests that need a myDAQ (the simulator of the mybench-ni plugin) are disabled without mybench-ni
-#   (MYBENCH_HAVE_MYDAQ; ctest lists them as "Not Run (Disabled)"): the public build runs the rest.
-#   MYBENCH_MYDAQ_TESTS lists them (regular expressions over test names).
+# - Tests that need a simulator are disabled when its plugin is not in <build>/plugins (an offline
+#   build, -DMYBENCH_PLUGINS=...; ctest lists them as "Not Run (Disabled)"): the myDAQ simulator
+#   (lmb-mybench-ni, MYBENCH_HAVE_MYDAQ) for MYBENCH_MYDAQ_TESTS, the PPK2 simulator (lmb-ppk2,
+#   MYBENCH_HAVE_PPK2) for MYBENCH_PPK2_TESTS (regular expressions over test names).
 # - CI diagnostics: -DMYBENCH_TEST_LOG_DIR=<dir> makes every QtTest/QuickTest executable (tst_*) also
 #   write its plain-text log to <dir>/<test name>.txt (-o file,txt next to -o -,txt). The Windows CI
 #   runner shows no test output otherwise.
@@ -49,6 +51,8 @@ set(MYBENCH_MYDAQ_TESTS
     "devicemanager" "simcounter" "simdevice" "exclusivity" "unplug" "soak_.*" "layout_sweep_.*"
     "content_presets" "content_exports" "scopehal_bridge.*" "mcp"
 )
+set(MYBENCH_PPK2_TESTS "lmb" "power_powercontroller" "power_qml" "power_qml_clean_.*"
+    "framework_multidevice" "unplug" "soak_.*" "content_exports")
 function(add_test)
     set(_args ${ARGV})
     list(LENGTH _args _n)
@@ -57,8 +61,15 @@ function(add_test)
         list(INSERT _args 4 -o "-,txt" -o "${MYBENCH_TEST_LOG_DIR}/${ARGV1}.txt,txt")
     endif()
     _add_test(${_args})
-    if(ARGV0 STREQUAL "NAME" AND NOT MYBENCH_HAVE_MYDAQ)
-        foreach(_pattern IN LISTS MYBENCH_MYDAQ_TESTS)
+    if(ARGV0 STREQUAL "NAME")
+        set(_needs "")
+        if(NOT MYBENCH_HAVE_MYDAQ)
+            list(APPEND _needs ${MYBENCH_MYDAQ_TESTS})
+        endif()
+        if(NOT MYBENCH_HAVE_PPK2)
+            list(APPEND _needs ${MYBENCH_PPK2_TESTS})
+        endif()
+        foreach(_pattern IN LISTS _needs)
             if(ARGV1 MATCHES "^(${_pattern})$")
                 set_tests_properties(${ARGV1} PROPERTIES DISABLED TRUE)
                 set_property(GLOBAL APPEND PROPERTY MYBENCH_SKIPPED_TESTS ${ARGV1})
@@ -124,7 +135,7 @@ mybench_console_tests(${CMAKE_CURRENT_SOURCE_DIR})
 get_property(_skipped GLOBAL PROPERTY MYBENCH_SKIPPED_TESTS)
 if(_skipped)
     list(LENGTH _skipped _count)
-    message(STATUS "Without mybench-ni: ${_count} tests that need a myDAQ are disabled")
+    message(STATUS "${_count} tests that need a simulator whose plugin is missing are disabled")
 endif()
 
 # App icon, install rules, Qt runtime deployment and installers (CPack): see docs/BUILDING.md.

@@ -51,13 +51,11 @@ endif()
 
 target_link_libraries(mydaq_core PUBLIC libmybench::core PRIVATE libmybench::builtin mybench_ppk2::ppk2)
 target_compile_definitions(mydaq_core PUBLIC MYBENCH_HAVE_LMB=1)
-# A build run in place finds the plugins it built (bench::lmb::Context::pluginDirs()). Not in the
+# A build run in place finds the plugins in <build>/plugins (bench::lmb::Context::pluginDirs()). Not in the
 # release packages (MYBENCH_LMB_PLUGINS: they ship prebuilt plugins): no path of the build machine there.
 if(NOT MYBENCH_LMB_PLUGINS)
     target_compile_definitions(mydaq_core PRIVATE MYBENCH_BUILD_DIR="${CMAKE_BINARY_DIR}")
 endif()
-# Every target that uses devices needs the plugins built.
-add_dependencies(mydaq_core mybench_plugins)
 
 # Windows: myDAQs on NI's driver or without a driver are borrowed through the mybench-usb service
 # (packaging/windows/usb-setup).

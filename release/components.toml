@@ -1,0 +1,33 @@
+# The device plugins this build uses: the app's configure step downloads these released plugins
+# from spunwave.com/downloads and builds the .ppk2 file library from the mybench-ppk2 commit
+# (cmake/components.cmake, cmake/plugins.cmake). They are the plugins the mybench-full packages of
+# this version ship.
+#
+# Format: a small subset of TOML, read by CMake: [section] headers and key = "string" lines only,
+# one per line, # comments.
+#
+# version  the component's version (names its packages)
+# tag      optional: its release tag
+# commit   the full commit hash it was built from
+# product  the downloads product: its packages are <product>-<version>-<system>.tar.gz
+# path     where they are published: spunwave.com/downloads/<path>/<version>/
+# plugin   the plugin file it makes (<plugin>.so / .dylib / .dll)
+
+# The PPK2 plugin (MPL-2.0, open source). The app also builds its .ppk2 file library from this commit.
+[mybench-ppk2]
+repository = "https://github.com/spunwave/mybench-ppk2.git"
+version = "0.4.0"
+tag = "v0.4.0"
+commit = "bcf116189c765b1dd2f14b30220d826bbd7eb75e"
+product = "ppk2"
+path = "plugins/ppk2"
+plugin = "lmb-ppk2"
+
+# The myDAQ plugin, real and simulated myDAQ (closed source, free to use and to redistribute with
+# mybench: LICENSE-mybench-ni.md in its package).
+[mybench-ni]
+version = "0.3.2"
+commit = "7a9cf4ee8336f74d42b8e8851e2cf6f4683dfb65"
+product = "mybench-ni"
+path = "plugins/mybench-ni"
+plugin = "lmb-mybench-ni"
